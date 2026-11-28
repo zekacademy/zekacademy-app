@@ -548,7 +548,7 @@ function render(fromSnap){
   window.scrollTo(0, y);
 }
 function navHTML(items){
-  const nb = ([v,ic,l,fab,cnt,canli]) => `<button class="nb ${fab?"fab":""} ${canli?"canli":""}" data-act="go" data-v="${v}" aria-current="${S.view===v || (v==="ders" && !A() && (dersGorunum(S.view) || S.view==="dersd")) ?"page":"false"}" ${fab?`aria-label="${l}"`:""}>${fab?`<span class="bub">${canli?`<b class="num fabt" data-tlive>${clock(timerMin(st())*60)}</b>`:icon(ic)}</span>`:icon(ic)}<span class="l">${l}</span>${cnt?`<span class="cnt">${cnt}</span>`:""}</button>`;
+  const nb = ([v,ic,l,fab,cnt,canli]) => `<button class="nb ${fab?"fab":""} ${canli?"canli":""}" data-act="go" data-v="${v}" aria-current="${S.view===v || (v==="ders" && !A() && (dersGorunum(S.view) || S.view==="dersd" || S.view==="hizli")) ?"page":"false"}" ${fab?`aria-label="${l}"`:""}>${fab?`<span class="bub">${canli?`<b class="num fabt" data-tlive>${clock(timerMin(st())*60)}</b>`:icon(ic)}</span>`:icon(ic)}<span class="l">${l}</span>${cnt?`<span class="cnt">${cnt}</span>`:""}</button>`;
   return `<nav class="nav" aria-label="Menü"><div class="navin"><div class="navpill">${items.filter(x=>!x[3]).map(nb).join("")}</div>${items.filter(x=>x[3]).map(nb).join("")}</div></nav>`;
 }
 
@@ -635,7 +635,7 @@ function studentShell(){
   if(S.tur==null && !s.tanitim && !S.turKapandi){ S.turListe = "tur"; S.tur = 0; }
   else if(S.tur==null && s.tanitim && s.yenilik!==YENILIK_SURUM && !S.turKapandi){ S.turListe = "yeni"; S.tur = 0; }
   if(S.tur!=null){ const ad = turListe()[S.tur]; if(ad && ad.view) S.view = ad.view; }
-  const pages = {home:sHome, mesaj:sMesaj, socoz:pSoruCoz, program:()=>pProgram(s,false), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), daha:sMore, cetele:()=>dersSayfa(s,"cetele"), kronometre:()=>pCalisma(s), grup:()=>pGrup(s), bildirim:sBell, sorular:()=>dersSayfa(s,"sorular"), videolar:()=>dersSayfa(s,"videolar"), ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), havuz:cHavuz, kitap:pKitap};
+  const pages = {home:sHome, mesaj:sMesaj, socoz:pSoruCoz, program:()=>pProgram(s,false), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), daha:sMore, cetele:()=>dersSayfa(s,"cetele"), kronometre:()=>pCalisma(s), grup:()=>pGrup(s), bildirim:sBell, sorular:()=>dersSayfa(s,"sorular"), videolar:()=>dersSayfa(s,"videolar"), ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), havuz:cHavuz, kitap:pKitap, hizli:pHizli};
   const nots = studentNotices(s).length;
   if(S.view==="mesaj") return `<div class="shell msgshell">${sMesaj()}</div>`;
   return (window.ZK_ONZ ? `<div class="onzbar"><span>${icon("eye","xs")} Öğrenci gözünden · kaydedilmez</span><button class="btn sm" data-act="onzkapat">Koç paneline dön</button></div>` : "") + `<div class="shell">${(pages[S.view]||sHome)(s)}</div>` + navHTML([["home","home","Ana Sayfa"],["ders","book","Ders"],["program",(s.timer&&s.timer.start)?"timer":"cal",(s.timer&&s.timer.start)?"Çalışıyorsun":"Haftalık Program",true,0,!!(s.timer&&s.timer.start)],["grup","user","Sınıf", false, 0],["daha","more","Daha Fazla", false, 0]]).replace(/(data-v="([a-z]+)")/g, (m, a, v)=> S.tur!=null && turListe()[S.tur]?.nav===v ? a+' data-tur="1"' : a) + (S.tur!=null ? turHTML(s) : "");
@@ -671,7 +671,8 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   /* ZEK AI butonu: deneme grafiğinin hemen altında, tek başına tüm satırı kaplar (koç ZEK AI'ı öğrencilere açınca görünür) */
   const zkBtn = aiAcik(S.me) && zkGoster() ? `<button class="zkders" data-act="go" data-v="socoz"><img src="/zekai-cozuyor.webp" alt="" width="84" height="84"><span><b>ZEK AI <i>(Türkiye 1.si)</i></b><em>SORU ÇÖZÜM ASİSTANI</em></span>${icon("chev")}</button>` : "";
   const hvBtn = `<button class="zkders hvbtn" data-act="go" data-v="havuz"><img src="/soru-havuzu.webp" alt="" width="84" height="84"><span><b>SORU HAVUZU</b><em>TYT · AYT · KONU KONU ÇÖZ</em></span>${icon("chev")}</button>`;
-  return `${head}<div class="page dsana">${deneme}<div class="dsust">${zkBtn}${hvBtn}</div>${kitapKart()}${ikili}${om}${dersler}
+  const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><span class="htik">⚡</span><span><b>HIZLI TEKRAR</b><em>KONU ANLATIMI · TYT FEN</em></span>${icon("chev")}</button>`;
+  return `${head}<div class="page dsana">${deneme}<div class="dsust">${zkBtn}${hvBtn}${htBtn}</div>${kitapKart()}${ikili}${om}${dersler}
     <div class="dslink"><button class="link small" data-act="go" data-v="cetele">${icon("list","xs")} Yanlış çetelesi</button><button class="link small" data-act="go" data-v="konular">${icon("book","xs")} Tüm konular</button></div></div>`; }
 /* Ders sayfası: konular, durum noktası, ▶ video; konuya dokununca alt pencere */
 function dersBul(s, k){ return [...CURX().TYT, ...CURX().AYT].find(x=>x.k===k) || null; }
@@ -2019,6 +2020,59 @@ async function kitapYukle(files){ const L = [...files], dosyaKod = {}; KITAPLAR.
     const b = new Uint8Array(await f.arrayBuffer()); let s = ""; for(let j=0;j<b.length;j+=0x8000) s += String.fromCharCode.apply(null, b.subarray(j, j+0x8000));
     try{ await callFn("kitapYukle", {kod, dosya:f.name, veri:btoa(s)}); ok++; if(KT.durum instanceof Set) KT.durum.add(`${kod}/${f.name}`); }catch(e){ atla.push(f.name+" (hata)"); } }
   S.ktMsg = `${ok} dosya yüklendi${atla.length?` · ${atla.length} dosya atlandı: ${atla.slice(0,3).join(", ")}${atla.length>3?"…":""}`:""}`; render(); }
+
+/* ---------- Hızlı Tekrar: öğrenme hedefi başına konu anlatımı (veri havuzGetir konuIndex/konuHedef ile; sorular Soru Havuzu bileşeniyle) ---------- */
+const HT = { index:null, yuk:false, hata:"", ders:"tyt-fiz", hedef:null, veri:{}, hYuk:"", hHata:"" };
+const htOkundu = (kod, id) => { try{ return !!localStorage.getItem(`zk-ht-${kod}/${id}`); }catch(e){ return false; } };
+const htNo = id => String(id).replace("-", ".");
+function htTazele(){ if(S.view==="hizli") render(true); }
+function htAc(){ if(HT.index || HT.yuk) return; HT.yuk = true; HT.hata = "";
+  callFn("havuzGetir", {tur:"konuIndex"}).then(r=>{ HT.index = r; if(!r.dersler.some(x=>x.kod===HT.ders)) HT.ders = (r.dersler[0]||{}).kod; }).catch(e=>{ HT.hata = hvHata(e); }).finally(()=>{ HT.yuk = false; htTazele(); }); }
+function htHedef(id){ HT.hedef = id; HT.hHata = ""; window.scrollTo(0,0); const key = HT.ders+"/"+id, isaretle = () => { try{ localStorage.setItem("zk-ht-"+key, nowISO()); }catch(e){} };
+  if(HT.veri[key]) isaretle();
+  else if(HT.hYuk!==key){ HT.hYuk = key; callFn("havuzGetir", {tur:"konuHedef", kod:HT.ders, id}).then(r=>{ HT.veri[key] = r; isaretle(); }).catch(e=>{ HT.hHata = hvHata(e); }).finally(()=>{ if(HT.hYuk===key) HT.hYuk = ""; htTazele(); }); }
+  render(); }
+function htGit(id){ const e = document.getElementById(id); if(e) e.scrollIntoView({behavior:"smooth", block:"start"}); }
+/* İlgili ünitenin kitabını Kitaplığım'dan aç (koç PDF'i yüklediyse) */
+async function htKitap(kod, unite){ const kk = kod+"-konu"; let m = KT.man[kk];
+  if(!m){ try{ m = KT.man[kk] = await fetch(`/kitaplar/${kk}.json`).then(r=>r.json()); }catch(e){ toast("Kitap bulunamadı"); return; } }
+  const t = m.konular.find(x=>x.sira===+unite); if(t) kitapIndir(kk, t.dosya); else toast("Kitap bulunamadı"); }
+function pHizli(){ const d = HT.index && HT.index.dersler.find(x=>x.kod===HT.ders);
+  const hm = d && HT.hedef ? d.uniteler.flatMap(u=>u.hedefler.map(h=>({...h, unite:u.no, uad:u.ad}))).find(h=>h.id===HT.hedef) : null;
+  if(hm) return htSayfa(d, hm);
+  const geri = `<button class="iconbtn" data-act="go" data-v="ders" aria-label="Geri">${icon("back")}</button>`;
+  let body;
+  if(HT.hata) body = `<div class="err" style="display:block">${esc(HT.hata)}</div><button class="btn sm" data-act="htyeni">Tekrar dene</button>`;
+  else if(!d) body = `<div class="card"><div class="empty">Konular yükleniyor…</div></div>`;
+  else { const T = d.uniteler.flatMap(u=>u.hedefler), n = T.filter(x=>htOkundu(d.kod, x.id)).length;
+    body = `<div class="htdh">${HT.index.dersler.map(x=>`<button class="htp" data-act="htd" data-v="${x.kod}" aria-pressed="${x.kod===d.kod}">${esc(x.ad)}</button>`).join("")}</div>
+      <div class="card htil"><div class="htilh"><b>${esc(d.sinav+" "+d.ad)}</b><span class="muted small">${n} / ${T.length} konu</span></div><div class="htbar"><i style="width:${T.length?n/T.length*100:0}%;background:${d.renk}"></i></div></div>
+      ${d.uniteler.map(u=>`<div class="htun">${u.no} · ${esc(u.ad)}</div><div class="card htl">${u.hedefler.map(x=>`<button class="htr" data-act="htk" data-v="${x.id}"><span class="htno num" style="background:${d.renk}">${htNo(x.id)}</span><span class="htrt"><b>${esc(x.baslik)}</b><small class="muted">${x.dk?`${x.dk} dk · `:""}${x.soru} soru${x.sik?` <i class="htsik">ÖSYM'de sık</i>`:""}${htOkundu(d.kod, x.id)?` <span class="htok">✓</span>`:""}</small></span>${icon("chev","xs")}</button>`).join("")}</div>`).join("")}`; }
+  return `${topbar(`<h1 class="ttl">Hızlı Tekrar</h1>`, "", geri)}<div class="page">${body}</div>`; }
+function htSayfa(d, hm){ const key = d.kod+"/"+hm.id, D = HT.veri[key];
+  const ust = topbar(`<h1 class="ttl">${htNo(hm.id)} · ${esc(d.ad)}</h1>`, "", `<button class="iconbtn" data-act="htg" aria-label="Geri">${icon("back")}</button>`);
+  if(!D) return `${ust}<div class="page">${HT.hHata ? `<div class="err" style="display:block">${esc(HT.hHata)}</div><button class="btn sm" data-act="htk" data-v="${hm.id}">Tekrar dene</button>` : `<div class="card"><div class="empty">Konu yükleniyor…</div></div>`}</div>`;
+  const R = D.renk || {}, renk = `--ka:${R.a||"#1E9E4A"};--kk:${R.k||"#168A3F"};--kz:${R.z||"#E2F5E8"};--kda:${R.da||"#34D27F"};--kdz:${R.dz||"#163323"}`;
+  let no = 0; const bas = (id, t) => `<h2 class="kth" id="kt-${id}"><b class="kthn">${++no}</b>${esc(t)}</h2>`;
+  const sm = D.sema || {}, kr = D.kural || {}, tb = D.tablo, z = D.zincir, bz = D.benzet || {};
+  const bolum = [["hedef","🎯 Hedef"],["temel","Kim kimdir?"],["bilmen","5 şey"],["sema","Şema"],["kod","Kodlar"],["tuzak","Tuzaklar"],["soru",`Sorular (${(D.sorular||[]).length})`]];
+  return `${ust}<div class="page kt" style="${renk}">
+    <div class="kthd"><small>${esc(D.yol||"")}</small><h2>${esc(D.baslik)}</h2><div>${(D.haplar||[]).map(([t])=>`<span>${esc(t)}</span>`).join("")}</div></div>
+    <div class="kttoc">${bolum.map(([k,t])=>`<button data-act="htgit" data-v="kt-${k}">${esc(t)}</button>`).join("")}</div>
+    <section class="card kthedef" id="kt-hedef"><h3>🎯 Öğrenme hedefi</h3><p class="ktb">${esc(D.hedef)}</p>${(D.radar||[]).map(([a,y,t])=>`<div class="ktrd"><div><b>${esc(a)}</b><span class="ktyz">${esc(y)}</span></div><p>${t}</p></div>`).join("")}</section>
+    <section class="card">${bas("temel","Sıfırdan başlayalım: kim kimdir?")}<div class="kttm">${(D.temel||[]).map(k=>`<div><small>${esc(k.soruk)}</small><b>${esc(k.ad)}</b><p>${k.metin}</p>${k.degil?`<div class="ktdg">${esc(k.degil)}</div>`:""}</div>`).join("")}</div>
+      ${z ? `<div class="ktzn"><b>${esc(z.baslik)}</b><div>${z.adimlar.map((a,i)=>`<span class="${i===z.vurgu?"v":""}">${esc(a)}</span>`).join("<i>→</i>")}</div><p>${z.not||""}</p></div>` : ""}
+      ${bz.baslik ? `<div class="ktbz"><span>${bz.ik||"💡"}</span><p><b>${esc(bz.baslik)}.</b> ${bz.metin}</p></div>` : ""}</section>
+    <section class="card">${bas("bilmen","Bilmen gereken 5 şey")}<ol class="ktbl">${(D.bilmen||[]).map(([a,b])=>`<li><b>${esc(a)}</b> ${b}</li>`).join("")}</ol></section>
+    <section class="card">${bas("sema","Tek şekilde bütün zincir")}<div class="ktsm">${sm.svg||""}</div>${sm.aciklama?`<p class="muted small" style="text-align:center;margin:4px 0 0">${esc(sm.aciklama)}</p>`:""}
+      <h3 style="margin:14px 0 6px">Şemayı adım adım oku</h3><ol class="ktok">${(sm.okuma||[]).map(x=>`<li>${x}</li>`).join("")}</ol></section>
+    <section class="card">${bas("kod","Akılda kalıcı kodlar")}<div class="ktkd">${(D.kodlar||[]).map(k=>`<div class="${k.tur==="p"?"p":"m"}"><small>${esc(k.baslik)}</small><b>${esc(k.buyuk)}</b><div>${(k.harfler||[]).map(x=>`<span>${x}</span>`).join("")}</div>${k.not?`<p>${esc(k.not)}</p>`:""}</div>`).join("")}</div>
+      ${kr.buyuk ? `<div class="ktkr"><b>${esc(kr.buyuk)}</b>${kr.small?`<span>${esc(kr.small)}</span>`:""}</div>` : ""}
+      ${tb ? `<div class="kttb"><table><tr>${tb.basliklar.map(x=>`<th>${esc(x)}</th>`).join("")}</tr>${tb.satirlar.map(r=>`<tr>${r.map((c,j)=>`<td class="${j===r.length-1 && tb.vurgu_son!==false?"v":""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>` : ""}
+      ${(D.notlar||[]).map(n=>`<p class="muted small" style="margin:8px 0 0">${esc(n)}</p>`).join("")}</section>
+    <section class="card">${bas("tuzak","ÖSYM tuzakları")}${(D.tuzaklar||[]).map(([a,b])=>`<div class="kttz"><span>✕</span><p><s>${esc(a)}</s>${esc(b)}</p></div>`).join("")}</section>
+    ${bas("soru","Soru ile hızlı tekrar")}${(D.sorular||[]).map((q,i)=>hvSoru(q, i+1, {})).join("")}
+    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
 
 /* ---------- Öğrenciye WhatsApp ---------- */
 const DEF_WMESAJ = ["Selam {Ad}, nasıl gidiyor hayat, nasılsın? 😊", "{Ad}, bugünkü görüşmemiz saat {Saat}'te. Görüşürüz! 👋", "{Ad}, yarınki görüşmemiz saat {Saat}'te. Görüşmeden önce programını işaretlemeyi unutma 📝", "{Ad}, bu haftanın programını uygulamada işaretlemeyi unutma 📝", "{Ad}, haftalık raporunu bekliyorum 📋 Gönderince yeni haftanın programını hazırlıyorum.", "Tebrikler {Ad}! Bu hafta harika gidiyorsun, aynen devam 👏"];
@@ -4040,7 +4094,7 @@ document.addEventListener("click", e=>{
     case "onzac": onzAc(); break;
     case "onzkapat": onzKapat(); break;
     case "pushon": enablePush(); break;
-    case "go": S.view=v; if(v==="socoz") szKullanimYukle(); if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
+    case "go": S.view=v; if(v==="socoz") szKullanimYukle(); if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="hizli") htAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
     case "bell": S.view="bildirim"; render(); window.scrollTo(0,0); break;
     case "open": if(!b.dataset.id) break; S.cur=b.dataset.id; S.week=curStart(st()); S.view="detay"; S.dtab="ozet"; render(); window.scrollTo(0,0); break;
     case "dtab": S.dtab=v; if(v==="program"){ S.pmode="gun"; S.day=today(); S.week=curStart(st()); } render(); break;
@@ -4065,6 +4119,12 @@ document.addEventListener("click", e=>{
     case "hvb": { HV.zor = "tum"; render(true); const e = document.getElementById("hvq-"+b.dataset.id); if(e){ e.scrollIntoView({behavior:"smooth", block:"start"}); e.classList.add("hvvurgu"); setTimeout(()=>e.classList.remove("hvvurgu"), 1600); } break; }
     case "hvc": { HV.ac.has(b.dataset.id) ? HV.ac.delete(b.dataset.id) : HV.ac.add(b.dataset.id); render(true); } break;
     case "hvyeni": HV.hata = ""; havuzAc(); render(); break;
+    case "htd": HT.ders = v; HT.hedef = null; render(); window.scrollTo(0,0); break;
+    case "htk": htHedef(v); break;
+    case "htg": HT.hedef = null; render(); window.scrollTo(0,0); break;
+    case "htgit": htGit(v); break;
+    case "htkitap": htKitap(b.dataset.kod, v); break;
+    case "htyeni": HT.hata = ""; htAc(); render(); break;
     case "konud": konuDetaySheet(b.dataset.k); break;
     case "kdsay": { const f=b.dataset.f, k=b.dataset.k; let yeni=0; mutate(s=>{ const t=topic(s,k); t[f]=Math.max(0,(t[f]||0)+(+b.dataset.d)); yeni=t[f]; }); const el=$("#kd-"+f); if(el) el.textContent=yeni; render(true); break; }
     case "kdsb": { const f=b.dataset.f, k=b.dataset.k; let on=false; mutate(s=>{ const t=topic(s,k); t[f]=!t[f]; on=t[f]; }); b.setAttribute("aria-pressed", String(on)); render(true); break; }

@@ -201,14 +201,24 @@ function requireCoach(req){
 /* Soru Havuzu: yalnız koç okuyabilir. Veri functions/havuz/ altında (tools/havuz-paketle.py üretir); istemciye ve Firestore'a hiç açılmaz. */
 const HAVUZ_DIR = fileURLToPath(new URL("./havuz/", import.meta.url));
 const havuzOnbellek = new Map();
-async function havuzOku(rel){
-  if (!havuzOnbellek.has(rel)) havuzOnbellek.set(rel, JSON.parse(gunzipSync(await readFile(HAVUZ_DIR + rel + ".gz")).toString("utf8")));
-  return havuzOnbellek.get(rel);
+/* Hızlı Tekrar (konu anlatımı) verisi functions/konu/ altında (tools/konu-paketle.py üretir); sorular içine gömülü. */
+const KONU_DIR = fileURLToPath(new URL("./konu/", import.meta.url));
+async function havuzOku(rel, dir = HAVUZ_DIR){
+  const key = dir + rel;
+  if (!havuzOnbellek.has(key)) havuzOnbellek.set(key, JSON.parse(gunzipSync(await readFile(key + ".gz")).toString("utf8")));
+  return havuzOnbellek.get(key);
 }
 export const havuzGetir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInstances: 10 }, async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Önce giriş yapmalısın.");
   const d = req.data || {};
   try {
+    if (d.tur === "konuIndex" || d.tur === "konuHedef") {
+      const ki = await havuzOku("index.json", KONU_DIR);
+      if (d.tur === "konuIndex") return ki;
+      const ders = ki.dersler.find(x => x.kod === d.kod), varMi = ders && ders.uniteler.some(u => u.hedefler.some(h => h.id === d.id));
+      if (!varMi) throw new HttpsError("invalid-argument", "Konu bulunamadı.");
+      return await havuzOku(`${ders.kod}/${d.id}.json`, KONU_DIR);
+    }
     const index = await havuzOku("index.json");
     if (d.tur === "index") return index;
     const ders = typeof d.ders === "string" ? index.dersler.find(x => x.id === d.ders) : null;
