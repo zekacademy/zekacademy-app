@@ -138,7 +138,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
 const num = v => { if(v===""||v==null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = n => n == null ? "—" : (Math.round(n*100)/100).toLocaleString("tr-TR");
-const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
+const iso = d => { const x = new Date(d); if(isNaN(x)) return ""; x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); }; /* bozuk tarih ekranı çökertmesin */
 const today = () => iso(new Date());
 const monday = d => { const x = new Date(typeof d==="string"? d+"T12:00:00" : d); x.setHours(12,0,0,0); const w = (x.getDay()+6)%7; x.setDate(x.getDate()-w); return iso(x); };
 const addDays = (s,n) => { const x = new Date(s+"T12:00:00"); x.setDate(x.getDate()+n); return iso(x); };
@@ -1332,7 +1332,7 @@ function ligArka(x){ const lk = x.lig && x.lig.k; if(!lk || lk==="bronz") return
 function grAvatar(ad, key, canli, cls="", av){ return `<span class="gav ${canli?"on":""} ${cls}" style="--gc:${avRenk(key||ad)}" title="${esc(ad||"")}">${karakterSVG(av || avOf(key), true)}</span>`; }
 function timerDers(s){ const t = s && s.timer; if(!t) return ""; if(t.ders) return t.ders; if(t.task){ const it = dayTasks(s, t.task.date).find(x=>x.id===t.task.id); if(it) return /paragraf/i.test(taskText(it)) ? "tr" : dersKodu(taskText(it)); } return ""; }
 /* Canlı mı? 4 saati geçen açık sayaç "çalışmıyor" sayılır (telefon kapalı kalsa bile) */
-const canliMi = basla => !!basla && (Date.now()-basla) < KRON_TAVAN*60000;
+const canliMi = basla => typeof basla==="number" && isFinite(basla) && (Date.now()-basla) < KRON_TAVAN*60000 && (basla-Date.now()) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
 const gecenSn = basla => Math.min(KRON_TAVAN*60, (Date.now()-basla)/1000);
 /* Bir üyenin özeti: hem öğrenci kaydından (koç) hem canli belgesinden (öğrenci) aynı biçimde */
 const gEkle = (d, n) => iso(new Date(new Date(d+"T12:00:00").getTime()+n*864e5));
