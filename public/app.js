@@ -671,7 +671,7 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   /* ZEK AI butonu: deneme grafiğinin hemen altında, tek başına tüm satırı kaplar (koç ZEK AI'ı öğrencilere açınca görünür) */
   const zkBtn = aiAcik(S.me) && zkGoster() ? `<button class="zkders" data-act="go" data-v="socoz"><img src="/zekai-cozuyor.webp" alt="" width="84" height="84"><span><b>ZEK AI <i>(Türkiye 1.si)</i></b><em>SORU ÇÖZÜM ASİSTANI</em></span>${icon("chev")}</button>` : "";
   const hvBtn = `<button class="zkders hvbtn" data-act="go" data-v="havuz"><img src="/soru-havuzu.webp" alt="" width="84" height="84"><span><b>SORU HAVUZU</b><em>TYT · AYT · KONU KONU ÇÖZ</em></span>${icon("chev")}</button>`;
-  const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><span class="htik">⚡</span><span><b>HIZLI TEKRAR</b><em>KONU ANLATIMI · TYT FEN</em></span>${icon("chev")}</button>`;
+  const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><img src="/hizli-tekrar.svg" alt="" width="84" height="84"><span><b>HIZLI TEKRAR</b><em>KONU ANLATIMI · TYT FEN</em></span>${icon("chev")}</button>`;
   return `${head}<div class="page dsana">${deneme}<div class="dsust">${zkBtn}${hvBtn}${htBtn}</div>${kitapKart()}${ikili}${om}${dersler}
     <div class="dslink"><button class="link small" data-act="go" data-v="cetele">${icon("list","xs")} Yanlış çetelesi</button><button class="link small" data-act="go" data-v="konular">${icon("book","xs")} Tüm konular</button></div></div>`; }
 /* Ders sayfası: konular, durum noktası, ▶ video; konuya dokununca alt pencere */
@@ -1198,6 +1198,8 @@ const LIGLER = [
   {k:"altin", ad:"Altın", ik:"🥇", gun:7,  dk:360, renk:"#D4A017"},
   {k:"elmas", ad:"Elmas", ik:"💎", gun:14, dk:420, renk:"#38BDF8"} ];
 /* gunler: {tarih: dk} (bugün dahil). Bugün eşik henüz aşılmadıysa seri dünden sayılır (gün bitmeden düşmez). */
+/* Seri ve lig için geriye bakılan gün sayısı: en uzun lig (Elmas, 14 gün) bugün henüz dolmamışken dünden geriye sayıldığında da sığsın */
+const LIG_GUN = 30;
 function seriSay(gunler, esik){ const t = today(); let n = 0, d = t; if((gunler[t]||0) < esik) d = gEkle(t,-1); while((gunler[d]||0) >= esik && n < 60){ n++; d = gEkle(d,-1); } return n; }
 function ligOf(gunler){ let lig = null; for(const L of LIGLER){ if(seriSay(gunler, L.dk) >= L.gun) lig = L; } const i = lig ? LIGLER.indexOf(lig) : -1, sonraki = LIGLER[i+1] || null;
   return {lig, sonraki, seri: sonraki ? seriSay(gunler, sonraki.dk) : seriSay(gunler, lig.dk)}; }
@@ -1344,9 +1346,9 @@ function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli =
   const hafta = Object.values(gunler).reduce((a,b)=>a+b,0) + canliDk, yedi = Object.values(tum).reduce((a,b)=>a+b,0) + canliDk;
   const lg = ligOf(ondort), seriGun = seriSay(ondort, 1);
   return {...c, canli, bugun, hafta, gunler, yedi, lig:lg.lig, sonraki:lg.sonraki, sonrakiSeri:lg.seri, seriGun}; }
-function ogrOzet(id, s){ const t = today(), gunler = {}; for(let i=13;i>=0;i--){ const d = gEkle(t,-i); gunler[d] = Math.round(minutes(s,d,false)); }
+function ogrOzet(id, s){ const t = today(), gunler = {}; for(let i=LIG_GUN;i>=0;i--){ const d = gEkle(t,-i); gunler[d] = Math.round(minutes(s,d,false)); }
   return uyeOzet({uid:id, ad:s.name, takma:takmaAd(s), av:s.avatar || avVarsayilan(id), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:gunler[t]||0, gunler}); }
-function canliBelge(s){ const t = today(), gunler = {}; for(let i=13;i>=1;i--){ const d = gEkle(t,-i), m = Math.round(minutes(s,d,false)); if(m) gunler[d] = m; }
+function canliBelge(s){ const t = today(), gunler = {}; for(let i=LIG_GUN;i>=1;i--){ const d = gEkle(t,-i), m = Math.round(minutes(s,d,false)); if(m) gunler[d] = m; }
   return {takma:takmaAd(s) || "", avatar:s.avatar || avVarsayilan(S.me), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:Math.round(minutes(s,t,false)), gunler}; }
 /* Öğrenci: kendi kaydı her kaydedildiğinde gruplardaki canlı özetini güncelle (değişmediyse yazma) */
 function canliSenk(){ if(A() || !S.me || !GR.list.size) return; const s = st(); if(!s || !takmaAd(s)) return;
