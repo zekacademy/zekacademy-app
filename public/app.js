@@ -1200,9 +1200,10 @@ const LIGLER = [
 /* gunler: {tarih: dk} (bugün dahil). Bugün eşik henüz aşılmadıysa seri dünden sayılır (gün bitmeden düşmez). */
 /* Seri ve lig için geriye bakılan gün sayısı: en uzun lig (Elmas, 14 gün) bugün henüz dolmamışken dünden geriye sayıldığında da sığsın */
 const LIG_GUN = 30;
-function seriSay(gunler, esik){ const t = today(); let n = 0, d = t; if((gunler[t]||0) < esik) d = gEkle(t,-1); while((gunler[d]||0) >= esik && n < 60){ n++; d = gEkle(d,-1); } return n; }
-function ligOf(gunler){ let lig = null; for(const L of LIGLER){ if(seriSay(gunler, L.dk) >= L.gun) lig = L; } const i = lig ? LIGLER.indexOf(lig) : -1, sonraki = LIGLER[i+1] || null;
-  return {lig, sonraki, seri: sonraki ? seriSay(gunler, sonraki.dk) : seriSay(gunler, lig.dk)}; }
+function seriSay(gunler, esik, bitenGun){ const t = today(); let n = 0, d = t; if(bitenGun || (gunler[t]||0) < esik) d = gEkle(t,-1); while((gunler[d]||0) >= esik && n < 60){ n++; d = gEkle(d,-1); } return n; }
+/* Lig yalnız biten günlere bakar: bugün gece 00.00 geçmeden sayılmaz (koçun kararı, 29 Kasım 2026) */
+function ligOf(gunler){ let lig = null; for(const L of LIGLER){ if(seriSay(gunler, L.dk, true) >= L.gun) lig = L; } const i = lig ? LIGLER.indexOf(lig) : -1, sonraki = LIGLER[i+1] || null;
+  return {lig, sonraki, seri: sonraki ? seriSay(gunler, sonraki.dk, true) : seriSay(gunler, lig.dk, true)}; }
 const ligRozet = (x, kisa) => x.lig ? `<span class="lrz l-${x.lig.k}">${x.lig.ik}${kisa?"":" "+x.lig.ad}</span>` : `<span class="lrz l-yok">${x.seriGun ? `Seri ${x.seriGun} gün` : "Lig yok"}</span>`;
 const BASORTU = new Set(["basortu","sal"]);
 function masaSecim(av){ av = av||{}; const eski = Array.isArray(av.masa) ? av.masa : [];
