@@ -120,6 +120,10 @@ img{max-width:100%}
 .ktm .kttoc{flex-wrap:nowrap}
 .page.kt{align-items:stretch} /* konu listesi düğmesindeki .kt kuralı sayfayı ortalamasın */
 .kt .kthd small{color:inherit}
+.ktsk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.ktsk>div{border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}.ktsk svg{display:block;width:100%!important;max-width:240px;height:auto!important;align-self:center}.ktsk b{color:var(--kk);font-size:15px}.ktsk span{font-size:12.5px;color:var(--muted);line-height:1.4}
+.ktmsk{float:right;width:44%;margin:0 0 6px 10px}.ktmsk svg{display:block;width:100%!important;height:auto!important}.ktmo::after{content:"";display:block;clear:both}
+@media (max-width:640px){.ktsk{grid-template-columns:1fr 1fr}.ktsk>div:last-child:nth-child(odd){grid-column:span 2}.ktmsk{float:none;width:auto;max-width:280px;margin:4px auto 8px}}
+:root.m-dark .ktsk b{color:var(--kda)}
 .ktm span{flex:0 1 auto;min-width:auto}.ktmo .ktms>span{flex:0 0 auto}
 
 .htalt{position:sticky;bottom:calc(var(--navh) + 24px + var(--sab));z-index:5;display:flex;gap:8px;padding:8px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}.htalt .btn{flex:1;justify-content:center;white-space:nowrap;min-height:44px}

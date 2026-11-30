@@ -17,6 +17,13 @@ MAT = ("tyt-mat", "TYT", "Matematik", "TYT AYT MATEMATİK", "#1F6FD8",
   [("Sayılar", range(1, 6)), ("Denklem ve Eşitsizlik", range(6, 12)), ("Problemler", range(12, 23)),
    ("Mantık ve Kümeler", range(23, 25)), ("Fonksiyonlar", range(25, 26)), ("Sayma, Olasılık ve Veri", range(26, 29))])
 MAT_ALANLAR = ["yol", "baslik", "parcalar", "tuzaklar"]
+MAT_RENK = {"a": "#1F6FD8", "k": "#1656AE", "z": "#E5EFFC", "da": "#6EA8FF", "dz": "#16263F"}
+# Geometri (TYT-AYT tek kitap): matematik biçimi + şekilli kural kartları (parcalar[].sekilli) ve şekilli mini örnekler.
+# TYT GEOMETRİ/icerik 01–19, AYT GEOMETRİ/icerik 01–10 → 20–29 olarak numaralanır.
+GEO = ("geo", "TYT-AYT", "Geometri", [("TYT GEOMETRİ", 0), ("AYT GEOMETRİ", 19)], "#C42F7A",
+  [("Açılar ve Üçgenler", range(1, 10)), ("Çokgenler ve Dörtgenler", range(10, 18)), ("Katı Cisimler (TYT)", range(18, 20)),
+   ("AYT · Analitik Geometri ve Dönüşümler", range(20, 23)), ("AYT · Çember ve Daire", range(23, 27)), ("AYT · Silindir, Koni, Küre", range(27, 30))])
+GEO_RENK = {"a": "#C42F7A", "k": "#9E2262", "z": "#FBE7F1", "da": "#F07AB4", "dz": "#3A1729"}
 ALANLAR = ["yol", "baslik", "renk", "haplar", "hedef", "radar", "temel", "zincir", "benzet", "bilmen", "sema", "kodlar", "kural", "tablo", "notlar", "tuzaklar"]
 
 def yaz(rel, veri):
@@ -51,27 +58,32 @@ def main(kaynak):
         index["dersler"].append({"kod": kod, "sinav": sinav, "ad": ad, "renk": renk, "uniteler": [x for x in U if x["hedefler"]]})
         print(kod, len(hedefler), "hedef")
     mat(kaynak, soru, index)
+    mat(kaynak, soru, index, GEO, GEO_RENK)
     yaz("index.json", index)
 
-def mat(kaynak, soru, index):
-    kod, sinav, ad, klasor, renk, uniteler = MAT
-    dosyalar = sorted(glob.glob(os.path.join(kaynak, klasor, "icerik", "*.json")))
-    if not dosyalar: return
-    os_say = json.load(open(os.path.join(kaynak, klasor, "_dizgi", "osym_sayilari.json"), encoding="utf-8"))
+def mat(kaynak, soru, index, cfg=MAT, renkler=MAT_RENK):
+    kod, sinav, ad, klasorler, renk, uniteler = cfg
+    if isinstance(klasorler, str): klasorler = [(klasorler, 0)]
     hedefler = []
-    for f in dosyalar:
-        no = os.path.basename(f)[:2]
-        if not re.fullmatch(r"\d\d", no): continue
+    for klasor, kay in klasorler:
+      dosyalar = sorted(glob.glob(os.path.join(kaynak, klasor, "icerik", "*.json")))
+      if not dosyalar: continue
+      os_say = json.load(open(os.path.join(kaynak, klasor, "_dizgi", "osym_sayilari.json"), encoding="utf-8"))
+      for f in dosyalar:
+        no0 = os.path.basename(f)[:2]
+        if not re.fullmatch(r"\d\d", no0): continue
+        no = f"{int(no0) + kay:02d}"
         D = json.load(open(f, encoding="utf-8"))
         eksik = [i for i in D["sorular"] if i not in soru]
-        if eksik: sys.exit(f"{klasor}/{no}: havuzda yok: {eksik}")
-        n = os_say.get(no); ort = (n or 0) / 9
+        if eksik: sys.exit(f"{klasor}/{no0}: havuzda yok: {eksik}")
+        n = os_say.get(no0); ort = (n or 0) / 9
         haplar = ([["ÖSYM'de sık", "yes"]] if ort >= 1 else []) + ([["Yılda ort. " + f"{ort:.1f}".replace(".", ",") + " soru", ""]] if n else [["2018–2026'da sorulmadı", ""]])
         veri = {k: D[k] for k in MAT_ALANLAR if k in D}
-        veri.update(id=no, kod=kod, tur="mat", haplar=haplar, renk={"a": renk, "k": "#1656AE", "z": "#E5EFFC", "da": "#6EA8FF", "dz": "#16263F"},
-                    sorular=[soru[i] for i in D["sorular"]])
+        veri.update(id=no, kod=kod, tur="mat", haplar=haplar, renk=renkler, sorular=[soru[i] for i in D["sorular"]])
         yaz(f"{kod}/{no}.json", veri)
         hedefler.append((int(no), {"id": no, "baslik": D["baslik"], "dk": None, "sik": ort >= 1, "soru": len(D["sorular"]), "kitap": int(no)}))
+    if not hedefler: return
+    hedefler.sort(key=lambda x: x[0])
     U = [{"no": i, "ad": a, "hedefler": [x for nn, x in hedefler if nn in r]} for i, (a, r) in enumerate(uniteler, 1)]
     index["dersler"].append({"kod": kod, "sinav": sinav, "ad": ad, "renk": renk, "uniteler": [x for x in U if x["hedefler"]]})
     print(kod, len(hedefler), "bölüm")
