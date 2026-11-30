@@ -1,7 +1,7 @@
 /* Zekacademy koçluk uygulaması */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, vapidKey } from "./firebase-config.js";
@@ -372,7 +372,12 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const t = today(), son = Date.parse(s.sonGiris||"") || 0; if(s.lastSeen===t && Date.now()-son < 15*60e3) return;
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc("students", S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") girisKaydet(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ girisKaydet(); kendiniTazele(); } });
+/* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
+async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = "students/"+S.me; if(dirty.has(key)) return;
+  try{ const d = await getDocFromServer(doc(fdb,"students",S.me)); if(!d.exists() || dirty.has(key)) return; const v = JSON.parse(JSON.stringify(d.data()));
+    S.students.set(S.me, v); BASE.set(key, JSON.parse(JSON.stringify(v))); render(true); }catch(e){ /* çevrimdışı: dinleyici bağlanınca zaten gelir */ } }
+window.addEventListener("online", ()=>kendiniTazele());
 /* Koçun başka bir öğrenciye hesap açabilmesi için ikinci bir Firebase örneği (koçun oturumu etkilenmez) */
 let secAuth = null;
 function secondaryAuth(){ if(!secAuth){ const app2 = initializeApp(firebaseConfig, "ikincil"); secAuth = initializeAuth(app2, {persistence: inMemoryPersistence}); } return secAuth; }
@@ -454,7 +459,12 @@ const curStart = s => pStart(s, today());
 const dayTasks = (s, date) => ((s.weeks||{})[pStart(s,date)]||{})[pIdx(s,date)] || [];
 function setDayTasks(s, date, list){ const w = pStart(s,date); s.weeks = s.weeks||{}; s.weeks[w] = s.weeks[w]||{}; s.weeks[w][pIdx(s,date)] = list; }
 function timerMin(s){ return s.timer && s.timer.start ? Math.min(240, (Date.now()-s.timer.start)/60000) : 0; } /* 4 saat tavan (KRON_TAVAN) */
-function minutes(s, date, live=true){ let m = (s.gunluk||{})[date]||0; if(live && s.timer && s.timer.start && iso(new Date(s.timer.start))===date) m += timerMin(s); return m; }
+/* Çalışan kronometrenin süresini günlere böler: gece 00.00'ı geçen kısım yeni güne yazılır (30 Kasım 2026). {gün: dakika} döner; 4 saat tavanı korunur. */
+function timerGunler(s, bitis){ const T = s.timer; if(!T || typeof T.start!=="number" || !isFinite(T.start)) return {};
+  const bas = T.start, son = Math.min(bitis||Date.now(), bas + KRON_TAVAN*60000), out = {}; let t = bas;
+  while(t < son){ const d = iso(new Date(t)); if(!d) break; const ertesi = new Date(t); ertesi.setHours(24,0,0,0); const k = Math.min(son, ertesi.getTime()); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
+  return out; }
+function minutes(s, date, live=true){ let m = (s.gunluk||{})[date]||0; if(live && s.timer && s.timer.start) m += timerGunler(s)[date]||0; return m; }
 /* gecen=true: uyum gece 00:00'da skorlanır — sadece biten günler (haftanın başından dünkü güne kadar) sayılır; çalışma süresi bugün dahil. "hepsi": haftanın tüm görevleri */
 function weekStats(s, w, gecen=false){ let all=0,done=0,min=0,hepsi=0; const t = today(); for(const d of pDays(s,w)){ const l=dayTasks(s,d); hepsi += l.length; if(gecen && d > t) continue; min+=minutes(s,d); if(gecen && d===t) continue; all+=l.length; done+=l.filter(x=>x.done).length; } return {all,done,min,hepsi,pct: all? done/all : null}; }
 function active(s, d){ return minutes(s,d,false)>0 || dayTasks(s,d).some(t=>t.done) || (s.timer && iso(new Date(s.timer.start))===d); }
@@ -890,9 +900,9 @@ function taskRow(t, date, opts={}){
 function gunlukArttir(id, d, dk){ const key = "students/"+id, b = BASE.get(key), s = S.students.get(id); if(!b || !s || !d || !(dk>0) || window.ZK_ONZ) return;
   b.gunluk = b.gunluk || {}; b.gunluk[d] = (s.gunluk||{})[d] || 0;
   chain = chain.then(()=>updateDoc(doc(fdb,"students",id), new FieldPath("gunluk", d), increment(dk))).catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); }
-function sayacDurdur(bitti){ let added = 0, ad = "", gun = ""; const id = sid(); mutate(s=>{ if(!s.timer) return; const d = gun = iso(new Date(s.timer.start)); added = Math.round(timerMin(s)); s.gunluk = s.gunluk||{}; if(added>0) s.gunluk[d] = (s.gunluk[d]||0)+added;
+function sayacDurdur(bitti){ let added = 0, ad = ""; const id = sid(), parca = {}; mutate(s=>{ if(!s.timer) return; s.gunluk = s.gunluk||{}; Object.entries(timerGunler(s)).forEach(([d,m])=>{ m = Math.round(m); if(m>0){ parca[d] = m; added += m; s.gunluk[d] = (s.gunluk[d]||0)+m; } });
     const tk = s.timer.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(added>0) it.dk = (it.dk||0)+added; if(bitti){ it.done = true; it.doneAt = today(); } } } s.timer = null; });
-  if(added>0) gunlukArttir(id, gun, added);
+  Object.entries(parca).forEach(([d,m])=>gunlukArttir(id, d, m));
   return {added, ad}; }
 function goalsCard(s, w, opts={}){
   const {list, h, done} = weekGoals(s,w);
@@ -1347,7 +1357,8 @@ const gecenSn = basla => Math.min(KRON_TAVAN*60, (Date.now()-basla)/1000);
 const gEkle = (d, n) => iso(new Date(new Date(d+"T12:00:00").getTime()+n*864e5));
 /* Seviye: son 7 günün toplamına göre (günde ort. <1 sa → 1 … 4+ sa → 5) */
 function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli = canliMi(c.basla), canliDk = canli ? gecenSn(c.basla)/60 : 0;
-  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli && iso(new Date(c.basla))===t ? canliDk : 0);
+  const gece = new Date(); gece.setHours(0,0,0,0); /* gece 00.00'ı geçen sayaçta yalnız bugüne düşen kısım */
+  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (Date.now() - Math.max(c.basla, gece.getTime()))/60000)) : 0);
   const tum = {}, ondort = {}; Object.entries(c.gunler||{}).forEach(([d,v])=>{ if(d<t){ ondort[d] = v; if(d>=y7) tum[d] = v; } }); tum[t] = c.gun===t ? (c.bugunDk||0) : 0; ondort[t] = bugun;
   const gunler = {}; Object.entries(tum).forEach(([d,v])=>{ if(d>=w) gunler[d] = v; });
   const hafta = Object.values(gunler).reduce((a,b)=>a+b,0) + canliDk, yedi = Object.values(tum).reduce((a,b)=>a+b,0) + canliDk;

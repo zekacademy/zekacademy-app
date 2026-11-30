@@ -21,6 +21,7 @@ export async function updateDoc(ref, ...args){ if(!allowed(ref.path,true)) throw
 export async function deleteDoc(ref){ delete store()[ref.path]; persist(); fire(); }
 export function query(ref, ...w){ return {...ref, where:w}; }
 export function where(f, op, v){ return {f, op, v}; }
+export async function getDocFromServer(ref){ return getDoc(ref); }
 export async function getDoc(ref){ const d = store()[ref.path]; return {exists:()=>!!d, data:()=>clone(d)}; }
 export function onSnapshot(ref, next, err){
   const run = () => {
