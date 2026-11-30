@@ -1,7 +1,7 @@
 /* Zekacademy koçluk uygulaması */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, FieldPath, collection, onSnapshot, query, where, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, vapidKey } from "./firebase-config.js";
@@ -885,8 +885,14 @@ function taskRow(t, date, opts={}){
   </div>`;
 }
 /* Görev sayacı: başlat / bitir (bitirdim = görevi de tamamla) */
-function sayacDurdur(bitti){ let added = 0, ad = ""; mutate(s=>{ if(!s.timer) return; const d = iso(new Date(s.timer.start)); added = Math.round(timerMin(s)); s.gunluk = s.gunluk||{}; if(added>0) s.gunluk[d] = (s.gunluk[d]||0)+added;
+/* Kronometre süresini sunucuda ARTIRARAK yaz: telefon eski bir kopyayla açılmış olsa bile günün toplamı silinmez (30 Kasım 2026).
+   Yerel değer ve BASE aynı yapılır ki alan alan yazıcı bu alanı ayrıca (mutlak değerle) yazmasın. */
+function gunlukArttir(id, d, dk){ const key = "students/"+id, b = BASE.get(key), s = S.students.get(id); if(!b || !s || !d || !(dk>0) || window.ZK_ONZ) return;
+  b.gunluk = b.gunluk || {}; b.gunluk[d] = (s.gunluk||{})[d] || 0;
+  chain = chain.then(()=>updateDoc(doc(fdb,"students",id), new FieldPath("gunluk", d), increment(dk))).catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); }
+function sayacDurdur(bitti){ let added = 0, ad = "", gun = ""; const id = sid(); mutate(s=>{ if(!s.timer) return; const d = gun = iso(new Date(s.timer.start)); added = Math.round(timerMin(s)); s.gunluk = s.gunluk||{}; if(added>0) s.gunluk[d] = (s.gunluk[d]||0)+added;
     const tk = s.timer.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(added>0) it.dk = (it.dk||0)+added; if(bitti){ it.done = true; it.doneAt = today(); } } } s.timer = null; });
+  if(added>0) gunlukArttir(id, gun, added);
   return {added, ad}; }
 function goalsCard(s, w, opts={}){
   const {list, h, done} = weekGoals(s,w);
