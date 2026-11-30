@@ -1,0 +1,119 @@
+// Senaryo testleri: son haftalarda yaşanan veri hatalarının tekrar etmediğini demo modunda dener.
+// "Sunucu" = localStorage'daki demo veritabanı; "eski kopya" = sayfanın bellekteki verisi değişikliği henüz görmemiş hâli.
+// Çalıştırma: node tests/e2e/senaryo.mjs
+import { chromium } from "playwright";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const KOK = fileURLToPath(new URL("../../public/", import.meta.url));
+const TUR = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png" };
+const sunucu = createServer(async (q, r) => {
+  try { let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+    const f = normalize(join(KOK, p)); if (!f.startsWith(KOK)) throw 0;
+    r.writeHead(200, { "content-type": TUR[extname(f)] || "application/octet-stream" }); r.end(await readFile(f));
+  } catch { r.writeHead(404); r.end(); }
+});
+await new Promise(ok => sunucu.listen(0, ok));
+const ADRES = `http://localhost:${sunucu.address().port}/?demo=1`, K = "students/demo1";
+const b = await chromium.launch();
+const sonuc = [];
+const sina = async (ad, fn) => { try { const m = await fn(); sonuc.push([ad, true, m || ""]); } catch (e) { sonuc.push([ad, false, String(e.message || e)]); } };
+const esit = (x, y, m) => { if (JSON.stringify(x) !== JSON.stringify(y)) throw new Error(`${m}: beklenen ${JSON.stringify(y)}, gelen ${JSON.stringify(x)}`); };
+
+async function ac(ctx) {
+  const pg = await (ctx || await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await pg.context().route(u => !u.href.startsWith("http://localhost"), r => r.abort());
+  const hata = []; pg.on("pageerror", e => hata.push(e.message));
+  await pg.goto(ADRES); await pg.waitForTimeout(700);
+  const g = await pg.$$("input"); if (g.length >= 2) { await g[0].fill("demo"); await g[1].fill("123456"); await pg.keyboard.press("Enter"); }
+  await pg.waitForTimeout(1500); await pg.evaluate(() => document.querySelectorAll(".turov").forEach(e => e.remove()));
+  pg.hata = hata; return pg;
+}
+const act = (pg, a, ek = {}) => pg.evaluate(([a, ek]) => { const e = document.createElement("button"); e.dataset.act = a; Object.assign(e.dataset, ek); document.body.appendChild(e); e.click(); e.remove(); }, [a, ek]);
+const bugun = pg => pg.evaluate(() => { const x = new Date(); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
+const sunucuOku = (pg) => pg.evaluate(K => JSON.parse(localStorage.getItem("mockDb"))[K], K);
+/* sunucuda değiştir ama sayfaya haber verme (başka cihaz yazdı, bu cihaz henüz görmedi) */
+const sessizYaz = (pg, fn) => pg.evaluate(([K, fn]) => { const d = window.__db[K]; new Function("d", fn)(d); localStorage.setItem("mockDb", JSON.stringify(window.__db)); }, [K, fn]);
+const bildir = pg => pg.evaluate(() => (window.__fsl || []).forEach(l => l()));
+const sayacBaslat = async (pg, dkOnce, gece) => { await act(pg, "tstart"); await pg.waitForTimeout(900);
+  await pg.evaluate(([K, dk, gece]) => { const g0 = new Date(); g0.setHours(0, 0, 0, 0); window.__db[K].timer.start = (gece ? g0.getTime() : Date.now()) - dk * 60000; localStorage.setItem("mockDb", JSON.stringify(window.__db)); window.__fsl.forEach(l => l()); }, [K, dkOnce, !!gece]);
+  await pg.waitForTimeout(900); };
+
+await sina("Kronometre: başka cihazın eklediği süre silinmez", async () => {
+  const pg = await ac(), t = await bugun(pg); await sayacBaslat(pg, 30);
+  const g0 = ((await sunucuOku(pg)).gunluk || {})[t] || 0;
+  await sessizYaz(pg, `d.gunluk=d.gunluk||{}; d.gunluk["${t}"]=(d.gunluk["${t}"]||0)+100;`);
+  await act(pg, "tstop"); await pg.waitForTimeout(1500);
+  esit((await sunucuOku(pg)).gunluk[t], g0 + 130, "günün toplamı"); await pg.context().close();
+});
+
+await sina("Kronometre: iki cihaz aynı sayacı kapatınca süre bir kez eklenir", async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const p1 = await ac(ctx), t = await bugun(p1); await sayacBaslat(p1, 50);
+  const p2 = await ac(ctx); const g0 = ((await sunucuOku(p1)).gunluk || {})[t] || 0;
+  await act(p1, "tstop"); await p1.waitForTimeout(1500);
+  await p2.evaluate(() => { window.__db = JSON.parse(localStorage.getItem("mockDb")); });
+  await act(p2, "tstop"); await p2.waitForTimeout(1500);
+  const s = await sunucuOku(p2); esit(s.gunluk[t], g0 + 50, "günün toplamı"); esit(s.timer, null, "sayaç"); await ctx.close();
+});
+
+await sina("Kronometre: gece 00.00'ı geçen süre iki güne bölünür", async () => {
+  const pg = await ac(), t = await bugun(pg);
+  const dun = await pg.evaluate(() => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setMinutes(-60 - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
+  const g0 = { ...((await sunucuOku(pg)).gunluk || {}) }; await sayacBaslat(pg, 40, true); /* 4 saati aştığı için kendiliğinden de kapanabilir; sonuç aynı olmalı */
+  const bugunDk = await pg.evaluate(() => { const g = new Date(); g.setHours(0, 0, 0, 0); return Math.min(200, Math.round((Date.now() - g.getTime()) / 60000)); });
+  await act(pg, "tstop"); await pg.waitForTimeout(1500); const s = await sunucuOku(pg);
+  esit(s.gunluk[dun], (g0[dun] || 0) + 40, "dünkü kısım");
+  if (Math.abs(s.gunluk[t] - ((g0[t] || 0) + bugunDk)) > 1) throw new Error(`bugünkü kısım: ${s.gunluk[t]} / beklenen ${(g0[t] || 0) + bugunDk}`);
+  await pg.context().close();
+});
+
+await sina("Öğrenci uygulamayı öne getirince başka cihazdaki süre görünür", async () => {
+  const pg = await ac(), t = await bugun(pg); await act(pg, "go", { v: "program" }); await pg.waitForTimeout(800);
+  await sessizYaz(pg, `d.gunluk=d.gunluk||{}; d.gunluk["${t}"]=137;`);
+  if (await pg.evaluate(() => document.body.innerText.includes("2s 17dk"))) throw new Error("test kurulamadı");
+  await pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await pg.waitForTimeout(1200);
+  if (!(await pg.evaluate(() => document.body.innerText.includes("2s 17dk")))) throw new Error("tazelenmedi"); await pg.context().close();
+});
+
+await sina("Program: eski kopyada görev işaretlemek koçun yeni eklediği görevi silmez", async () => {
+  const pg = await ac(); await act(pg, "go", { v: "program" }); await pg.waitForTimeout(800);
+  const h = await pg.evaluate(() => { const e = document.querySelector('[data-act="tick"]'); return e ? { id: e.dataset.id, date: e.dataset.date } : null; });
+  if (!h) throw new Error("işaretlenecek görev bulunamadı");
+  const yer = await pg.evaluate(([K, id]) => { const W = window.__db[K].weeks; for (const w in W) for (const i in W[w]) if ((W[w][i] || []).some(x => x.id === id)) return [w, i]; return null; }, [K, h.id]);
+  await sessizYaz(pg, `d.weeks["${yer[0]}"]["${yer[1]}"].push({id:"kocyeni1", t:"Koçun yeni görevi"});`);
+  await act(pg, "tick", h); await pg.waitForTimeout(1500);
+  const L = (await sunucuOku(pg)).weeks[yer[0]][yer[1]];
+  if (!L.some(x => x.id === "kocyeni1")) throw new Error("koçun görevi silindi");
+  if (!L.find(x => x.id === h.id).done === undefined) throw new Error("işaret yazılmadı");
+  const ekran = await pg.evaluate(() => document.body.innerText.includes("Koçun yeni görevi"));
+  await pg.context().close(); return ekran ? "ekranda da görünüyor" : "sunucuda korundu";
+});
+
+await sina("Program: aynı günün iki görevi art arda işaretlenince ikisi de yazılır (koçun görevi de korunur)", async () => {
+  const pg = await ac(); await act(pg, "go", { v: "program" }); await pg.waitForTimeout(800);
+  const L0 = await pg.evaluate(() => [...document.querySelectorAll('[data-act="tick"]')].map(e => ({ id: e.dataset.id, date: e.dataset.date, on: e.getAttribute("aria-pressed") === "true" })));
+  const ayni = L0.filter(x => x.date === L0[0].date); if (ayni.length < 2) return "aynı günde iki görev yok, atlandı";
+  const yer = await pg.evaluate(([K, id]) => { const W = window.__db[K].weeks; for (const w in W) for (const i in W[w]) if ((W[w][i] || []).some(x => x.id === id)) return [w, i]; }, [K, ayni[0].id]);
+  await sessizYaz(pg, `d.weeks["${yer[0]}"]["${yer[1]}"].push({id:"kocyeni2", t:"Koçun ikinci görevi"});`);
+  await act(pg, "tick", { id: ayni[0].id, date: ayni[0].date }); await act(pg, "tick", { id: ayni[1].id, date: ayni[1].date });
+  await pg.waitForTimeout(2500);
+  const L = (await sunucuOku(pg)).weeks[yer[0]][yer[1]], a = L.find(x => x.id === ayni[0].id), c = L.find(x => x.id === ayni[1].id);
+  esit([!!a.done, !!c.done, L.some(x => x.id === "kocyeni2")], [!ayni[0].on, !ayni[1].on, true], "iki işaret + koçun görevi"); await pg.context().close();
+});
+
+await sina("Program: işaret kaldırma da birleşmeyle doğru yazılır", async () => {
+  const pg = await ac(); await act(pg, "go", { v: "program" }); await pg.waitForTimeout(800);
+  const h = await pg.evaluate(() => { const e = document.querySelector('[data-act="tick"]'); return { id: e.dataset.id, date: e.dataset.date, on: e.getAttribute("aria-pressed") === "true" }; });
+  const yer = await pg.evaluate(([K, id]) => { const W = window.__db[K].weeks; for (const w in W) for (const i in W[w]) if ((W[w][i] || []).some(x => x.id === id)) return [w, i]; }, [K, h.id]);
+  await act(pg, "tick", h); await pg.waitForTimeout(1200); await act(pg, "tick", h); await pg.waitForTimeout(1200);
+  const it = (await sunucuOku(pg)).weeks[yer[0]][yer[1]].find(x => x.id === h.id);
+  esit(!!it.done, h.on, "iki kez işaretleyince ilk hâline dönmeli"); await pg.context().close();
+});
+
+await b.close(); sunucu.close();
+let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
+console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
+process.exit(kotu ? 1 : 0);

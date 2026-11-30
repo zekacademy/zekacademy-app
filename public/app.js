@@ -1,6 +1,7 @@
 /* Zekacademy koçluk uygulaması */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
@@ -246,23 +247,45 @@ const MAPS = { students:()=>S.students, notifs:()=>S.notifs, coachNotes:()=>S.cn
 /* Sunucudaki son hâl (base) ile yereldeki farkı alan alan yazar; böylece koç ve öğrenci aynı anda farklı yerleri değiştirince birbirinin değişikliğini silmez. */
 const BASE = new Map();
 const isObj = x => x && typeof x === "object" && !Array.isArray(x);
+const SIL = Symbol("sil"); /* diffPaths: alan silinecek (yazarken deleteField() olur) */
 function diffPaths(a, b, path=[], out=[], depth=0){
   if(depth < 4 && isObj(a) && isObj(b)){
     for(const k of new Set([...Object.keys(a), ...Object.keys(b)])){
-      if(!(k in b)) out.push([[...path,k], deleteField()]);
+      if(!(k in b)) out.push([[...path,k], SIL]);
       else if(!(k in a)) out.push([[...path,k], b[k]]);
       else diffPaths(a[k], b[k], [...path,k], out, depth+1);
     }
-  } else if(JSON.stringify(a) !== JSON.stringify(b)) out.push([path, b === undefined ? deleteField() : b]);
+  } else if(JSON.stringify(a) !== JSON.stringify(b)) out.push([path, b === undefined ? SIL : b]);
   return out;
 }
+/* Program (weeks) üç yönlü birleştirme — 30 Kasım 2026.
+   Bir günün görev listesi tek parça yazıldığı için eski kopyadan yapılan tek bir işaret, koçun o arada yazdığı programı ezebiliyordu
+   (ya da koçun düzenlemesi öğrencinin işaretlerini siliyordu). Yazarken sunucudaki güncel liste okunur; yalnız bu cihazın
+   değiştirdiği görevler (kimliğiyle) ve alanlar işlenir, başka cihazın eklediği/değiştirdiği görevler korunur. */
 async function writeDoc(coll, id, data){
   const ref = doc(fdb, coll, id), key = coll+"/"+id, base = BASE.get(key);
   if(!data){ await deleteDoc(ref); BASE.delete(key); return; }
   const clean = JSON.parse(JSON.stringify(data));
   if(!base){ await setDoc(ref, clean); BASE.set(key, clean); return; }
   const changes = diffPaths(base, clean); if(!changes.length) return;
-  const args = []; changes.forEach(([segs, v])=>{ args.push(new FieldPath(...segs), v); });
+  const haftaVar = coll==="students" && !window.ZK_ONZ && changes.some(([segs, v]) => segs[0]==="weeks" && v !== SIL);
+  if(haftaVar){
+    let birlesik = null;
+    try{
+      birlesik = await runTransaction(fdb, async tx => { const sv = (await tx.get(ref)).data() || {}, args = [], out = [];
+        changes.forEach(([segs, v]) => { let y = v === SIL ? deleteField() : v;
+          if(segs[0]==="weeks" && v !== SIL){ y = haftaBirlestir(yolAl(base, segs), v, yolAl(sv, segs)); out.push([segs, y]); }
+          args.push(new FieldPath(...segs), y); });
+        tx.update(ref, ...args); return out; });
+    }catch(e){ if(e && e.code === "permission-denied") throw e; console.warn("program birleştirme yapılamadı, doğrudan yazılıyor", e); }
+    if(birlesik){ /* birleşmiş hâli yerel kopyaya ve BASE'e işle (ekranda da güncel liste görünsün) */
+      const yaz = (o, segs, v) => { let x = o; segs.slice(0,-1).forEach(k => { if(!x[k] || typeof x[k] !== "object") x[k] = {}; x = x[k]; }); x[segs[segs.length-1]] = JSON.parse(JSON.stringify(v)); };
+      const yerel = MAPS[coll]().get(id); birlesik.forEach(([segs, v]) => { const once = yolAl(clean, segs); yaz(clean, segs, v);
+        /* yazma sürerken bu cihazda aynı gün yeniden değiştiyse (ör. art arda iki işaret) yeni değişikliği koru, sunucunun eklediklerini de al */
+        if(yerel){ const simdi = yolAl(yerel, segs); yaz(yerel, segs, esit(simdi, once) ? v : haftaBirlestir(once, simdi, v)); } });
+      BASE.set(key, clean); if(birlesik.some(([segs, v]) => !esit(v, yolAl(data, segs)))) render(true); return; }
+  }
+  const args = []; changes.forEach(([segs, v])=>{ args.push(new FieldPath(...segs), v === SIL ? deleteField() : v); });
   await updateDoc(ref, ...args); BASE.set(key, clean);
 }
 function persistDoc(coll, id, delay=500){
@@ -372,7 +395,7 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const t = today(), son = Date.parse(s.sonGiris||"") || 0; if(s.lastSeen===t && Date.now()-son < 15*60e3) return;
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc("students", S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ girisKaydet(); kendiniTazele(); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") kendiniTazele().finally(girisKaydet); }); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
 /* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
 async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = "students/"+S.me; if(dirty.has(key)) return;
   try{ const d = await getDocFromServer(doc(fdb,"students",S.me)); if(!d.exists() || dirty.has(key)) return; const v = JSON.parse(JSON.stringify(d.data()));
@@ -3261,7 +3284,9 @@ async function msgGonder(sid, metin, foto, duyuru, ses){
   const m = {kim, metin, at, ...(foto?{foto}:{}), ...(ses?{ses:ses.url, sesSn:ses.sn}:{}), ...(duyuru?{duyuru:true}:{})};
   await setDoc(doc(fdb,"sohbetler",sid,"mesajlar",id), m);
   const ust = {sid, son:{metin: metin || (ses ? "🎤 Sesli mesaj" : "📷 Fotoğraf"), at, kim}, ...(kim==="koc" ? {okunmadiOgr:(c.okunmadiOgr||0)+1, kocGordu:at} : {okunmadiKoc:(c.okunmadiKoc||0)+1, ogrGordu:at})};
-  S.sohbet.set(sid, {...c, ...ust}); await setDoc(doc(fdb,"sohbetler",sid), ust, {merge:true}); return true; }
+  S.sohbet.set(sid, {...c, ...ust}); /* okunmadı sayacı sunucuda artırılır: eski kopyadan sayı yanlış yazılmasın */
+  const sv = {...ust}; if("okunmadiOgr" in sv) sv.okunmadiOgr = increment(1); if("okunmadiKoc" in sv) sv.okunmadiKoc = increment(1);
+  await setDoc(doc(fdb,"sohbetler",sid), sv, {merge:true}); return true; }
 function msgGun(d){ const t = today(); return d===t ? "Bugün" : d===addDays(t,-1) ? "Dün" : `${GUN[dIdx(d)]}, ${trDate(d)}`; }
 const msgSaat = at => new Date(at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
 const msgLink = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
