@@ -34,3 +34,4 @@ export function onSnapshot(ref, next, err){
 export function initializeFirestore(){ return {}; }
 export function persistentLocalCache(){ return {}; }
 export function persistentMultipleTabManager(){ return {}; }
+export async function runTransaction(db, fn){ const tx = { get: ref=>getDoc(ref), update: (ref, ...a)=>updateDoc(ref, ...a) }; return fn(tx); }
