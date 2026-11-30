@@ -7,6 +7,7 @@ export function doc(db, ...p){ return {type:"doc", path:p.join("/")}; }
 export function collection(db, ...p){ return {type:"coll", path:p.join("/")}; }
 const DEL = {__del:true};
 export function deleteField(){ return DEL; }
+export function increment(n){ return {__inc:n}; }
 export class FieldPath{ constructor(...s){ this.segs = s; } }
 function fire(){ setTimeout(()=>L.forEach(l=>l()), 0); }
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -15,7 +16,7 @@ function allowed(path, write){ const u = uidOf(); if(!u) return false; if(u.emai
 function deny(){ const e = new Error("denied"); e.code="permission-denied"; return e; }
 export async function setDoc(ref, data, opt){ if(!allowed(ref.path,true)) throw deny(); store()[ref.path] = opt&&opt.merge ? {...(store()[ref.path]||{}), ...clone(data)} : clone(data); persist(); fire(); }
 export async function updateDoc(ref, ...args){ if(!allowed(ref.path,true)) throw deny(); const d = store()[ref.path]; if(!d) throw new Error("no doc");
-  for(let i=0;i<args.length;i+=2){ const segs = args[i].segs, v = args[i+1]; let o = d; for(let j=0;j<segs.length-1;j++){ if(!o[segs[j]] || typeof o[segs[j]]!=="object") o[segs[j]] = {}; o = o[segs[j]]; } if(v===DEL) delete o[segs[segs.length-1]]; else o[segs[segs.length-1]] = clone(v); }
+  for(let i=0;i<args.length;i+=2){ const segs = args[i].segs, v = args[i+1]; let o = d; for(let j=0;j<segs.length-1;j++){ if(!o[segs[j]] || typeof o[segs[j]]!=="object") o[segs[j]] = {}; o = o[segs[j]]; } const son = segs[segs.length-1]; if(v===DEL) delete o[son]; else if(v && v.__inc!==undefined) o[son] = (+o[son]||0) + v.__inc; else o[son] = clone(v); }
   window.__updates = (window.__updates||0)+1; persist(); fire(); }
 export async function deleteDoc(ref){ delete store()[ref.path]; persist(); fire(); }
 export function query(ref, ...w){ return {...ref, where:w}; }
