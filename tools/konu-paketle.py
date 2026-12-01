@@ -24,6 +24,20 @@ GEO = ("geo", "TYT-AYT", "Geometri", [("TYT GEOMETRİ", 0), ("AYT GEOMETRİ", 19
   [("Açılar ve Üçgenler", range(1, 10)), ("Çokgenler ve Dörtgenler", range(10, 18)), ("Katı Cisimler (TYT)", range(18, 20)),
    ("AYT · Analitik Geometri ve Dönüşümler", range(20, 23)), ("AYT · Çember ve Daire", range(23, 27)), ("AYT · Silindir, Koni, Küre", range(27, 30))])
 GEO_RENK = {"a": "#C42F7A", "k": "#9E2262", "z": "#FBE7F1", "da": "#F07AB4", "dz": "#3A1729"}
+# Sözel hızlı tekrar (TYT SÖZEL HIZLI TEKRAR/<ders>/NN-ad/): esnek blok biçimi (tur "tekrar"); görseller SVG olarak gömülür.
+SOZEL = [
+  ("tyt-tar", "Tarih", "tarih", "#9C4A26", [("Tarih Bilimi ve İlk Çağ", range(1, 3)), ("Türk-İslam Tarihi", range(3, 10)), ("Osmanlı Tarihi", range(10, 16)), ("XX. Yüzyıl ve Cumhuriyet", range(16, 20))]),
+  ("tyt-cog", "Coğrafya", "cografya", "#0E6E8C", [("Doğal Sistemler", range(1, 11)), ("Beşerî Sistemler", range(11, 13)), ("Afetler ve Dünya Haritası", range(13, 15))]),
+  ("tyt-fel", "Felsefe", "felsefe", "#8E3B8E", [("Felsefeye Giriş", range(1, 3)), ("Felsefe Alanları", range(3, 10)), ("Felsefe Tarihi", range(10, 15)), ("Kavramlar", range(15, 16))]),
+  ("tyt-din", "Din Kültürü", "din", "#2F7D5B", [("İnanç, İbadet, Ahlak", range(1, 6)), ("Düşünce ve Medeniyet", range(6, 9)), ("Din ve Hayat", range(9, 12))]),
+]
+# Sözel hızlı tekrar (TYT SÖZEL HIZLI TEKRAR/<ders>/NN-ad/): esnek blok biçimi (tur "tekrar"); görseller SVG olarak gömülür.
+SOZEL = [
+  ("tyt-tar", "Tarih", "tarih", "#9C4A26", [("Tarih Bilimi ve İlk Çağ", range(1, 3)), ("Türk-İslam Tarihi", range(3, 10)), ("Osmanlı Tarihi", range(10, 16)), ("XX. Yüzyıl ve Cumhuriyet", range(16, 20))]),
+  ("tyt-cog", "Coğrafya", "cografya", "#0E6E8C", [("Doğal Sistemler", range(1, 11)), ("Beşerî Sistemler", range(11, 13)), ("Afetler ve Dünya Haritası", range(13, 15))]),
+  ("tyt-fel", "Felsefe", "felsefe", "#8E3B8E", [("Felsefeye Giriş", range(1, 3)), ("Felsefe Alanları", range(3, 10)), ("Felsefe Tarihi", range(10, 15)), ("Kavramlar", range(15, 16))]),
+  ("tyt-din", "Din Kültürü", "din", "#2F7D5B", [("İnanç, İbadet, Ahlak", range(1, 6)), ("Düşünce ve Medeniyet", range(6, 9)), ("Din ve Hayat", range(9, 12))]),
+]
 ALANLAR = ["yol", "baslik", "renk", "haplar", "hedef", "radar", "temel", "zincir", "benzet", "bilmen", "sema", "kodlar", "kural", "tablo", "notlar", "tuzaklar"]
 
 def yaz(rel, veri):
@@ -59,7 +73,37 @@ def main(kaynak):
         print(kod, len(hedefler), "hedef")
     mat(kaynak, soru, index)
     mat(kaynak, soru, index, GEO, GEO_RENK)
+    for cfg in SOZEL: sozel(kaynak, soru, index, cfg)
     yaz("index.json", index)
+
+def sozel(kaynak, soru, index, cfg):
+    kod, ad, klasor, renk, uniteler = cfg
+    kok = os.path.join(kaynak, "TYT SÖZEL HIZLI TEKRAR", klasor); hedefler = []
+    # Tarih ve Coğrafya soruları henüz functions/havuz'da paketli değil: kaynak havuzdan (zekacademy-app/havuz/<kod>) okunur.
+    QA = ["id", "konu", "kazanim", "zorluk", "kalip", "metin", "sekil", "siklar", "cevap", "adimlar", "ipuclari", "bilgi", "puf", "celdiriciler"]
+    for f in glob.glob(os.path.join(kaynak, "zekacademy-app", "havuz", kod, "*-1.json")):
+        for q in json.load(open(f, encoding="utf-8")): soru.setdefault(q["id"], {a: q[a] for a in QA if a in q})
+    for k in sorted(glob.glob(os.path.join(kok, "[0-9][0-9]-*"))):
+        no = os.path.basename(k)[:2]; f = os.path.join(k, ".icerik_secili.json")
+        if not os.path.exists(f): f = os.path.join(k, "icerik.json")
+        D = json.load(open(f, encoding="utf-8"))
+        eksik = [i for i in D.get("sorular", []) if i not in soru]
+        if eksik: sys.exit(f"{klasor}/{no}: havuzda yok: {eksik}")
+        B = []
+        for b in D["bloklar"]:
+            b = dict(b)
+            if b["tur"] == "gorsel":
+                svg = open(os.path.join(k, b.pop("svg")), encoding="utf-8").read()
+                b["svgic"] = svg
+            B.append(b)
+        veri = {"id": no, "kod": kod, "tur": "tekrar", "yol": D["yol"], "baslik": D["baslik"], "haplar": D["haplar"], "hedef": D["hedef"], "renk": D["renk"], "bloklar": B, "sorular": [soru[i] for i in D.get("sorular", [])]}
+        yaz(f"{kod}/{no}.json", veri)
+        sik = any("sık" in t for t, _ in D["haplar"])
+        hedefler.append((int(no), {"id": no, "baslik": D["baslik"], "dk": None, "sik": sik, "soru": len(veri["sorular"]), "kitap": int(no)}))
+    if not hedefler: return
+    U = [{"no": i, "ad": a, "hedefler": [x for nn, x in hedefler if nn in r]} for i, (a, r) in enumerate(uniteler, 1)]
+    index["dersler"].append({"kod": kod, "sinav": "TYT", "ad": ad, "renk": renk, "uniteler": [x for x in U if x["hedefler"]]})
+    print(kod, len(hedefler), "bölüm")
 
 def mat(kaynak, soru, index, cfg=MAT, renkler=MAT_RENK):
     kod, sinav, ad, klasorler, renk, uniteler = cfg
