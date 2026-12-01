@@ -52,11 +52,34 @@ await sina("Kronometre: başka cihazın eklediği süre silinmez", async () => {
 await sina("Kronometre: iki cihaz aynı sayacı kapatınca süre bir kez eklenir", async () => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   const p1 = await ac(ctx), t = await bugun(p1); await sayacBaslat(p1, 50);
+  await p1.evaluate(() => localStorage.setItem("zk-cihaz", "ikinci-cihaz")); /* ikinci sayfa başka bir cihaz olsun */
   const p2 = await ac(ctx); const g0 = ((await sunucuOku(p1)).gunluk || {})[t] || 0;
   await act(p1, "tstop"); await p1.waitForTimeout(1500);
   await p2.evaluate(() => { window.__db = JSON.parse(localStorage.getItem("mockDb")); });
   await act(p2, "tstop"); await p2.waitForTimeout(1500);
   const s = await sunucuOku(p2); esit(s.gunluk[t], g0 + 50, "günün toplamı"); esit(s.timer, null, "sayaç"); await ctx.close();
+});
+
+await sina("Kronometre: durdurup uygulamayı hemen kapatınca kayıt kaybolmaz, sayaç geri gelmez", async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const pg = await ac(ctx), t = await bugun(pg); await sayacBaslat(pg, 40);
+  const g0 = ((await sunucuOku(pg)).gunluk || {})[t] || 0;
+  await pg.evaluate(() => { window.__txAsili = true; }); /* sunucuya soran işlem hiç bitmesin */
+  await act(pg, "tstop"); await pg.waitForTimeout(300); await pg.close(); /* hemen kapat */
+  const p2 = await ac(ctx); const s = await sunucuOku(p2);
+  esit([s.gunluk[t], s.timer], [g0 + 40, null], "süre ve sayaç"); await ctx.close();
+});
+
+await sina("Program: işaretleyip uygulamayı hemen arka plana atınca işaret kaybolmaz", async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const pg = await ac(ctx); await act(pg, "go", { v: "program" }); await pg.waitForTimeout(800);
+  const h = await pg.evaluate(() => { const e = document.querySelector('[data-act="tick"]'); return { id: e.dataset.id, date: e.dataset.date, on: e.getAttribute("aria-pressed") === "true" }; });
+  const yer = await pg.evaluate(([K, id]) => { const W = window.__db[K].weeks; for (const w in W) for (const i in W[w]) if ((W[w][i] || []).some(x => x.id === id)) return [w, i]; }, [K, h.id]);
+  await act(pg, "tick", h);
+  await pg.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  await pg.waitForTimeout(150); await pg.close(); /* yarım saniyelik bekleme dolmadan kapandı */
+  const p2 = await ac(ctx); const it = (await sunucuOku(p2)).weeks[yer[0]][yer[1]].find(x => x.id === h.id);
+  esit(!!it.done, !h.on, "işaret"); await ctx.close();
 });
 
 await sina("Kronometre: gece 00.00'ı geçen süre iki güne bölünür", async () => {
