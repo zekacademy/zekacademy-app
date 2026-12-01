@@ -14,7 +14,7 @@ const clone = x => JSON.parse(JSON.stringify(x));
 function uidOf(){ try{ return JSON.parse(localStorage.getItem("mockUser")||"null"); }catch(e){ return null; } }
 function allowed(path, write){ const u = uidOf(); if(!u) return false; if(u.email==="zekacademy@app.zekacademy.com") return true; const [c,id] = path.split("/"); if(c==="sohbetler") return id===u.uid; if(c==="settings") return !write; if(c==="students") return id===u.uid; if(c==="notifs") return write; if(c==="sorular"||c==="soruFoto") return true; if(c==="koc") return !write; if(c==="gruplar"){ const q = path.split("/"); return !write || (q[2]==="canli" && q[3]===u.uid); } return false; }
 function deny(){ const e = new Error("denied"); e.code="permission-denied"; return e; }
-export async function setDoc(ref, data, opt){ if(!allowed(ref.path,true)) throw deny(); store()[ref.path] = opt&&opt.merge ? {...(store()[ref.path]||{}), ...clone(data)} : clone(data); persist(); fire(); }
+export async function setDoc(ref, data, opt){ if(!allowed(ref.path,true)) throw deny(); const eski = store()[ref.path]||{}, yeni = clone(data); Object.keys(yeni).forEach(k=>{ if(yeni[k] && yeni[k].__inc!==undefined) yeni[k] = (opt&&opt.merge ? (+eski[k]||0) : 0) + yeni[k].__inc; }); store()[ref.path] = opt&&opt.merge ? {...eski, ...yeni} : yeni; persist(); fire(); }
 export async function updateDoc(ref, ...args){ if(!allowed(ref.path,true)) throw deny(); const d = store()[ref.path]; if(!d) throw new Error("no doc");
   for(let i=0;i<args.length;i+=2){ const segs = args[i].segs, v = args[i+1]; let o = d; for(let j=0;j<segs.length-1;j++){ if(!o[segs[j]] || typeof o[segs[j]]!=="object") o[segs[j]] = {}; o = o[segs[j]]; } const son = segs[segs.length-1]; if(v===DEL) delete o[son]; else if(v && v.__inc!==undefined) o[son] = (+o[son]||0) + v.__inc; else o[son] = clone(v); }
   window.__updates = (window.__updates||0)+1; persist(); fire(); }
@@ -34,4 +34,4 @@ export function onSnapshot(ref, next, err){
 export function initializeFirestore(){ return {}; }
 export function persistentLocalCache(){ return {}; }
 export function persistentMultipleTabManager(){ return {}; }
-export async function runTransaction(db, fn){ const tx = { get: ref=>getDoc(ref), update: (ref, ...a)=>updateDoc(ref, ...a) }; return fn(tx); }
+export async function runTransaction(db, fn){ if(window.__txAsili) return new Promise(()=>{}); /* test: uygulama işlem sürerken kapandı */ const tx = { get: ref=>getDoc(ref), update: (ref, ...a)=>updateDoc(ref, ...a) }; return fn(tx); }
