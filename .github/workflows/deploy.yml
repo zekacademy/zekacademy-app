@@ -94,7 +94,7 @@ jobs:
           url=$(jq -r '.result | to_entries[0].value.url' out.json)
           echo "::notice::Deneme adresi: $url"
           gh api "repos/${{ github.repository }}/issues/${{ github.event.number }}/comments" -f body="Deneme adresi hazır: $url (14 gün geçerli)" > /dev/null || true
-      - name: Sunucu fonksiyonları (main) — sayfadan önce: yeni sayfa sunucudaki sayacKaydet fonksiyonuna güveniyor
+      - name: Sunucu fonksiyonları (main, sayfadan önce)
         if: github.event_name != 'pull_request'
         run: |
           npm --prefix functions install --no-audit --no-fund
