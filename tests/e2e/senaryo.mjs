@@ -23,7 +23,7 @@ const sina = async (ad, fn) => { try { const m = await fn(); sonuc.push([ad, tru
 const esit = (x, y, m) => { if (JSON.stringify(x) !== JSON.stringify(y)) throw new Error(`${m}: beklenen ${JSON.stringify(y)}, gelen ${JSON.stringify(x)}`); };
 
 async function ac(ctx) {
-  const pg = await (ctx || await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  const pg = await (ctx || await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" })).newPage();
   await pg.context().route(u => !u.href.startsWith("http://localhost"), r => r.abort());
   const hata = []; pg.on("pageerror", e => hata.push(e.message));
   await pg.goto(ADRES); await pg.waitForTimeout(700);
@@ -50,7 +50,7 @@ await sina("Kronometre: başka cihazın eklediği süre silinmez", async () => {
 });
 
 await sina("Kronometre: iki cihaz aynı sayacı kapatınca süre bir kez eklenir", async () => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   const p1 = await ac(ctx), t = await bugun(p1); await sayacBaslat(p1, 50);
   await p1.evaluate(() => localStorage.setItem("zk-cihaz", "ikinci-cihaz")); /* ikinci sayfa başka bir cihaz olsun */
   const p2 = await ac(ctx); const g0 = ((await sunucuOku(p1)).gunluk || {})[t] || 0;
@@ -61,7 +61,7 @@ await sina("Kronometre: iki cihaz aynı sayacı kapatınca süre bir kez eklenir
 });
 
 await sina("Kronometre: durdurup uygulamayı hemen kapatınca kayıt kaybolmaz, sayaç geri gelmez", async () => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   const pg = await ac(ctx), t = await bugun(pg); await sayacBaslat(pg, 40);
   const g0 = ((await sunucuOku(pg)).gunluk || {})[t] || 0;
   await pg.evaluate(() => { window.__txAsili = true; }); /* sunucuya soran işlem hiç bitmesin */
@@ -71,7 +71,7 @@ await sina("Kronometre: durdurup uygulamayı hemen kapatınca kayıt kaybolmaz, 
 });
 
 await sina("Program: işaretleyip uygulamayı hemen arka plana atınca işaret kaybolmaz", async () => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   const pg = await ac(ctx); await act(pg, "go", { v: "program" }); await pg.waitForTimeout(800);
   const h = await pg.evaluate(() => { const e = document.querySelector('[data-act="tick"]'); return { id: e.dataset.id, date: e.dataset.date, on: e.getAttribute("aria-pressed") === "true" }; });
   const yer = await pg.evaluate(([K, id]) => { const W = window.__db[K].weeks; for (const w in W) for (const i in W[w]) if ((W[w][i] || []).some(x => x.id === id)) return [w, i]; }, [K, h.id]);
@@ -83,7 +83,7 @@ await sina("Program: işaretleyip uygulamayı hemen arka plana atınca işaret k
 });
 
 await sina("Kronometre: aynı bilgisayarda iki sekme aynı sayacı kapatınca süre bir kez eklenir", async () => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   const p1 = await ac(ctx), t = await bugun(p1); await sayacBaslat(p1, 35); const p2 = await ac(ctx);
   const g0 = ((await sunucuOku(p1)).gunluk || {})[t] || 0;
   await act(p1, "tstop"); await p1.waitForTimeout(800);
@@ -93,7 +93,7 @@ await sina("Kronometre: aynı bilgisayarda iki sekme aynı sayacı kapatınca s�
 });
 
 await sina("Kronometre: eski kopyadan 'Başla'ya basınca çalışan sayacın süresi kaybolmaz", async () => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   const p2 = await ac(ctx); /* telefon: sayaç başlamadan önce açılmış, sonra güncelleme almamış (eski kopya) */
   await p2.evaluate(() => localStorage.setItem("zk-cihaz", "bilgisayar"));
   const p1 = await ac(ctx), t = await bugun(p1); await sayacBaslat(p1, 45);
@@ -121,7 +121,7 @@ await sina("Kronometre: sunucu kaydı geç işlese de ekrandaki süre düşmez, 
 });
 
 await sina("Kronometre: cihaz saati 3 saat geri olsa da süre doğru hesaplanır", async () => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   await ctx.addInitScript(() => { const gercek = Date.now.bind(Date); Date.now = () => gercek() - 3 * 3600e3; });
   const pg = await ac(ctx); await pg.waitForTimeout(800);
   const t = await pg.evaluate(() => { const x = new Date(Date.now() + 3 * 3600e3); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });

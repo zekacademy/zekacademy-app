@@ -27,7 +27,7 @@ const bulgular = new Map(), sayac = { ekran: 0, tik: 0 };
 const ekle = (tur, yer, ayrinti) => { const k = `${tur}|${yer}|${ayrinti}`.slice(0, 400); if (!bulgular.has(k)) bulgular.set(k, { tur, yer, ayrinti }); };
 
 async function oturum(b, { rol, en, boy, koyu }) {
-  const ctx = await b.newContext({ viewport: { width: en, height: boy } });
+  const ctx = await b.newContext({ viewport: { width: en, height: boy }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   await ctx.route(u => !u.href.startsWith("http://localhost"), r => r.abort());
   await ctx.addInitScript(k => { try { localStorage.setItem("zk-theme", JSON.stringify({ v: 2, mode: k ? "dark" : "light", accent: "green" })); } catch {} }, koyu);
   const pg = await ctx.newPage(), etiket = `${rol}·${en}px·${koyu ? "koyu" : "açık"}`;
