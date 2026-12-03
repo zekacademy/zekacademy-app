@@ -3,7 +3,8 @@ import { setGlobalOptions } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { sayacIsle } from "./sayac.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -644,4 +645,22 @@ export const programYedek = onSchedule({ schedule: "15 3,15 * * *", timeZone: TZ
   const eski = await db.collection("yedek_program").where("an", "<", new Date(Date.now() - 14 * 864e5).toISOString()).get();
   let s2 = db.batch(), m = 0; for (const d of eski.docs) { s2.delete(d.ref); if (++m % 400 === 0) { await s2.commit(); s2 = db.batch(); } } await s2.commit();
   logger.info(`Program yedeği: ${n} öğrenci, ${m} eski yedek silindi`);
+});
+
+/* Kronometre kayıtlarını tam bir kez işle (1 Aralık 2026): telefonun bıraktığı "bekleyen kayıtları" günün ve görevin süresine ekler,
+   sayacı kapatır; eski kopyadan ezilen sayacın süresini kurtarır. Mantık functions/sayac.js içinde (public/sayac-isle.js ile aynı). */
+export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 5, retry: false }, async (e) => {
+  const sonra = e.data && e.data.after, once = e.data && e.data.before;
+  if (!sonra || !sonra.exists) return;
+  const a = sonra.data() || {}, b = once && once.exists ? once.data() : null;
+  const bekleyen = a.sayacBekleyen && Object.keys(a.sayacBekleyen).length;
+  const ezildi = b && b.timer && a.timer && b.timer.start !== a.timer.start;
+  if (!bekleyen && !ezildi) return;
+  const ref = sonra.ref;
+  await db.runTransaction(async (tx) => {
+    const g = await tx.get(ref); if (!g.exists) return;
+    const u = sayacIsle(g.data(), b, { inc: n => FieldValue.increment(n), sil: () => FieldValue.delete(), simdi: Date.now() });
+    if (!u) return; const args = []; Object.entries(u).forEach(([k, v]) => { args.push(new FieldPath(...k.split(".")), v); });
+    tx.update(ref, ...args);
+  });
 });

@@ -43,8 +43,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Birleştirme birim testleri
-        run: node --test tests/birlestir.test.js
+      - name: Birim testleri (program birleştirme + kronometre kayıtları)
+        run: node --test tests/birlestir.test.js tests/sayac.test.js
       - name: Tarayıcı kurulumu
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
@@ -94,6 +94,16 @@ jobs:
           url=$(jq -r '.result | to_entries[0].value.url' out.json)
           echo "::notice::Deneme adresi: $url"
           gh api "repos/${{ github.repository }}/issues/${{ github.event.number }}/comments" -f body="Deneme adresi hazır: $url (14 gün geçerli)" > /dev/null || true
+      - name: Sunucu fonksiyonları (main, sayfadan önce)
+        if: github.event_name != 'pull_request'
+        run: |
+          npm --prefix functions install --no-audit --no-fund
+          if ! firebase deploy --only functions --project "$PROJE" --non-interactive --force > out.txt 2>&1; then
+            sed 's/\x1b\[[0-9;]*m//g' out.txt > temiz.txt
+            { grep -iE "error|denied|permission|failed|hata" temiz.txt | tail -n 25; echo "----- son satırlar -----"; tail -n 25 temiz.txt; } > ozet.txt
+            echo "::error title=Fonksiyon yayını::$(sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' ozet.txt)"
+            exit 1; fi
+          echo "::notice::Sunucu fonksiyonları yayınlandı"
       - name: Canlı yayın (main)
         if: github.event_name != 'pull_request'
         run: |
@@ -110,16 +120,6 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           firebase deploy --only storage --project "$PROJE" --non-interactive > out.txt 2>&1 && echo "::notice::Depo kuralı yayınlandı" || { tail -n 15 out.txt | sed 's/^/::warning::/'; }
-      - name: Sunucu fonksiyonları (main)
-        if: github.event_name != 'pull_request'
-        run: |
-          npm --prefix functions install --no-audit --no-fund
-          if ! firebase deploy --only functions --project "$PROJE" --non-interactive --force > out.txt 2>&1; then
-            sed 's/\x1b\[[0-9;]*m//g' out.txt > temiz.txt
-            { grep -iE "error|denied|permission|failed|hata" temiz.txt | tail -n 25; echo "----- son satırlar -----"; tail -n 25 temiz.txt; } > ozet.txt
-            echo "::error title=Fonksiyon yayını::$(sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' ozet.txt)"
-            exit 1; fi
-          echo "::notice::Sunucu fonksiyonları yayınlandı"
       - name: Soru Çözüm API anahtarı (main)
         if: github.event_name != 'pull_request'
         env:

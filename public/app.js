@@ -2,6 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
+import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK } from "./sayac-isle.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
@@ -138,6 +139,12 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
 /* Bu cihazın kalıcı kimliği: kronometreyi başlatan cihaz onu kendisi durdurunca kayıt anında (çevrimdışı kuyruğa) yazılır */
+/* Cihaz saati yanlışsa (ör. telefonun saati ileri/geri) kronometre yanlış hesaplanmasın: sitenin saatine göre fark (1 Aralık) */
+let SAAT_FARKI = 0; const simdi = () => Date.now() + SAAT_FARKI;
+async function saatEsitle(){ try{ const t0 = Date.now(), r = await fetch("/manifest.webmanifest", {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date"); if(!h) return;
+  const fark = Date.parse(h) + 500 - (t0 + t1) / 2; SAAT_FARKI = Math.abs(fark) > 60000 ? fark : 0; }catch(e){} }
+saatEsitle();
+const kronTavan = () => { const v = Number((typeof S!=="undefined" && S.settings && S.settings.kronTavanDk) || 0); return v >= 60 && v <= 720 ? v : SAYAC_TAVAN_DK; };
 const CIHAZ = (()=>{ try{ let c = localStorage.getItem("zk-cihaz"); if(!c){ c = uid(); localStorage.setItem("zk-cihaz", c); } return c; }catch(e){ return uid(); } })();
 const num = v => { if(v===""||v==null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = n => n == null ? "—" : (Math.round(n*100)/100).toLocaleString("tr-TR");
@@ -312,7 +319,7 @@ const loaded = {}, sunucu = {}; /* sunucu: o koleksiyon sunucudan (hafızadan de
 const sunucudan = (k, snap) => { if(!snap || !snap.metadata || !snap.metadata.fromCache) sunucu[k] = true; };
 function applySnap(coll, snap){
   const m = MAPS[coll](), seen = new Set();
-  snap.docs.forEach(d=>{ seen.add(d.id); if(!dirty.has(coll+"/"+d.id)){ const v = JSON.parse(JSON.stringify(d.data())); m.set(d.id, v); BASE.set(coll+"/"+d.id, JSON.parse(JSON.stringify(v))); } });
+  snap.docs.forEach(d=>{ seen.add(d.id); if(!dirty.has(coll+"/"+d.id)){ const v = JSON.parse(JSON.stringify(d.data())); if(coll==="students") sayacNormal(v); m.set(d.id, v); BASE.set(coll+"/"+d.id, JSON.parse(JSON.stringify(v))); } });
   [...m.keys()].forEach(k=>{ if(!seen.has(k) && !dirty.has(coll+"/"+k) && k!==ONZ_ID) m.delete(k); });
 }
 function watchColl(coll, need){
@@ -357,7 +364,7 @@ function init(){
     } else {
       S.role = "student"; S.me = user.uid; S.view = "home";
       const need = ["students","settings"];
-      unsubs.push(onSnapshot(doc(fdb,"students",user.uid), s=>{ if(!dirty.has("students/"+user.uid)){ if(s.exists()){ const v = JSON.parse(JSON.stringify(s.data())); S.students.set(user.uid, v); BASE.set("students/"+user.uid, JSON.parse(JSON.stringify(v))); } else S.students.delete(user.uid); } loaded.students=true; checkReady(need); render(true); },
+      unsubs.push(onSnapshot(doc(fdb,"students",user.uid), s=>{ if(!dirty.has("students/"+user.uid)){ if(s.exists()){ const v = sayacNormal(JSON.parse(JSON.stringify(s.data()))); S.students.set(user.uid, v); BASE.set("students/"+user.uid, JSON.parse(JSON.stringify(v))); } else S.students.delete(user.uid); } loaded.students=true; checkReady(need); render(true); },
         e=>{ console.error(e); loaded.students=true; checkReady(need); render(); }));
       watchSettings(need); watchSorular(query(collection(fdb,"sorular"), where("sid","==",user.uid))); msgIzle(); grupIzle();
     }
@@ -399,10 +406,10 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const t = today(), son = Date.parse(s.sonGiris||"") || 0; if(s.lastSeen===t && Date.now()-son < 15*60e3) return;
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc("students", S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") kendiniTazele().finally(girisKaydet); }); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); kendiniTazele().finally(girisKaydet); } }); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
 /* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
 async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = "students/"+S.me; if(dirty.has(key)) return;
-  try{ const d = await getDocFromServer(doc(fdb,"students",S.me)); if(!d.exists() || dirty.has(key)) return; const v = JSON.parse(JSON.stringify(d.data()));
+  try{ const d = await getDocFromServer(doc(fdb,"students",S.me)); if(!d.exists() || dirty.has(key)) return; const v = sayacNormal(JSON.parse(JSON.stringify(d.data())));
     S.students.set(S.me, v); BASE.set(key, JSON.parse(JSON.stringify(v))); render(true); }catch(e){ /* çevrimdışı: dinleyici bağlanınca zaten gelir */ } }
 window.addEventListener("online", ()=>kendiniTazele());
 /* Koçun başka bir öğrenciye hesap açabilmesi için ikinci bir Firebase örneği (koçun oturumu etkilenmez) */
@@ -485,13 +492,13 @@ const pNext = (s, st) => addDays(st, pLen(s,st));
 const curStart = s => pStart(s, today());
 const dayTasks = (s, date) => ((s.weeks||{})[pStart(s,date)]||{})[pIdx(s,date)] || [];
 function setDayTasks(s, date, list){ const w = pStart(s,date); s.weeks = s.weeks||{}; s.weeks[w] = s.weeks[w]||{}; s.weeks[w][pIdx(s,date)] = list; }
-function timerMin(s){ return s.timer && s.timer.start ? Math.min(240, (Date.now()-s.timer.start)/60000) : 0; } /* 4 saat tavan (KRON_TAVAN) */
+function timerMin(s){ return s.timer && typeof s.timer.start==="number" ? Math.max(0, Math.min(kronTavan(), (simdi()-s.timer.start)/60000)) : 0; } /* tavan: ayarlardan (varsayılan 4 saat) */
 /* Çalışan kronometrenin süresini günlere böler: gece 00.00'ı geçen kısım yeni güne yazılır (30 Kasım 2026). {gün: dakika} döner; 4 saat tavanı korunur. */
 function timerGunler(s, bitis){ const T = s.timer; if(!T || typeof T.start!=="number" || !isFinite(T.start)) return {};
-  const bas = T.start, son = Math.min(bitis||Date.now(), bas + KRON_TAVAN*60000), out = {}; let t = bas;
+  const bas = T.start, son = Math.min(bitis||simdi(), bas + kronTavan()*60000), out = {}; let t = bas;
   while(t < son){ const d = iso(new Date(t)); if(!d) break; const ertesi = new Date(t); ertesi.setHours(24,0,0,0); const k = Math.min(son, ertesi.getTime()); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
   return out; }
-function minutes(s, date, live=true){ let m = (s.gunluk||{})[date]||0; if(live && s.timer && s.timer.start) m += timerGunler(s)[date]||0; return m; }
+function minutes(s, date, live=true){ let m = ((s.gunluk||{})[date]||0) + bekleyenGunDk(s, date); /* sunucunun henüz işlemediği kronometre kayıtları da sayılır */ if(live && s.timer && s.timer.start) m += timerGunler(s)[date]||0; return m; }
 /* gecen=true: uyum gece 00:00'da skorlanır — sadece biten günler (haftanın başından dünkü güne kadar) sayılır; çalışma süresi bugün dahil. "hepsi": haftanın tüm görevleri */
 function weekStats(s, w, gecen=false){ let all=0,done=0,min=0,hepsi=0; const t = today(); for(const d of pDays(s,w)){ const l=dayTasks(s,d); hepsi += l.length; if(gecen && d > t) continue; min+=minutes(s,d); if(gecen && d===t) continue; all+=l.length; done+=l.filter(x=>x.done).length; } return {all,done,min,hepsi,pct: all? done/all : null}; }
 function active(s, d){ return minutes(s,d,false)>0 || dayTasks(s,d).some(t=>t.done) || (s.timer && iso(new Date(s.timer.start))===d); }
@@ -917,27 +924,29 @@ function taskRow(t, date, opts={}){
   const sira = opts.next===t.id && !run;
   return `<div class="task ${t.done?"done":""} ${run?"running":""} ${sira?"sira":""}">
     <button class="tick" data-act="tick" data-date="${date}" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="${t.done?"Tamamlandı":"Tamamla"}">${icon("check","sm")}</button>
-    <div style="min-width:0">${sira?`<span class="siratag">Seçili</span>`:""}<div class="tt" style="font-weight:600">${esc(taskText(t))}</div>${gorevHedef(s, date, taskText(t))}${t.dk?`<div class="thd"><span>${icon("timer","xs")}${fmtMin(t.dk)} çalıştın</span></div>`:""}${sayac}</div>
+    <div style="min-width:0">${sira?`<span class="siratag">Seçili</span>`:""}<div class="tt" style="font-weight:600">${esc(taskText(t))}</div>${gorevHedef(s, date, taskText(t))}${(dk=>dk?`<div class="thd"><span>${icon("timer","xs")}${fmtMin(dk)} çalıştın</span></div>`:"")((t.dk||0) + (s ? bekleyenGorevDk(s, t.id) : 0))}${sayac}</div>
     ${sag}
   </div>`;
 }
 /* Görev sayacı: başlat / bitir (bitirdim = görevi de tamamla) */
 /* Kronometre süresini sunucuda ARTIRARAK yaz: telefon eski bir kopyayla açılmış olsa bile günün toplamı silinmez (30 Kasım 2026).
    Yerel değer ve BASE aynı yapılır ki alan alan yazıcı bu alanı ayrıca (mutlak değerle) yazmasın. */
-function gunlukArttir(id, parca, bas, cid){ const key = "students/"+id, b = BASE.get(key), s = S.students.get(id); const L = Object.entries(parca).filter(([d,m])=>d && m>0);
-  if(!b || !s || !L.length || window.ZK_ONZ) return;
-  b.gunluk = b.gunluk || {}; L.forEach(([d])=>{ b.gunluk[d] = (s.gunluk||{})[d] || 0; }); if("timer" in b) b.timer = null;
-  const ref = doc(fdb,"students",id), args = []; L.forEach(([d,m])=>{ args.push(new FieldPath("gunluk", d), increment(m)); }); args.push(new FieldPath("timer"), null);
-  /* 1 Aralık: Sayacı bu cihaz başlattıysa kayıt düz yazılır: Firestore onu telefonun hafızasındaki kuyruğa hemen alır, uygulama kapansa bile kaybolmaz
-     (sunucuya sorarak yazma — transaction — uygulama hemen kapanınca yarıda kalıyor, sayaç geri geliyordu).
-     Başka cihazın başlattığı sayacı kapatırken ise sunucuya sorulur: o cihaz zaten kapattıysa süre ikinci kez eklenmez. */
-  if(cid && cid === CIHAZ){ updateDoc(ref, ...args).catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); return; } /* sıra beklemeden: önündeki yavaş bir yazma yüzünden gecikmesin */
-  chain = chain.then(()=>runTransaction(fdb, async tx=>{ const x = (await tx.get(ref)).data() || {}; if(!x.timer || x.timer.start !== bas) return false; tx.update(ref, ...args); return true; }))
-    .catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); }
-function sayacDurdur(bitti){ let added = 0, ad = "", bas = null, cid = null; const id = sid(), parca = {}; mutate(s=>{ if(!s.timer) return; bas = s.timer.start; cid = s.timer.cid || null; s.gunluk = s.gunluk||{}; Object.entries(timerGunler(s)).forEach(([d,m])=>{ m = Math.round(m); if(m>0){ parca[d] = m; added += m; s.gunluk[d] = (s.gunluk[d]||0)+m; } });
-    const tk = s.timer.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(added>0) it.dk = (it.dk||0)+added; if(bitti){ it.done = true; it.doneAt = today(); } } } s.timer = null; });
-  if(added>0) gunlukArttir(id, parca, bas, cid);
+/* Kronometre durdurma (1 Aralık 2026): telefon süreyi kendisi EKLEMEZ; "bekleyen kayıt" bırakır, sunucu (functions/sayac.js) tam bir kez işler.
+   Kayıt anında düz yazılır: Firestore onu telefonun hafızasındaki kuyruğa alır, uygulama hemen kapansa da kaybolmaz.
+   Aynı sayacı iki cihaz/iki sekme kapatsa da anahtar (sayacın başlangıcı) aynı olduğundan süre bir kez eklenir. */
+function sayacKaydiGonder(id, key, rec){ const b = BASE.get("students/"+id); if(b){ b.sayacBekleyen = {...(b.sayacBekleyen||{}), [key]: rec}; if("timer" in b) b.timer = null; }
+  if(window.ZK_ONZ) return;
+  updateDoc(doc(fdb,"students",id), new FieldPath("sayacBekleyen", key), rec).catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); }
+function sayacDurdur(bitti){ let added = 0, ad = "", key = null, rec = null; const id = sid();
+  mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sayacParca(T.start, simdi(), kronTavan());
+    added = Object.values(parca).reduce((a,m)=>a+m, 0);
+    const tk = T.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(bitti){ it.done = true; it.doneAt = today(); } } }
+    rec = {parca, gorev: tk ? {id:tk.id, date:tk.date} : null, at: Math.round(simdi())};
+    s.sayacBekleyen = {...(s.sayacBekleyen||{}), [key]: rec}; s.timer = null; });
+  if(rec) sayacKaydiGonder(id, key, rec);
   return {added, ad}; }
+/* Sunucudan gelen kayıtta, kapanış kaydı bırakılmış sayaç artık çalışmıyor sayılır (sunucu birazdan kapatacak) */
+function sayacNormal(v){ const T = v && v.timer; if(T && T.start != null){ const k = String(T.start); if((v.sayacBekleyen||{})[k] || (v.sayacIslenen||{})[k]) v.timer = null; } return v; }
 function goalsCard(s, w, opts={}){
   const {list, h, done} = weekGoals(s,w);
   if(!list.length) return opts.compact ? "" : `<div class="card"><h3>Bu haftanın hedefleri</h3><div class="empty">Koçun bu hafta için hedef konu girmedi.</div></div>`;
@@ -1385,14 +1394,14 @@ function ligArka(x){ const lk = x.lig && x.lig.k; if(!lk || lk==="bronz") return
 function grAvatar(ad, key, canli, cls="", av){ return `<span class="gav ${canli?"on":""} ${cls}" style="--gc:${avRenk(key||ad)}" title="${esc(ad||"")}">${karakterSVG(av || avOf(key), true)}</span>`; }
 function timerDers(s){ const t = s && s.timer; if(!t) return ""; if(t.ders) return t.ders; if(t.task){ const it = dayTasks(s, t.task.date).find(x=>x.id===t.task.id); if(it) return /paragraf/i.test(taskText(it)) ? "tr" : dersKodu(taskText(it)); } return ""; }
 /* Canlı mı? 4 saati geçen açık sayaç "çalışmıyor" sayılır (telefon kapalı kalsa bile) */
-const canliMi = basla => typeof basla==="number" && isFinite(basla) && (Date.now()-basla) < KRON_TAVAN*60000 && (basla-Date.now()) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
-const gecenSn = basla => Math.min(KRON_TAVAN*60, (Date.now()-basla)/1000);
+const canliMi = basla => typeof basla==="number" && isFinite(basla) && (simdi()-basla) < kronTavan()*60000 && (basla-simdi()) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
+const gecenSn = basla => Math.max(0, Math.min(kronTavan()*60, (simdi()-basla)/1000));
 /* Bir üyenin özeti: hem öğrenci kaydından (koç) hem canli belgesinden (öğrenci) aynı biçimde */
 const gEkle = (d, n) => iso(new Date(new Date(d+"T12:00:00").getTime()+n*864e5));
 /* Seviye: son 7 günün toplamına göre (günde ort. <1 sa → 1 … 4+ sa → 5) */
 function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli = canliMi(c.basla), canliDk = canli ? gecenSn(c.basla)/60 : 0;
   const gece = new Date(); gece.setHours(0,0,0,0); /* gece 00.00'ı geçen sayaçta yalnız bugüne düşen kısım */
-  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (Date.now() - Math.max(c.basla, gece.getTime()))/60000)) : 0);
+  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (simdi() - Math.max(c.basla, gece.getTime()))/60000)) : 0);
   const tum = {}, ondort = {}; Object.entries(c.gunler||{}).forEach(([d,v])=>{ if(d<t){ ondort[d] = v; if(d>=y7) tum[d] = v; } }); tum[t] = c.gun===t ? (c.bugunDk||0) : 0; ondort[t] = bugun;
   const gunler = {}; Object.entries(tum).forEach(([d,v])=>{ if(d>=w) gunler[d] = v; });
   const hafta = Object.values(gunler).reduce((a,b)=>a+b,0) + canliDk, yedi = Object.values(tum).reduce((a,b)=>a+b,0) + canliDk;
@@ -1528,10 +1537,10 @@ function pGrup(s){ const head = topbar(`<h1 class="ttl">Sınıf</h1>`);
 function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.sec) ? GR.sec : [...GR.list.keys()][0], g = GR.list.get(gid), L = grUyeler(gid), on = L.filter(x=>x.canli && !x.ben);
   return `<button class="card gkart" data-act="go" data-v="grup"><div class="gyig">${(on.length?on:L.filter(x=>!x.ben)).slice(0,4).map(x=>grAvatar(x.takma, x.uid, x.canli)).join("")}</div><div style="min-width:0;flex:1"><b>${esc(g.ad)}</b><small>${on.length ? `<span class="gcanli"><i></i>${on.length} arkadaşın şu an çalışıyor</span>` : "Şu an grupta çalışan yok, ilk sen başla"}</small></div>${icon("chev","sm")}</button>`; }
 /* Kronometre otomatik kapanma (4 saat) */
-function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(Date.now()-s.timer.start < KRON_TAVAN*60000) return;
-  if(s.timer.cid && s.timer.cid !== CIHAZ && Date.now()-s.timer.start < (KRON_TAVAN+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
-  const d = iso(new Date(s.timer.start)); sayacDurdur(false); mutate(x=>{ x.kronOto = d; }); render(); toast("Kronometre 4 saat açık kaldığı için kendiliğinden kapandı"); }
-function otoKapanmaKart(s){ if(!s.kronOto) return ""; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre 4 saatten uzun açık kaldı. 4 saat kaydedildi; daha az çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
+function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(simdi()-s.timer.start < kronTavan()*60000) return;
+  if(s.timer.cid && s.timer.cid !== CIHAZ && simdi()-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
+  const d = iso(new Date(s.timer.start)); sayacDurdur(false); mutate(x=>{ x.kronOto = d; }); render(); toast(`Kronometre ${kronTavan()/60} saat açık kaldığı için kendiliğinden kapandı`); }
+function otoKapanmaKart(s){ if(!s.kronOto) return ""; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
 /* ---------- Koç sınıfta: "Zekeriya Hoca" kartı, koçun kronometresi, sınıf duyurusu ve koçun yıldızı ----------
    gruplar/{gid}/canli/koc: koçun çalışma durumu (koç yazar, üyeler okur). Sıralamaya ve ödüllere GİRMEZ (yalnız uyeler sıralanır).
    gruplar/{gid}.kocNot {metin, at} · .kocYildiz {uid, takma, not, at}: koç yazar; 7 gün görünür. */
@@ -4005,13 +4014,13 @@ function openSheet(kind, el){
     <label class="inline"><input type="checkbox" name="t" id="m-tah" ${S.settings.tahmini?"checked":""}>ÖSYM henüz açıklamadı (tahmini)</label>
     <div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri">Kaydet</button></div>`,
     fd=>{ Object.assign(S.settings,{examDate:fd.get("d")||S.settings.examDate, tahmini:!!fd.get("t")}); saveSettings(); closeSheet(); render(); });
-  if(kind==="sure"){ const d = el.dataset.date, cur = Math.round((s.gunluk||{})[d]||0);
+  if(kind==="sure"){ const d = el.dataset.date, cur = Math.round(minutes(s, d, false)); /* bekleyen kronometre kaydı dahil */
     return sheet(`<h3>Çalışma süresi · ${GUN[dIdx(d)]}, ${shortDate(d)}</h3>
       <p class="muted small" style="margin:-6px 0 0">Bu günün toplam çalışma süresini yaz. Kronometreyle kaydedilen süre de buna dahildir.</p>
       <div class="two"><label class="f">Saat<input type="number" min="0" max="16" name="h" id="su-h" value="${Math.floor(cur/60)}"></label><label class="f">Dakika<input type="number" min="0" max="59" step="5" name="m" id="su-m" value="${cur%60}"></label></div>
       <div class="pills">${[30,60,90,120].map(x=>`<button type="button" class="btn sm" data-act="addq" data-v="${x}">+${fmtMin(x)}</button>`).join("")}</div>
       <div class="err" id="serr"></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri">Kaydet</button></div>`,
-    fd=>{ const v = (num(fd.get("h"))||0)*60 + (num(fd.get("m"))||0); if(v<0||v>16*60) return sheetErr("0 ile 16 saat arasında bir süre gir."); s.gunluk = s.gunluk||{}; if(v) s.gunluk[d]=v; else delete s.gunluk[d]; save(); closeSheet(); render(); toast("Çalışma süresi kaydedildi"); }); }
+    fd=>{ const v = (num(fd.get("h"))||0)*60 + (num(fd.get("m"))||0); if(v<0||v>16*60) return sheetErr("0 ile 16 saat arasında bir süre gir."); s.gunluk = s.gunluk||{}; const kayit = Math.max(0, v - bekleyenGunDk(s, d)); /* sunucunun birazdan ekleyeceği kısım düşülür; toplam tam girilen olur */ if(kayit) s.gunluk[d]=kayit; else delete s.gunluk[d]; save(); closeSheet(); render(); toast("Çalışma süresi kaydedildi"); }); }
   if(kind==="karne") return karneSheet(s);
   if(kind==="deneme"){ const tur = S.ex, F = tur==="TYT"?TYTF:AYTF;
     return sheet(`<h3>${tur} denemesi ekle</h3>
@@ -4310,7 +4319,7 @@ document.addEventListener("click", e=>{
     case "ddel": { if(!b.dataset.armed){ b.dataset.armed="1"; b.style.color="var(--bad)"; b.style.borderColor="var(--bad)"; toast("Silmek için tekrar dokun"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.style.color=""; b.style.borderColor=""; } },2500); break; }
       mutate(s=>{ const dd = (s.denemeler||[]).find(d=>d.id===b.dataset.id); if(dd && dd.yk) Object.entries(dd.yk).forEach(([k,n])=>{ const tp = (s.topics||{})[k]; if(tp){ tp.y = Math.max(0,(tp.y||0)-n); if(!tp.y) delete tp.y; } }); s.denemeler=s.denemeler.filter(d=>d.id!==b.dataset.id); }); render(); toast("Deneme silindi"); break; }
     case "cksec": S.ckSec = v; render(); break;
-    case "tstart": mutate(s=>{ s.timer={start:Date.now(), cihaz:cihazTur(), cid:CIHAZ, ...(S.kDers?{ders:S.kDers}:{})}; }); render(); break;
+    case "tstart": mutate(s=>{ s.timer={start:Math.round(simdi()), cihaz:cihazTur(), cid:CIHAZ, ...(S.kDers?{ders:S.kDers}:{})}; }); render(); break;
     case "kders": S.kDers = S.kDers===v ? "" : v; render(); break;
     case "grsec": GR.sec = v; render(); break;
     case "kockron": kocKronometre(); break;
@@ -4325,7 +4334,7 @@ document.addEventListener("click", e=>{
     case "grsil": if(confirm("Bu grup silinsin mi? Öğrencilerin kayıtları silinmez.")){ (async()=>{ try{ if(v===OTO_GRUP){ S.settings.otoSinif = false; saveSettings(); } await deleteDoc(doc(fdb,"gruplar",v)); closeSheet(); toast("Grup silindi"); }catch(e){ toast("Silinemedi"); } })(); } break;
     case "tstop": { const {added} = sayacDurdur(false); render(); toast(added>0?`+${fmtMin(added)} kaydedildi`:"1 dakikadan kısa süre kaydedilmedi"); break; }
     case "tgbasla": { const s0 = st(); if(s0 && s0.timer){ const r = sayacDurdur(false); if(r.added>0) toast(`Önceki sayaç durdu · +${fmtMin(r.added)}`); }
-      mutate(s=>{ s.timer = {start:Date.now(), cihaz:cihazTur(), cid:CIHAZ, task:{id:b.dataset.id, date:b.dataset.date}}; }); render(); toast("Sayaç başladı · ara verirken “Durdur”a bas"); break; }
+      mutate(s=>{ s.timer = {start:Math.round(simdi()), cihaz:cihazTur(), cid:CIHAZ, task:{id:b.dataset.id, date:b.dataset.date}}; }); render(); toast("Sayaç başladı · ara verirken “Durdur”a bas"); break; }
     case "tgbitir": { const {added, ad} = sayacDurdur(v==="bitti"); render();
       toast(v==="bitti" ? `Tebrikler! ${added>0?`+${fmtMin(added)} · `:""}görev tamamlandı` : (added>0?`+${fmtMin(added)} kaydedildi · görevi bitirdiysen yuvarlağa dokun`:"1 dakikadan kısa süre kaydedilmedi")); break; }
     case "sheet": openSheet(v, b); wireSheetExtras(); if(v==="hizli"){ const q = $("#hq"); if(q) q.focus({preventScroll:true}); } if(v==="blok") blkGuncelle(); if(v==="kaynak") kysNot(); break;

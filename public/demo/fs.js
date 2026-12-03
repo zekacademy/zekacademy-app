@@ -1,3 +1,4 @@
+import { sayacIsle } from "/sayac-isle.js";
 const load = () => { try{ return JSON.parse(localStorage.getItem("mockDb")||"{}"); }catch(e){ return {}; } };
 const store = () => window.__db || (window.__db = load());
 const persist = () => localStorage.setItem("mockDb", JSON.stringify(store()));
@@ -9,15 +10,22 @@ const DEL = {__del:true};
 export function deleteField(){ return DEL; }
 export function increment(n){ return {__inc:n}; }
 export class FieldPath{ constructor(...s){ this.segs = s; } }
+/* Sunucudaki sayacKaydet fonksiyonunun demo karşılığı: öğrenci kaydı yazılınca kronometre kayıtlarını işle */
+function sunucuIsle(path, once){ if(!/^students\/[^/]+$/.test(path) || window.__sunucuYok) return; const d = store()[path]; if(!d) return;
+  const u = sayacIsle(d, once, { inc: n=>({__inc:n}), sil: ()=>DEL, simdi: Date.now() }); if(!u) return;
+  Object.entries(u).forEach(([k, v])=>{ const segs = k.split("."); let o = d; for(let j=0;j<segs.length-1;j++){ if(!o[segs[j]] || typeof o[segs[j]]!=="object") o[segs[j]] = {}; o = o[segs[j]]; } const son = segs[segs.length-1];
+    if(v===DEL) delete o[son]; else if(v && v.__inc!==undefined) o[son] = (+o[son]||0) + v.__inc; else o[son] = clone(v); });
+  persist(); }
+window.__sunucuIsle = p => { sunucuIsle(p, null); fire(); };
 function fire(){ setTimeout(()=>L.forEach(l=>l()), 0); }
 const clone = x => JSON.parse(JSON.stringify(x));
 function uidOf(){ try{ return JSON.parse(localStorage.getItem("mockUser")||"null"); }catch(e){ return null; } }
 function allowed(path, write){ const u = uidOf(); if(!u) return false; if(u.email==="zekacademy@app.zekacademy.com") return true; const [c,id] = path.split("/"); if(c==="sohbetler") return id===u.uid; if(c==="settings") return !write; if(c==="students") return id===u.uid; if(c==="notifs") return write; if(c==="sorular"||c==="soruFoto") return true; if(c==="koc") return !write; if(c==="gruplar"){ const q = path.split("/"); return !write || (q[2]==="canli" && q[3]===u.uid); } return false; }
 function deny(){ const e = new Error("denied"); e.code="permission-denied"; return e; }
-export async function setDoc(ref, data, opt){ if(!allowed(ref.path,true)) throw deny(); const eski = store()[ref.path]||{}, yeni = clone(data); Object.keys(yeni).forEach(k=>{ if(yeni[k] && yeni[k].__inc!==undefined) yeni[k] = (opt&&opt.merge ? (+eski[k]||0) : 0) + yeni[k].__inc; }); store()[ref.path] = opt&&opt.merge ? {...eski, ...yeni} : yeni; persist(); fire(); }
-export async function updateDoc(ref, ...args){ if(!allowed(ref.path,true)) throw deny(); const d = store()[ref.path]; if(!d) throw new Error("no doc");
+export async function setDoc(ref, data, opt){ if(!allowed(ref.path,true)) throw deny(); window.__db = load(); const onceS = store()[ref.path] ? clone(store()[ref.path]) : null; const eski = store()[ref.path]||{}, yeni = clone(data); Object.keys(yeni).forEach(k=>{ if(yeni[k] && yeni[k].__inc!==undefined) yeni[k] = (opt&&opt.merge ? (+eski[k]||0) : 0) + yeni[k].__inc; }); store()[ref.path] = opt&&opt.merge ? {...eski, ...yeni} : yeni; persist(); sunucuIsle(ref.path, onceS); fire(); }
+export async function updateDoc(ref, ...args){ if(!allowed(ref.path,true)) throw deny(); window.__db = load(); /* yazma sunucunun güncel hâline yapılır (başka sekmenin yazdıkları korunur) */ const d = store()[ref.path]; if(!d) throw new Error("no doc"); const onceD = clone(d);
   for(let i=0;i<args.length;i+=2){ const segs = args[i].segs, v = args[i+1]; let o = d; for(let j=0;j<segs.length-1;j++){ if(!o[segs[j]] || typeof o[segs[j]]!=="object") o[segs[j]] = {}; o = o[segs[j]]; } const son = segs[segs.length-1]; if(v===DEL) delete o[son]; else if(v && v.__inc!==undefined) o[son] = (+o[son]||0) + v.__inc; else o[son] = clone(v); }
-  window.__updates = (window.__updates||0)+1; persist(); fire(); }
+  window.__updates = (window.__updates||0)+1; persist(); sunucuIsle(ref.path, onceD); fire(); }
 export async function deleteDoc(ref){ delete store()[ref.path]; persist(); fire(); }
 export function query(ref, ...w){ return {...ref, where:w}; }
 export function where(f, op, v){ return {f, op, v}; }

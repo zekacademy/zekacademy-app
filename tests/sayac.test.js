@@ -1,0 +1,84 @@
+// Kronometre kayıtlarının tam bir kez işlenmesi (sunucu: functions/sayac.js = public/sayac-isle.js)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { sayacIsle, sayacParca, bekleyenGunDk, bekleyenGorevDk } from "../functions/sayac.js";
+
+const SIL = { sil: true }, H = (simdi = Date.parse("2026-12-01T15:00:00+03:00")) => ({ inc: n => ({ inc: n }), sil: () => SIL, simdi });
+const ms = s => Date.parse(s + "+03:00");
+/* güncellemeyi belgeye uygula (sunucunun yapacağı gibi) */
+function uygula(x, u){ x = JSON.parse(JSON.stringify(x)); Object.entries(u || {}).forEach(([k, v]) => { const p = k.split("."); let o = x; p.slice(0, -1).forEach(s => { o[s] = o[s] && typeof o[s] === "object" ? o[s] : {}; o = o[s]; }); const s = p[p.length - 1];
+  if (v === SIL) delete o[s]; else if (v && v.inc !== undefined) o[s] = (o[s] || 0) + v.inc; else o[s] = v; }); return x; }
+const ogr = () => ({ gunluk: { "2026-12-01": 100 }, weeks: { "2026-11-30": { "1": [{ id: "p", t: "Problem", dk: 10 }, { id: "q", t: "Paragraf" }] } } });
+
+test("sunucu ve telefon aynı mantığı kullanır (dosyalar birebir aynı)", () => {
+  assert.equal(readFileSync(new URL("../functions/sayac.js", import.meta.url), "utf8"), readFileSync(new URL("../public/sayac-isle.js", import.meta.url), "utf8"));
+});
+
+test("bekleyen kayıt günün ve görevin süresine eklenir, sayaç kapanır", () => {
+  const bas = ms("2026-12-01T14:00:00");
+  const x = { ...ogr(), timer: { start: bas, task: { id: "p", date: "2026-12-01" } }, sayacBekleyen: { [bas]: { parca: { "2026-12-01": 40 }, gorev: { id: "p", date: "2026-12-01" } } } };
+  const y = uygula(x, sayacIsle(x, null, H()));
+  assert.equal(y.gunluk["2026-12-01"], 140); assert.equal(y.weeks["2026-11-30"]["1"][0].dk, 50); assert.equal(y.timer, null);
+  assert.deepEqual(y.sayacBekleyen, {}); assert.ok(y.sayacIslenen[String(bas)]);
+});
+
+test("aynı sayacı iki cihaz kapatırsa süre bir kez eklenir", () => {
+  const bas = ms("2026-12-01T14:00:00"), rec = { parca: { "2026-12-01": 40 } };
+  let x = { ...ogr(), timer: { start: bas }, sayacBekleyen: { [bas]: rec } };
+  x = uygula(x, sayacIsle(x, null, H()));
+  x.sayacBekleyen = { [bas]: rec }; /* ikinci cihazın gecikmeli kaydı */
+  x = uygula(x, sayacIsle(x, null, H()));
+  assert.equal(x.gunluk["2026-12-01"], 140); assert.deepEqual(x.sayacBekleyen, {});
+});
+
+test("işlenecek bir şey yoksa yazma yapılmaz (sonsuz tetiklenme olmaz)", () => {
+  assert.equal(sayacIsle({ ...ogr(), timer: { start: 5 } }, { timer: { start: 5 } }, H()), null);
+  assert.equal(sayacIsle(ogr(), null, H()), null);
+});
+
+test("başka sayacın bekleyen kaydı yeni çalışan sayacı kapatmaz", () => {
+  const eski = ms("2026-12-01T09:00:00"), yeni = ms("2026-12-01T14:00:00");
+  const x = { ...ogr(), timer: { start: yeni }, sayacBekleyen: { [eski]: { parca: { "2026-12-01": 30 } } } };
+  const y = uygula(x, sayacIsle(x, null, H()));
+  assert.equal(y.timer.start, yeni); assert.equal(y.gunluk["2026-12-01"], 130);
+});
+
+test("eski kopyadan 'Başla' çalışan sayacın üstüne yazarsa ezilen sayacın süresi kurtarılır", () => {
+  const eski = ms("2026-12-01T13:00:00"), yeni = ms("2026-12-01T14:00:00");
+  const once = { ...ogr(), timer: { start: eski, task: { id: "q", date: "2026-12-01" } } }, x = { ...ogr(), timer: { start: yeni } };
+  const y = uygula(x, sayacIsle(x, once, H()));
+  assert.equal(y.gunluk["2026-12-01"], 160); assert.equal(y.weeks["2026-11-30"]["1"][1].dk, 60); assert.equal(y.timer.start, yeni);
+  /* aynı olay ikinci kez gelirse yeniden eklenmez */
+  assert.equal(sayacIsle(y, once, H()), null);
+});
+
+test("durdurup hemen yenisini başlatınca (kayıt var) ezilme sayılmaz, süre bir kez eklenir", () => {
+  const eski = ms("2026-12-01T13:00:00"), yeni = ms("2026-12-01T14:00:00");
+  const once = { ...ogr(), timer: { start: eski } }, x = { ...ogr(), timer: { start: yeni }, sayacBekleyen: { [eski]: { parca: { "2026-12-01": 60 } } } };
+  const y = uygula(x, sayacIsle(x, once, H()));
+  assert.equal(y.gunluk["2026-12-01"], 160); assert.equal(y.timer.start, yeni);
+});
+
+test("gece yarısı (Türkiye saati) iki güne bölünür, tavan uygulanır", () => {
+  assert.deepEqual(sayacParca(ms("2026-11-30T23:20:00"), ms("2026-12-01T01:00:00")), { "2026-11-30": 40, "2026-12-01": 60 });
+  assert.deepEqual(sayacParca(ms("2026-11-30T23:20:00"), ms("2026-12-01T09:00:00"), 240), { "2026-11-30": 40, "2026-12-01": 200 });
+});
+
+test("bozuk kayıt değerleri yok sayılır", () => {
+  const x = { ...ogr(), sayacBekleyen: { "1": { parca: { "bozuk": 30, "2026-12-01": -5, "2026-12-02": "abc" } }, "2": null } };
+  const y = uygula(x, sayacIsle(x, null, H()));
+  assert.equal(y.gunluk["2026-12-01"], 100); assert.deepEqual(y.sayacBekleyen, {});
+});
+
+test("14 günden eski işlenmiş anahtarlar temizlenir", () => {
+  const x = { ...ogr(), sayacIslenen: { "1": Date.parse("2026-11-01"), "2": Date.parse("2026-11-30") }, sayacBekleyen: { "3": { parca: {} } } };
+  const y = uygula(x, sayacIsle(x, null, H()));
+  assert.deepEqual(Object.keys(y.sayacIslenen).sort(), ["2", "3"]);
+});
+
+test("ekranda bekleyen süre gösterilir, işlenince çift sayılmaz", () => {
+  const x = { sayacBekleyen: { "7": { parca: { "2026-12-01": 25 }, gorev: { id: "p" } } }, sayacIslenen: {} };
+  assert.equal(bekleyenGunDk(x, "2026-12-01"), 25); assert.equal(bekleyenGorevDk(x, "p"), 25);
+  x.sayacIslenen["7"] = 1; assert.equal(bekleyenGunDk(x, "2026-12-01"), 0);
+});
