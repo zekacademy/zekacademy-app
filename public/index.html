@@ -105,6 +105,13 @@ img{max-width:100%}
 .ktkr{background:var(--fg);color:var(--bg);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}.ktkr b{font-size:16.5px}.ktkr span{color:var(--bg);opacity:.8;font-size:13px}
 .kttb{overflow-x:auto}.kttb table{width:100%;border-collapse:collapse;font-size:13.5px}.kttb th,.kttb td{padding:8px;text-align:center;border-bottom:1px solid var(--line)}.kttb th{background:var(--sunk);font-weight:800}.kttb td.v{font-weight:800;color:var(--yesil-k)}
 .kttz{display:flex;gap:10px;align-items:flex-start}.kttz>span{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--kir-a);color:var(--kir);font-weight:800}.kttz p{font-size:14px}.kttz s{display:block;color:var(--muted)}
+/* Hızlı Tekrar · sözel biçim (bloklar) */
+.ktsv{background:#fff;padding:6px}
+.ktsv{cursor:zoom-in;position:relative}.ktsv::after{content:"Büyütmek için dokun";position:absolute;right:6px;bottom:4px;font-size:11px;font-weight:700;color:#475569;background:rgba(255,255,255,.9);padding:2px 7px;border-radius:999px}
+#svb{position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column}#svb .svbust{display:flex;gap:8px;justify-content:flex-end;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:#fff;border-bottom:1px solid #E3E6EB}#svb .svbust .iconbtn{min-width:44px;min-height:44px;font-size:22px;font-weight:800;color:#111827;background:#F1F5F9}#svb .svbic{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px}#svb .svbsv svg{width:100%!important;height:auto!important;display:block}.ktsv svg{width:100%!important;max-width:640px;height:auto!important}
+.ktsl th,.ktsl td{text-align:left}.ktsl td{font-size:13.5px}.ktsl td.v{color:var(--kk)}
+.ktos{display:flex;flex-direction:column;gap:8px}.ktos>div{background:var(--sunk);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.ktos b{color:var(--kk);font-size:13.5px}.ktos p{font-size:14px}
+:root.m-dark .ktos b,:root.m-dark .ktsl td.v{color:var(--kda)}
 /* Hızlı Tekrar · Matematik biçimi (kural + 2 mini örnek) */
 .kt .ks{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 2px;font-size:.92em}.kt .ks>span+span{border-top:1.3px solid currentColor;padding-top:1px}
 .kt .pr{font-size:1.5em;font-weight:300;vertical-align:-.1em;line-height:0}.kt sup{font-size:.68em;line-height:0;vertical-align:.55em}.kt .bk{font-family:Georgia,serif;font-size:1.15em;line-height:0}
@@ -120,6 +127,10 @@ img{max-width:100%}
 .ktm .kttoc{flex-wrap:nowrap}
 .page.kt{align-items:stretch} /* konu listesi düğmesindeki .kt kuralı sayfayı ortalamasın */
 .kt .kthd small{color:inherit}
+.ktsk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.ktsk>div{border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}.ktsk svg{display:block;width:100%!important;max-width:240px;height:auto!important;align-self:center}.ktsk b{color:var(--kk);font-size:15px}.ktsk span{font-size:12.5px;color:var(--muted);line-height:1.4}
+.ktmsk{float:right;width:44%;margin:0 0 6px 10px}.ktmsk svg{display:block;width:100%!important;height:auto!important}.ktmo::after{content:"";display:block;clear:both}
+@media (max-width:640px){.ktsk{grid-template-columns:1fr 1fr}.ktsk>div:last-child:nth-child(odd){grid-column:span 2}.ktmsk{float:none;width:auto;max-width:280px;margin:4px auto 8px}}
+:root.m-dark .ktsk b{color:var(--kda)}
 .ktm span{flex:0 1 auto;min-width:auto}.ktmo .ktms>span{flex:0 0 auto}
 
 .htalt{position:sticky;bottom:calc(var(--navh) + 24px + var(--sab));z-index:5;display:flex;gap:8px;padding:8px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}.htalt .btn{flex:1;justify-content:center;white-space:nowrap;min-height:44px}

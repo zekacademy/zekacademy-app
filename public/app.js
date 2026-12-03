@@ -715,7 +715,7 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   /* ZEK AI butonu: deneme grafiğinin hemen altında, tek başına tüm satırı kaplar (koç ZEK AI'ı öğrencilere açınca görünür) */
   const zkBtn = aiAcik(S.me) && zkGoster() ? `<button class="zkders" data-act="go" data-v="socoz"><img src="/zekai-cozuyor.webp" alt="" width="84" height="84"><span><b>ZEK AI <i>(Türkiye 1.si)</i></b><em>SORU ÇÖZÜM ASİSTANI</em></span>${icon("chev")}</button>` : "";
   const hvBtn = `<button class="zkders hvbtn" data-act="go" data-v="havuz"><img src="/soru-havuzu.webp" alt="" width="84" height="84"><span><b>SORU HAVUZU</b><em>TYT · AYT · KONU KONU ÇÖZ</em></span>${icon("chev")}</button>`;
-  const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><img src="/hizli-tekrar.svg" alt="" width="84" height="84"><span><b>HIZLI TEKRAR</b><em>KONU ANLATIMI · TYT</em></span>${icon("chev")}</button>`;
+  const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><img src="/hizli-tekrar.svg" alt="" width="84" height="84"><span><b>HIZLI TEKRAR</b><em>SAYISAL VE SÖZEL · TYT · AYT GEOMETRİ</em></span>${icon("chev")}</button>`;
   return `${head}<div class="page dsana">${deneme}<div class="dsust">${zkBtn}${hvBtn}${htBtn}</div>${kitapKart()}${ikili}${om}${dersler}
     <div class="dslink"><button class="link small" data-act="go" data-v="cetele">${icon("list","xs")} Yanlış çetelesi</button><button class="link small" data-act="go" data-v="konular">${icon("book","xs")} Tüm konular</button></div></div>`; }
 /* Ders sayfası: konular, durum noktası, ▶ video; konuya dokununca alt pencere */
@@ -1957,7 +1957,7 @@ function cGorusme(){
 
 /* ---------- Kitaplığım: adım adım çözümlü soru bankaları; konu PDF'i indirirken öğrencinin adıyla damgalanır ---------- */
 const KITAPLAR = [{kod:"tyt-mat", ad:"TYT Matematik", renk:"#1F6FD8"}, {kod:"tyt-fiz", ad:"TYT Fizik", renk:"#1F9D49"}, {kod:"tyt-kim", ad:"TYT Kimya", renk:"#7A3FE0"}, {kod:"tyt-bio", ad:"TYT Biyoloji", renk:"#0FA39A"},
-  {kod:"tyt-fiz-konu", ad:"TYT Fizik Konu Anlatımı", renk:"#1F9D49", tur:"konu"}, {kod:"tyt-kim-konu", ad:"TYT Kimya Konu Anlatımı", renk:"#7A3FE0", tur:"konu"}, {kod:"tyt-bio-konu", ad:"TYT Biyoloji Konu Anlatımı", renk:"#0FA39A", tur:"konu"}, {kod:"tyt-mat-konu", ad:"TYT Matematik Konu Anlatımı", renk:"#1F6FD8", tur:"konu"}];
+  {kod:"tyt-fiz-konu", ad:"TYT Fizik Konu Anlatımı", renk:"#1F9D49", tur:"konu"}, {kod:"tyt-kim-konu", ad:"TYT Kimya Konu Anlatımı", renk:"#7A3FE0", tur:"konu"}, {kod:"tyt-bio-konu", ad:"TYT Biyoloji Konu Anlatımı", renk:"#0FA39A", tur:"konu"}, {kod:"tyt-mat-konu", ad:"TYT Matematik Konu Anlatımı", renk:"#1F6FD8", tur:"konu"}, {kod:"geo-konu", ad:"TYT-AYT Geometri Konu Anlatımı", renk:"#C42F7A", tur:"konu"}, {kod:"tyt-tar-konu", ad:"TYT Tarih Hızlı Tekrar", renk:"#9C4A26", tur:"konu"}, {kod:"tyt-cog-konu", ad:"TYT Coğrafya Hızlı Tekrar", renk:"#0E6E8C", tur:"konu"}, {kod:"tyt-fel-konu", ad:"TYT Felsefe Hızlı Tekrar", renk:"#8E3B8E", tur:"konu"}, {kod:"tyt-din-konu", ad:"TYT Din Kültürü Hızlı Tekrar", renk:"#2F7D5B", tur:"konu"}];
 const kitapAlt = k => k.tur==="konu" ? "Full hızlı tekrar · konu anlatımı" : "Adım adım çözümlü soru bankası";
 const KT = { man:{}, yuk:{}, durum:null, ilerle:"" };
 function kitapMan(kod){ if(KT.man[kod]) return KT.man[kod]; if(KT.yuk[kod]) return null; KT.yuk[kod] = fetch(`/kitaplar/${kod}.json`).then(r=>r.json()).then(m=>{ KT.man[kod] = m; render(); }).catch(()=>{ delete KT.yuk[kod]; }); return null; }
@@ -2117,6 +2117,7 @@ function htSayfa(d, hm){ const key = d.kod+"/"+hm.id, D = HT.veri[key];
   const ust = topbar(`<h1 class="ttl">${htNo(hm.id)} · ${esc(d.ad)}</h1>`, "", `<button class="iconbtn" data-act="htg" aria-label="Geri">${icon("back")}</button>`);
   if(!D) return `${ust}<div class="page">${HT.hHata ? `<div class="err" style="display:block">${esc(HT.hHata)}</div><button class="btn sm" data-act="htk" data-v="${hm.id}">Tekrar dene</button>` : `<div class="card"><div class="empty">Konu yükleniyor…</div></div>`}</div>`;
   if(D.tur==="mat") return htMat(d, hm, D, ust);
+  if(D.tur==="tekrar") return htTekrar(d, hm, D, ust);
   const R = D.renk || {}, renk = `--ka:${R.a||"#1E9E4A"};--kk:${R.k||"#168A3F"};--kz:${R.z||"#E2F5E8"};--kda:${R.da||"#34D27F"};--kdz:${R.dz||"#163323"}`;
   let no = 0; const bas = (id, t) => `<h2 class="kth" id="kt-${id}"><b class="kthn">${++no}</b>${esc(t)}</h2>`;
   const sm = D.sema || {}, kr = D.kural || {}, tb = D.tablo, z = D.zincir, bz = D.benzet || {};
@@ -2139,9 +2140,9 @@ function htSayfa(d, hm){ const key = d.kod+"/"+hm.id, D = HT.veri[key];
     ${bas("soru","Soru ile hızlı tekrar")}${(D.sorular||[]).map((q,i)=>hvSoru(q, i+1, {})).join("")}
     <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
 
-/* Matematik biçimi: her parça kural tablosu + maddeler (+şekil) ve 2 mini örnek; sonra ÖSYM tuzakları ve bölüm sonu soruları */
+/* Matematik biçimi (geometride her kural kendi şekliyle: parcalar[].sekilli kartları, şekilli mini örnek): her parça kural tablosu + maddeler (+şekil) ve 2 mini örnek; sonra ÖSYM tuzakları ve bölüm sonu soruları */
 function htMat(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`;--kk:${R.k};--kz:${R.z};--kda:${R.da};--kdz:${R.dz}`, P = D.parcalar || [];
-  let mo = 0; const mini = o => `<div class="ktmo"><small>Mini örnek ${++mo}</small><div>${o.soru}</div><div class="ktms">${Object.entries(o.siklar).map(([k,v])=>`<span><b>${k})</b> ${v}</span>`).join("")}</div><details><summary>Cevap ve kısa çözüm</summary><p><b class="h">${esc(o.cevap)}</b>${o.cozum}</p></details></div>`;
+  let mo = 0; const mini = o => `<div class="ktmo"><small>Mini örnek ${++mo}</small>${o.sekil?`<div class="ktmsk">${o.sekil}</div>`:""}<div>${o.soru}</div><div class="ktms">${Object.entries(o.siklar).map(([k,v])=>`<span><b>${k})</b> ${v}</span>`).join("")}</div><details><summary>Cevap ve kısa çözüm</summary><p><b class="h">${esc(o.cevap)}</b>${o.cozum}</p></details></div>`;
   const svg = p => p.svg ? `<div class="gorsel"${p.svg_px?` style="--gwp:${+p.svg_px}px"`:""}>${p.svg}</div>` : "";
   const toc = [...P.map((p,i)=>[`kt-p${i}`, String(i+1)]), ["kt-tuzak","Tuzaklar"], ["kt-soru",`Sorular (${(D.sorular||[]).length})`]];
   return `${ust}<div class="page kt ktm" style="${renk}">
@@ -2150,11 +2151,31 @@ function htMat(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`;--
     ${P.map((p,i)=>`<section class="card"><h2 class="kth" id="kt-p${i}"><b class="kthn">${i+1}</b>${p.baslik}</h2>
       ${p.giris?`<p class="ktb">${p.giris}</p>`:""}${p.formuller?`<div class="ktfk">${p.formuller.map(([a,b])=>`<div class="ktf">${a}</div><div class="kta">${b}</div>`).join("")}</div>`:""}
       ${p.kurallar?`<ul class="ktku">${p.kurallar.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}${svg(p)}${p.ekhtml||""}
+      ${p.sekilli?`<div class="ktsk">${p.sekilli.map(k=>`<div>${k.svg}<b>${k.f}</b>${k.a?`<span>${k.a}</span>`:""}</div>`).join("")}</div>`:""}
       ${p.ipucu?`<div class="ktip">💡 ${p.ipucu}</div>`:""}${p.dikkat?`<div class="ktdk"><b class="t">Dikkat:</b> ${p.dikkat}</div>`:""}
       <div class="ktmi">${(p.ornekler||[]).map(mini).join("")}</div></section>`).join("")}
     <section class="card"><h2 class="kth" id="kt-tuzak"><b class="kthn">${P.length+1}</b>ÖSYM tuzakları</h2>${(D.tuzaklar||[]).map(([a,b])=>`<div class="kttz"><span>✕</span><p><s>${a}</s>${b}</p></div>`).join("")}</section>
     <h2 class="kth" id="kt-soru"><b class="kthn">${P.length+2}</b>Bölüm sonu: ${(D.sorular||[]).length} soru</h2>${(D.sorular||[]).map((q,i)=>hvSoru(q, i+1, {})).join("")}
     <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
+
+/* Sözel hızlı tekrar biçimi (Tarih, Coğrafya, Felsefe, Din): sıralı bloklar — görsel (SVG + okuma), madde, tablo, kod, ÖSYM kalıbı, tuzak; varsa bölüm sonu soruları */
+function htTekrar(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`;--kk:${R.k};--kz:${R.z};--kda:${R.da};--kdz:${R.dz}`, B = D.bloklar || [], Q = D.sorular || [];
+  const kisa = t => ({gorsel:"Görsel", bilmen:"Özet", tablo:"Tablo", kodlar:"Kodlar", osym:"ÖSYM", tuzak:"Tuzaklar", metin:"Not"})[t] || "Bölüm";
+  const toc = [...B.map((b,i)=>[`kt-b${i}`, `${i+1} · ${kisa(b.tur)}`]), ...(Q.length?[["kt-soru",`Sorular (${Q.length})`]]:[])];
+  const ic = b => b.tur==="gorsel" ? `<div class="ktsm ktsv">${b.svgic||""}</div>${b.aciklama?`<p class="muted small" style="text-align:center">${esc(b.aciklama)}</p>`:""}${(b.okuma||[]).length?`<ol class="ktok">${b.okuma.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}`
+    : b.tur==="bilmen" ? `<ol class="ktbl">${(b.maddeler||[]).map(([a,m])=>`<li><b>${a}</b> ${m}</li>`).join("")}</ol>`
+    : b.tur==="metin" ? (b.paragraflar||[]).map(x=>`<p class="ktb" style="font-weight:600">${x}</p>`).join("")
+    : b.tur==="tablo" ? `<div class="kttb ktsl"><table><tr>${b.basliklar.map(x=>`<th>${esc(x)}</th>`).join("")}</tr>${b.satirlar.map(r=>`<tr>${r.map((c,j)=>`<td class="${j===0?"v":""}">${c}</td>`).join("")}</tr>`).join("")}</table></div>${(b.notlar||[]).map(n=>`<p class="muted small">${n}</p>`).join("")}`
+    : b.tur==="kodlar" ? `<div class="ktkd">${(b.kodlar||[]).map(k=>`<div class="${k.tur==="p"?"p":"m"}"><small>${esc(k.baslik)}</small><b>${esc(k.buyuk)}</b><div>${(k.harfler||[]).map(x=>`<span>${x}</span>`).join("")}</div>${k.not?`<p>${k.not}</p>`:""}</div>`).join("")}</div>`
+    : b.tur==="osym" ? `<div class="ktos">${(b.maddeler||[]).map(([a,m])=>`<div><b>${esc(a)}</b><p>${m}</p></div>`).join("")}</div>`
+    : b.tur==="tuzak" ? (b.tuzaklar||[]).map(([a,c])=>`<div class="kttz"><span>✕</span><p><s>${esc(a)}</s>${esc(c)}</p></div>`).join("") : "";
+  return `${ust}<div class="page kt ktm" style="${renk}">
+    <div class="kthd"><small>${esc(D.yol||"")}</small><h2>${esc(D.baslik)}</h2><div>${(D.haplar||[]).map(([t])=>`<span>${esc(t)}</span>`).join("")}</div></div>
+    <div class="kttoc">${toc.map(([k,t])=>`<button data-act="htgit" data-v="${k}">${esc(t)}</button>`).join("")}</div>
+    <section class="card kthedef"><h3>🎯 Bu bölümde</h3><p class="ktb" style="font-weight:600">${D.hedef}</p></section>
+    ${B.map((b,i)=>`<section class="card"><h2 class="kth" id="kt-b${i}"><b class="kthn">${i+1}</b>${esc(b.baslik)}</h2>${ic(b)}</section>`).join("")}
+    ${Q.length?`<h2 class="kth" id="kt-soru"><b class="kthn">${B.length+1}</b>Soru ile hızlı tekrar</h2>${Q.map((q,i)=>hvSoru(q, i+1, {})).join("")}`:""}
+    <div class="htalt"><button class="btn${Q.length?"":" pri"}" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button>${Q.length?`<button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${Q.length})</button>`:""}</div></div>`; }
 
 /* ---------- Öğrenciye WhatsApp ---------- */
 const DEF_WMESAJ = ["Selam {Ad}, nasıl gidiyor hayat, nasılsın? 😊", "{Ad}, bugünkü görüşmemiz saat {Saat}'te. Görüşürüz! 👋", "{Ad}, yarınki görüşmemiz saat {Saat}'te. Görüşmeden önce programını işaretlemeyi unutma 📝", "{Ad}, bu haftanın programını uygulamada işaretlemeyi unutma 📝", "{Ad}, haftalık raporunu bekliyorum 📋 Gönderince yeni haftanın programını hazırlıyorum.", "Tebrikler {Ad}! Bu hafta harika gidiyorsun, aynen devam 👏"];
@@ -3821,6 +3842,7 @@ window.addEventListener("popstate", ()=>{
   if(!S.role || !S.ready) return;
   const ana = A() ? "ozet" : "home";
   if(KTGOR_KAPAT){ KTGOR_KAPAT(); geriKoruma(); return; }
+  if($("#svb")){ $("#svb").remove(); document.body.style.overflow = ""; geriKoruma(); return; }
   if($("#vp")){ vpKapat(); geriKoruma(); return; }
   if($("#layer") && $("#layer").innerHTML.trim()){ closeSheet(); geriKoruma(); return; }
   if(S.view !== ana){ S.view = ana; S.q = ""; render(); window.scrollTo(0,0); geriKoruma(); return; }
@@ -4617,6 +4639,15 @@ function oyAltYazi(acik){ const p = VP.p; if(!p) return; try{ if(acik){ p.loadMo
 function oyAtla(sn){ try{ VP.p.seekTo(Math.max(0, VP.p.getCurrentTime()+sn), true); }catch(_){} oyCiz(); }
 function bolumIsaretle(){ const o = VP.o; if(!o) return; const B = o.liste[o.i][3]||[]; if(!B.length) return; const t = vpZaman(); let i = 0; B.forEach(([s],j)=>{ if(t>=s) i = j; }); document.querySelectorAll("#vpbl button").forEach(b=>b.classList.toggle("on", +b.dataset.bi===i)); }
 function vpKapat(sessiz){ const el = $("#vp"); if(!el) return; vpKaydet(); clearInterval(VP.tim); clearInterval(VP.oyt); try{ VP.p && VP.p.destroy && VP.p.destroy(); }catch(e){} VP.p = null; VP.o = null; VP.oyn = false; el.remove(); document.body.classList.remove("dersacik"); if(!sessiz) render(); }
+/* Hızlı Tekrar görselleri: dokununca tam ekranda büyüt (küçük yazılar telefonda okunabilsin) — 3 Aralık */
+function svBuyut(kaynak){ const svg = kaynak.querySelector("svg"); if(!svg || $("#svb")) return; let k = 2;
+  const el = document.createElement("div"); el.id = "svb"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Görsel büyütüldü");
+  el.innerHTML = `<div class="svbust"><button class="iconbtn" data-svb="eksi" aria-label="Küçült">−</button><button class="iconbtn" data-svb="arti" aria-label="Büyüt">+</button><button class="iconbtn" data-svb="kapat" aria-label="Kapat">${icon("x")}</button></div><div class="svbic"><div class="svbsv">${svg.outerHTML}</div></div>`;
+  document.body.appendChild(el); document.body.style.overflow = "hidden"; geriKoruma();
+  const sv = el.querySelector(".svbsv"), boy = () => { sv.style.width = Math.round(Math.min(innerWidth, 900) * k) + "px"; }; boy();
+  el.addEventListener("click", e=>{ const b = e.target.closest("[data-svb]"); if(!b) return; const a = b.dataset.svb;
+    if(a==="kapat"){ el.remove(); document.body.style.overflow = ""; } else { k = Math.max(1, Math.min(4, k + (a==="arti" ? .5 : -.5))); boy(); } }); }
+document.addEventListener("click", e=>{ const g = e.target.closest && e.target.closest(".ktsv"); if(g && !$("#svb")) svBuyut(g); });
 document.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("[data-oy]"); if(!b || !VP.p) return; const a = b.dataset.oy;
   if(a==="oynat"){ try{ VP.oyn ? VP.p.pauseVideo() : VP.p.playVideo(); }catch(_){} }
   else if(a==="cc"){ const acik = b.getAttribute("aria-pressed")!=="true"; oyAltYazi(acik); toast(acik ? "Alt yazı açık" : "Alt yazı kapalı"); }
