@@ -3842,6 +3842,7 @@ window.addEventListener("popstate", ()=>{
   if(!S.role || !S.ready) return;
   const ana = A() ? "ozet" : "home";
   if(KTGOR_KAPAT){ KTGOR_KAPAT(); geriKoruma(); return; }
+  if($("#svb")){ $("#svb").remove(); document.body.style.overflow = ""; geriKoruma(); return; }
   if($("#vp")){ vpKapat(); geriKoruma(); return; }
   if($("#layer") && $("#layer").innerHTML.trim()){ closeSheet(); geriKoruma(); return; }
   if(S.view !== ana){ S.view = ana; S.q = ""; render(); window.scrollTo(0,0); geriKoruma(); return; }
@@ -4638,6 +4639,15 @@ function oyAltYazi(acik){ const p = VP.p; if(!p) return; try{ if(acik){ p.loadMo
 function oyAtla(sn){ try{ VP.p.seekTo(Math.max(0, VP.p.getCurrentTime()+sn), true); }catch(_){} oyCiz(); }
 function bolumIsaretle(){ const o = VP.o; if(!o) return; const B = o.liste[o.i][3]||[]; if(!B.length) return; const t = vpZaman(); let i = 0; B.forEach(([s],j)=>{ if(t>=s) i = j; }); document.querySelectorAll("#vpbl button").forEach(b=>b.classList.toggle("on", +b.dataset.bi===i)); }
 function vpKapat(sessiz){ const el = $("#vp"); if(!el) return; vpKaydet(); clearInterval(VP.tim); clearInterval(VP.oyt); try{ VP.p && VP.p.destroy && VP.p.destroy(); }catch(e){} VP.p = null; VP.o = null; VP.oyn = false; el.remove(); document.body.classList.remove("dersacik"); if(!sessiz) render(); }
+/* Hızlı Tekrar görselleri: dokununca tam ekranda büyüt (küçük yazılar telefonda okunabilsin) — 3 Aralık */
+function svBuyut(kaynak){ const svg = kaynak.querySelector("svg"); if(!svg || $("#svb")) return; let k = 2;
+  const el = document.createElement("div"); el.id = "svb"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Görsel büyütüldü");
+  el.innerHTML = `<div class="svbust"><button class="iconbtn" data-svb="eksi" aria-label="Küçült">−</button><button class="iconbtn" data-svb="arti" aria-label="Büyüt">+</button><button class="iconbtn" data-svb="kapat" aria-label="Kapat">${icon("x")}</button></div><div class="svbic"><div class="svbsv">${svg.outerHTML}</div></div>`;
+  document.body.appendChild(el); document.body.style.overflow = "hidden"; geriKoruma();
+  const sv = el.querySelector(".svbsv"), boy = () => { sv.style.width = Math.round(Math.min(innerWidth, 900) * k) + "px"; }; boy();
+  el.addEventListener("click", e=>{ const b = e.target.closest("[data-svb]"); if(!b) return; const a = b.dataset.svb;
+    if(a==="kapat"){ el.remove(); document.body.style.overflow = ""; } else { k = Math.max(1, Math.min(4, k + (a==="arti" ? .5 : -.5))); boy(); } }); }
+document.addEventListener("click", e=>{ const g = e.target.closest && e.target.closest(".ktsv"); if(g && !$("#svb")) svBuyut(g); });
 document.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("[data-oy]"); if(!b || !VP.p) return; const a = b.dataset.oy;
   if(a==="oynat"){ try{ VP.oyn ? VP.p.pauseVideo() : VP.p.playVideo(); }catch(_){} }
   else if(a==="cc"){ const acik = b.getAttribute("aria-pressed")!=="true"; oyAltYazi(acik); toast(acik ? "Alt yazı açık" : "Alt yazı kapalı"); }
