@@ -146,6 +146,15 @@ await sina("Kronometre: görev sayacı 'Bitirdim' ile kapanınca görevin süres
   esit([it.dk, !!it.done, s.gunluk[t], s.timer], [dk0 + 25, true, g0 + 25, null], "görev süresi, işaret, gün, sayaç"); await pg.context().close();
 });
 
+await sina("Deneme: pencere açıkken uygulamadan çıkıp dönünce de deneme kaydedilir", async () => {
+  const pg = await ac(); const n0 = ((await sunucuOku(pg)).denemeler || []).length;
+  await act(pg, "sheet", { v: "deneme" }); await pg.waitForTimeout(600);
+  await pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await pg.waitForTimeout(1200); /* kayıt sunucudan tazelendi */
+  await (await pg.$("input[data-dy]")).fill("20"); await pg.fill("#dn-yayin", "Test Yayını");
+  await pg.evaluate(() => [...document.querySelectorAll("#layer button")].find(x => /Kaydet/.test(x.textContent)).click()); await pg.waitForTimeout(1500);
+  esit(((await sunucuOku(pg)).denemeler || []).length, n0 + 1, "deneme sayısı"); await pg.context().close();
+});
+
 await sina("Kronometre: gece 00.00'ı geçen süre iki güne bölünür", async () => {
   const pg = await ac(), t = await bugun(pg);
   const dun = await pg.evaluate(() => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setMinutes(-60 - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
