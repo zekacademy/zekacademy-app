@@ -34,9 +34,29 @@ jobs:
         run: |
           cd functions && node --input-type=module -e "import { PDFDocument } from 'pdf-lib'; import { damgala } from './kitap.js'; const d = await PDFDocument.create(); d.addPage(); d.addPage(); const b = await damgala(await d.save(), 'Şükrü İğdeli Çağ', 1001); console.log('Damga tamam:', b.length, 'bayt')"
 
+  uygulama:
+    name: Uygulama testleri (senaryo + ekran taraması)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Birleştirme birim testleri
+        run: node --test tests/birlestir.test.js
+      - name: Tarayıcı kurulumu
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Senaryo testleri (kronometre, iki cihaz, eski kopya, program birleştirme)
+        run: node tests/e2e/senaryo.mjs
+      - name: Ekran taraması (öğrenci + koç, telefon + bilgisayar, açık + koyu)
+        run: node tests/e2e/tarama.mjs
+
   yayin:
     name: Yayın
-    needs: kurallar
+    needs: [kurallar, uygulama]
     runs-on: ubuntu-latest
     env:
       PROJE: zekacademy-59b2f

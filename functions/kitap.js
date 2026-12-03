@@ -5,7 +5,7 @@ import { PDFDocument, rgb, degrees } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 const FONT = readFileSync(new URL("./kitap/Poppins-Medium.ttf", import.meta.url));
 const MM = 72 / 25.4;
-export const KITAP_KODLAR = ["tyt-mat", "tyt-fiz", "tyt-kim", "tyt-bio", "tyt-fiz-konu", "tyt-kim-konu", "tyt-bio-konu"];
+export const KITAP_KODLAR = ["tyt-mat", "tyt-fiz", "tyt-kim", "tyt-bio", "tyt-fiz-konu", "tyt-kim-konu", "tyt-bio-konu", "tyt-mat-konu"];
 export const dosyaGecerli = (kod, dosya) => KITAP_KODLAR.includes(kod) && /^[0-9]{2}-[A-Za-z0-9-]+\.pdf$/.test(dosya || "");
 export async function damgala(pdfBytes, ad, no) {
   const doc = await PDFDocument.load(pdfBytes);

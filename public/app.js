@@ -1,7 +1,8 @@
 /* Zekacademy koçluk uygulaması */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, FieldPath, collection, onSnapshot, query, where, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, vapidKey } from "./firebase-config.js";
@@ -136,9 +137,11 @@ const icon = (n, c="") => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+/* Bu cihazın kalıcı kimliği: kronometreyi başlatan cihaz onu kendisi durdurunca kayıt anında (çevrimdışı kuyruğa) yazılır */
+const CIHAZ = (()=>{ try{ let c = localStorage.getItem("zk-cihaz"); if(!c){ c = uid(); localStorage.setItem("zk-cihaz", c); } return c; }catch(e){ return uid(); } })();
 const num = v => { if(v===""||v==null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = n => n == null ? "—" : (Math.round(n*100)/100).toLocaleString("tr-TR");
-const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
+const iso = d => { const x = new Date(d); if(isNaN(x)) return ""; x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); }; /* bozuk tarih ekranı çökertmesin */
 const today = () => iso(new Date());
 const monday = d => { const x = new Date(typeof d==="string"? d+"T12:00:00" : d); x.setHours(12,0,0,0); const w = (x.getDay()+6)%7; x.setDate(x.getDate()-w); return iso(x); };
 const addDays = (s,n) => { const x = new Date(s+"T12:00:00"); x.setDate(x.getDate()+n); return iso(x); };
@@ -241,35 +244,57 @@ const auth = getAuth(fbApp), fdb = fsAc();
 const COACH_EMAIL = "zekacademy@app.zekacademy.com";
 const EMAIL_DOMAIN = "app.zekacademy.com";
 const emailOf = u => `${u}@${EMAIL_DOMAIN}`;
-const dirty = new Set(), timers = {}; let chain = Promise.resolve(); let unsubs = [];
+const dirty = new Set(), timers = {}, bekleyen = {}; let chain = Promise.resolve(); let unsubs = [];
 const MAPS = { students:()=>S.students, notifs:()=>S.notifs, coachNotes:()=>S.cnotes, gorusmeler:()=>S.gorus };
 /* Sunucudaki son hâl (base) ile yereldeki farkı alan alan yazar; böylece koç ve öğrenci aynı anda farklı yerleri değiştirince birbirinin değişikliğini silmez. */
 const BASE = new Map();
 const isObj = x => x && typeof x === "object" && !Array.isArray(x);
+const SIL = Symbol("sil"); /* diffPaths: alan silinecek (yazarken deleteField() olur) */
 function diffPaths(a, b, path=[], out=[], depth=0){
   if(depth < 4 && isObj(a) && isObj(b)){
     for(const k of new Set([...Object.keys(a), ...Object.keys(b)])){
-      if(!(k in b)) out.push([[...path,k], deleteField()]);
+      if(!(k in b)) out.push([[...path,k], SIL]);
       else if(!(k in a)) out.push([[...path,k], b[k]]);
       else diffPaths(a[k], b[k], [...path,k], out, depth+1);
     }
-  } else if(JSON.stringify(a) !== JSON.stringify(b)) out.push([path, b === undefined ? deleteField() : b]);
+  } else if(JSON.stringify(a) !== JSON.stringify(b)) out.push([path, b === undefined ? SIL : b]);
   return out;
 }
+/* Program (weeks) üç yönlü birleştirme — 30 Kasım 2026.
+   Bir günün görev listesi tek parça yazıldığı için eski kopyadan yapılan tek bir işaret, koçun o arada yazdığı programı ezebiliyordu
+   (ya da koçun düzenlemesi öğrencinin işaretlerini siliyordu). Yazarken sunucudaki güncel liste okunur; yalnız bu cihazın
+   değiştirdiği görevler (kimliğiyle) ve alanlar işlenir, başka cihazın eklediği/değiştirdiği görevler korunur. */
 async function writeDoc(coll, id, data){
   const ref = doc(fdb, coll, id), key = coll+"/"+id, base = BASE.get(key);
   if(!data){ await deleteDoc(ref); BASE.delete(key); return; }
   const clean = JSON.parse(JSON.stringify(data));
   if(!base){ await setDoc(ref, clean); BASE.set(key, clean); return; }
   const changes = diffPaths(base, clean); if(!changes.length) return;
-  const args = []; changes.forEach(([segs, v])=>{ args.push(new FieldPath(...segs), v); });
+  const haftaVar = coll==="students" && !window.ZK_ONZ && document.visibilityState!=="hidden" /* arka planda: sunucuya sormadan düz yaz, kuyruğa girsin */ && changes.some(([segs, v]) => segs[0]==="weeks" && v !== SIL);
+  if(haftaVar){
+    let birlesik = null;
+    try{
+      birlesik = await runTransaction(fdb, async tx => { const sv = (await tx.get(ref)).data() || {}, args = [], out = [];
+        changes.forEach(([segs, v]) => { let y = v === SIL ? deleteField() : v;
+          if(segs[0]==="weeks" && v !== SIL){ y = haftaBirlestir(yolAl(base, segs), v, yolAl(sv, segs)); out.push([segs, y]); }
+          args.push(new FieldPath(...segs), y); });
+        tx.update(ref, ...args); return out; });
+    }catch(e){ if(e && e.code === "permission-denied") throw e; console.warn("program birleştirme yapılamadı, doğrudan yazılıyor", e); }
+    if(birlesik){ /* birleşmiş hâli yerel kopyaya ve BASE'e işle (ekranda da güncel liste görünsün) */
+      const yaz = (o, segs, v) => { let x = o; segs.slice(0,-1).forEach(k => { if(!x[k] || typeof x[k] !== "object") x[k] = {}; x = x[k]; }); x[segs[segs.length-1]] = JSON.parse(JSON.stringify(v)); };
+      const yerel = MAPS[coll]().get(id); birlesik.forEach(([segs, v]) => { const once = yolAl(clean, segs); yaz(clean, segs, v);
+        /* yazma sürerken bu cihazda aynı gün yeniden değiştiyse (ör. art arda iki işaret) yeni değişikliği koru, sunucunun eklediklerini de al */
+        if(yerel){ const simdi = yolAl(yerel, segs); yaz(yerel, segs, esit(simdi, once) ? v : haftaBirlestir(once, simdi, v)); } });
+      BASE.set(key, clean); if(birlesik.some(([segs, v]) => !esit(v, yolAl(data, segs)))) render(true); return; }
+  }
+  const args = []; changes.forEach(([segs, v])=>{ args.push(new FieldPath(...segs), v === SIL ? deleteField() : v); });
   await updateDoc(ref, ...args); BASE.set(key, clean);
 }
 function persistDoc(coll, id, delay=500){
   if(!id || window.ZK_ONZ) return;
   const key = coll+"/"+id; dirty.add(key);
-  clearTimeout(timers[key]);
-  timers[key] = setTimeout(()=>{
+  clearTimeout(timers[key]); bekleyen[key] = [coll, id];
+  timers[key] = setTimeout(()=>{ delete bekleyen[key];
     const data = MAPS[coll]().get(id);
     chain = chain.then(()=> writeDoc(coll, id, data))
       .then(()=>{ dirty.delete(key); if(coll==="students" && S.role==="student") canliSenk(); })
@@ -277,6 +302,8 @@ function persistDoc(coll, id, delay=500){
   }, delay);
 }
 const save = () => persistDoc("students", sid());
+/* Uygulama arka plana geçerken bekleyen yazmaları hemen başlat: telefon sayfayı dondurmadan önce Firestore kuyruğuna girsin (1 Aralık) */
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!=="hidden") return; Object.values(bekleyen).forEach(([coll, id])=>persistDoc(coll, id, 0)); });
 let setTimer = null, setDirty = false;
 function saveSettings(delay=0){ setDirty = true; clearTimeout(setTimer); setTimer = setTimeout(()=>{ chain = chain.then(()=>setDoc(doc(fdb,"settings","main"), JSON.parse(JSON.stringify(S.settings)))).then(()=>{ setDirty=false; }).catch(()=>{ setDirty=false; toast("Ayarlar kaydedilemedi"); }); }, delay); }
 function notify(type, data){ const id = uid(); S.notifs.set(id, {type, at:nowISO(), read:false, ...data}); persistDoc("notifs", id, 0); }
@@ -372,7 +399,12 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const t = today(), son = Date.parse(s.sonGiris||"") || 0; if(s.lastSeen===t && Date.now()-son < 15*60e3) return;
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc("students", S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") girisKaydet(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") kendiniTazele().finally(girisKaydet); }); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
+/* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
+async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = "students/"+S.me; if(dirty.has(key)) return;
+  try{ const d = await getDocFromServer(doc(fdb,"students",S.me)); if(!d.exists() || dirty.has(key)) return; const v = JSON.parse(JSON.stringify(d.data()));
+    S.students.set(S.me, v); BASE.set(key, JSON.parse(JSON.stringify(v))); render(true); }catch(e){ /* çevrimdışı: dinleyici bağlanınca zaten gelir */ } }
+window.addEventListener("online", ()=>kendiniTazele());
 /* Koçun başka bir öğrenciye hesap açabilmesi için ikinci bir Firebase örneği (koçun oturumu etkilenmez) */
 let secAuth = null;
 function secondaryAuth(){ if(!secAuth){ const app2 = initializeApp(firebaseConfig, "ikincil"); secAuth = initializeAuth(app2, {persistence: inMemoryPersistence}); } return secAuth; }
@@ -454,7 +486,12 @@ const curStart = s => pStart(s, today());
 const dayTasks = (s, date) => ((s.weeks||{})[pStart(s,date)]||{})[pIdx(s,date)] || [];
 function setDayTasks(s, date, list){ const w = pStart(s,date); s.weeks = s.weeks||{}; s.weeks[w] = s.weeks[w]||{}; s.weeks[w][pIdx(s,date)] = list; }
 function timerMin(s){ return s.timer && s.timer.start ? Math.min(240, (Date.now()-s.timer.start)/60000) : 0; } /* 4 saat tavan (KRON_TAVAN) */
-function minutes(s, date, live=true){ let m = (s.gunluk||{})[date]||0; if(live && s.timer && s.timer.start && iso(new Date(s.timer.start))===date) m += timerMin(s); return m; }
+/* Çalışan kronometrenin süresini günlere böler: gece 00.00'ı geçen kısım yeni güne yazılır (30 Kasım 2026). {gün: dakika} döner; 4 saat tavanı korunur. */
+function timerGunler(s, bitis){ const T = s.timer; if(!T || typeof T.start!=="number" || !isFinite(T.start)) return {};
+  const bas = T.start, son = Math.min(bitis||Date.now(), bas + KRON_TAVAN*60000), out = {}; let t = bas;
+  while(t < son){ const d = iso(new Date(t)); if(!d) break; const ertesi = new Date(t); ertesi.setHours(24,0,0,0); const k = Math.min(son, ertesi.getTime()); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
+  return out; }
+function minutes(s, date, live=true){ let m = (s.gunluk||{})[date]||0; if(live && s.timer && s.timer.start) m += timerGunler(s)[date]||0; return m; }
 /* gecen=true: uyum gece 00:00'da skorlanır — sadece biten günler (haftanın başından dünkü güne kadar) sayılır; çalışma süresi bugün dahil. "hepsi": haftanın tüm görevleri */
 function weekStats(s, w, gecen=false){ let all=0,done=0,min=0,hepsi=0; const t = today(); for(const d of pDays(s,w)){ const l=dayTasks(s,d); hepsi += l.length; if(gecen && d > t) continue; min+=minutes(s,d); if(gecen && d===t) continue; all+=l.length; done+=l.filter(x=>x.done).length; } return {all,done,min,hepsi,pct: all? done/all : null}; }
 function active(s, d){ return minutes(s,d,false)>0 || dayTasks(s,d).some(t=>t.done) || (s.timer && iso(new Date(s.timer.start))===d); }
@@ -671,7 +708,7 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   /* ZEK AI butonu: deneme grafiğinin hemen altında, tek başına tüm satırı kaplar (koç ZEK AI'ı öğrencilere açınca görünür) */
   const zkBtn = aiAcik(S.me) && zkGoster() ? `<button class="zkders" data-act="go" data-v="socoz"><img src="/zekai-cozuyor.webp" alt="" width="84" height="84"><span><b>ZEK AI <i>(Türkiye 1.si)</i></b><em>SORU ÇÖZÜM ASİSTANI</em></span>${icon("chev")}</button>` : "";
   const hvBtn = `<button class="zkders hvbtn" data-act="go" data-v="havuz"><img src="/soru-havuzu.webp" alt="" width="84" height="84"><span><b>SORU HAVUZU</b><em>TYT · AYT · KONU KONU ÇÖZ</em></span>${icon("chev")}</button>`;
-  const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><span class="htik">⚡</span><span><b>HIZLI TEKRAR</b><em>KONU ANLATIMI · TYT FEN</em></span>${icon("chev")}</button>`;
+  const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><img src="/hizli-tekrar.svg" alt="" width="84" height="84"><span><b>HIZLI TEKRAR</b><em>KONU ANLATIMI · TYT</em></span>${icon("chev")}</button>`;
   return `${head}<div class="page dsana">${deneme}<div class="dsust">${zkBtn}${hvBtn}${htBtn}</div>${kitapKart()}${ikili}${om}${dersler}
     <div class="dslink"><button class="link small" data-act="go" data-v="cetele">${icon("list","xs")} Yanlış çetelesi</button><button class="link small" data-act="go" data-v="konular">${icon("book","xs")} Tüm konular</button></div></div>`; }
 /* Ders sayfası: konular, durum noktası, ▶ video; konuya dokununca alt pencere */
@@ -885,8 +922,21 @@ function taskRow(t, date, opts={}){
   </div>`;
 }
 /* Görev sayacı: başlat / bitir (bitirdim = görevi de tamamla) */
-function sayacDurdur(bitti){ let added = 0, ad = ""; mutate(s=>{ if(!s.timer) return; const d = iso(new Date(s.timer.start)); added = Math.round(timerMin(s)); s.gunluk = s.gunluk||{}; if(added>0) s.gunluk[d] = (s.gunluk[d]||0)+added;
+/* Kronometre süresini sunucuda ARTIRARAK yaz: telefon eski bir kopyayla açılmış olsa bile günün toplamı silinmez (30 Kasım 2026).
+   Yerel değer ve BASE aynı yapılır ki alan alan yazıcı bu alanı ayrıca (mutlak değerle) yazmasın. */
+function gunlukArttir(id, parca, bas, cid){ const key = "students/"+id, b = BASE.get(key), s = S.students.get(id); const L = Object.entries(parca).filter(([d,m])=>d && m>0);
+  if(!b || !s || !L.length || window.ZK_ONZ) return;
+  b.gunluk = b.gunluk || {}; L.forEach(([d])=>{ b.gunluk[d] = (s.gunluk||{})[d] || 0; }); if("timer" in b) b.timer = null;
+  const ref = doc(fdb,"students",id), args = []; L.forEach(([d,m])=>{ args.push(new FieldPath("gunluk", d), increment(m)); }); args.push(new FieldPath("timer"), null);
+  /* 1 Aralık: Sayacı bu cihaz başlattıysa kayıt düz yazılır: Firestore onu telefonun hafızasındaki kuyruğa hemen alır, uygulama kapansa bile kaybolmaz
+     (sunucuya sorarak yazma — transaction — uygulama hemen kapanınca yarıda kalıyor, sayaç geri geliyordu).
+     Başka cihazın başlattığı sayacı kapatırken ise sunucuya sorulur: o cihaz zaten kapattıysa süre ikinci kez eklenmez. */
+  if(cid && cid === CIHAZ){ updateDoc(ref, ...args).catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); return; } /* sıra beklemeden: önündeki yavaş bir yazma yüzünden gecikmesin */
+  chain = chain.then(()=>runTransaction(fdb, async tx=>{ const x = (await tx.get(ref)).data() || {}; if(!x.timer || x.timer.start !== bas) return false; tx.update(ref, ...args); return true; }))
+    .catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); }
+function sayacDurdur(bitti){ let added = 0, ad = "", bas = null, cid = null; const id = sid(), parca = {}; mutate(s=>{ if(!s.timer) return; bas = s.timer.start; cid = s.timer.cid || null; s.gunluk = s.gunluk||{}; Object.entries(timerGunler(s)).forEach(([d,m])=>{ m = Math.round(m); if(m>0){ parca[d] = m; added += m; s.gunluk[d] = (s.gunluk[d]||0)+m; } });
     const tk = s.timer.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(added>0) it.dk = (it.dk||0)+added; if(bitti){ it.done = true; it.doneAt = today(); } } } s.timer = null; });
+  if(added>0) gunlukArttir(id, parca, bas, cid);
   return {added, ad}; }
 function goalsCard(s, w, opts={}){
   const {list, h, done} = weekGoals(s,w);
@@ -1198,9 +1248,12 @@ const LIGLER = [
   {k:"altin", ad:"Altın", ik:"🥇", gun:7,  dk:360, renk:"#D4A017"},
   {k:"elmas", ad:"Elmas", ik:"💎", gun:14, dk:420, renk:"#38BDF8"} ];
 /* gunler: {tarih: dk} (bugün dahil). Bugün eşik henüz aşılmadıysa seri dünden sayılır (gün bitmeden düşmez). */
-function seriSay(gunler, esik){ const t = today(); let n = 0, d = t; if((gunler[t]||0) < esik) d = gEkle(t,-1); while((gunler[d]||0) >= esik && n < 60){ n++; d = gEkle(d,-1); } return n; }
-function ligOf(gunler){ let lig = null; for(const L of LIGLER){ if(seriSay(gunler, L.dk) >= L.gun) lig = L; } const i = lig ? LIGLER.indexOf(lig) : -1, sonraki = LIGLER[i+1] || null;
-  return {lig, sonraki, seri: sonraki ? seriSay(gunler, sonraki.dk) : seriSay(gunler, lig.dk)}; }
+/* Seri ve lig için geriye bakılan gün sayısı: en uzun lig (Elmas, 14 gün) bugün henüz dolmamışken dünden geriye sayıldığında da sığsın */
+const LIG_GUN = 30;
+function seriSay(gunler, esik, bitenGun){ const t = today(); let n = 0, d = t; if(bitenGun || (gunler[t]||0) < esik) d = gEkle(t,-1); while((gunler[d]||0) >= esik && n < 60){ n++; d = gEkle(d,-1); } return n; }
+/* Lig yalnız biten günlere bakar: bugün gece 00.00 geçmeden sayılmaz (koçun kararı, 29 Kasım 2026) */
+function ligOf(gunler){ let lig = null; for(const L of LIGLER){ if(seriSay(gunler, L.dk, true) >= L.gun) lig = L; } const i = lig ? LIGLER.indexOf(lig) : -1, sonraki = LIGLER[i+1] || null;
+  return {lig, sonraki, seri: sonraki ? seriSay(gunler, sonraki.dk, true) : seriSay(gunler, lig.dk, true)}; }
 const ligRozet = (x, kisa) => x.lig ? `<span class="lrz l-${x.lig.k}">${x.lig.ik}${kisa?"":" "+x.lig.ad}</span>` : `<span class="lrz l-yok">${x.seriGun ? `Seri ${x.seriGun} gün` : "Lig yok"}</span>`;
 const BASORTU = new Set(["basortu","sal"]);
 function masaSecim(av){ av = av||{}; const eski = Array.isArray(av.masa) ? av.masa : [];
@@ -1332,21 +1385,22 @@ function ligArka(x){ const lk = x.lig && x.lig.k; if(!lk || lk==="bronz") return
 function grAvatar(ad, key, canli, cls="", av){ return `<span class="gav ${canli?"on":""} ${cls}" style="--gc:${avRenk(key||ad)}" title="${esc(ad||"")}">${karakterSVG(av || avOf(key), true)}</span>`; }
 function timerDers(s){ const t = s && s.timer; if(!t) return ""; if(t.ders) return t.ders; if(t.task){ const it = dayTasks(s, t.task.date).find(x=>x.id===t.task.id); if(it) return /paragraf/i.test(taskText(it)) ? "tr" : dersKodu(taskText(it)); } return ""; }
 /* Canlı mı? 4 saati geçen açık sayaç "çalışmıyor" sayılır (telefon kapalı kalsa bile) */
-const canliMi = basla => !!basla && (Date.now()-basla) < KRON_TAVAN*60000;
+const canliMi = basla => typeof basla==="number" && isFinite(basla) && (Date.now()-basla) < KRON_TAVAN*60000 && (basla-Date.now()) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
 const gecenSn = basla => Math.min(KRON_TAVAN*60, (Date.now()-basla)/1000);
 /* Bir üyenin özeti: hem öğrenci kaydından (koç) hem canli belgesinden (öğrenci) aynı biçimde */
 const gEkle = (d, n) => iso(new Date(new Date(d+"T12:00:00").getTime()+n*864e5));
 /* Seviye: son 7 günün toplamına göre (günde ort. <1 sa → 1 … 4+ sa → 5) */
 function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli = canliMi(c.basla), canliDk = canli ? gecenSn(c.basla)/60 : 0;
-  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli && iso(new Date(c.basla))===t ? canliDk : 0);
+  const gece = new Date(); gece.setHours(0,0,0,0); /* gece 00.00'ı geçen sayaçta yalnız bugüne düşen kısım */
+  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (Date.now() - Math.max(c.basla, gece.getTime()))/60000)) : 0);
   const tum = {}, ondort = {}; Object.entries(c.gunler||{}).forEach(([d,v])=>{ if(d<t){ ondort[d] = v; if(d>=y7) tum[d] = v; } }); tum[t] = c.gun===t ? (c.bugunDk||0) : 0; ondort[t] = bugun;
   const gunler = {}; Object.entries(tum).forEach(([d,v])=>{ if(d>=w) gunler[d] = v; });
   const hafta = Object.values(gunler).reduce((a,b)=>a+b,0) + canliDk, yedi = Object.values(tum).reduce((a,b)=>a+b,0) + canliDk;
   const lg = ligOf(ondort), seriGun = seriSay(ondort, 1);
   return {...c, canli, bugun, hafta, gunler, yedi, lig:lg.lig, sonraki:lg.sonraki, sonrakiSeri:lg.seri, seriGun}; }
-function ogrOzet(id, s){ const t = today(), gunler = {}; for(let i=13;i>=0;i--){ const d = gEkle(t,-i); gunler[d] = Math.round(minutes(s,d,false)); }
+function ogrOzet(id, s){ const t = today(), gunler = {}; for(let i=LIG_GUN;i>=0;i--){ const d = gEkle(t,-i); gunler[d] = Math.round(minutes(s,d,false)); }
   return uyeOzet({uid:id, ad:s.name, takma:takmaAd(s), av:s.avatar || avVarsayilan(id), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:gunler[t]||0, gunler}); }
-function canliBelge(s){ const t = today(), gunler = {}; for(let i=13;i>=1;i--){ const d = gEkle(t,-i), m = Math.round(minutes(s,d,false)); if(m) gunler[d] = m; }
+function canliBelge(s){ const t = today(), gunler = {}; for(let i=LIG_GUN;i>=1;i--){ const d = gEkle(t,-i), m = Math.round(minutes(s,d,false)); if(m) gunler[d] = m; }
   return {takma:takmaAd(s) || "", avatar:s.avatar || avVarsayilan(S.me), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:Math.round(minutes(s,t,false)), gunler}; }
 /* Öğrenci: kendi kaydı her kaydedildiğinde gruplardaki canlı özetini güncelle (değişmediyse yazma) */
 function canliSenk(){ if(A() || !S.me || !GR.list.size) return; const s = st(); if(!s || !takmaAd(s)) return;
@@ -1475,6 +1529,7 @@ function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.se
   return `<button class="card gkart" data-act="go" data-v="grup"><div class="gyig">${(on.length?on:L.filter(x=>!x.ben)).slice(0,4).map(x=>grAvatar(x.takma, x.uid, x.canli)).join("")}</div><div style="min-width:0;flex:1"><b>${esc(g.ad)}</b><small>${on.length ? `<span class="gcanli"><i></i>${on.length} arkadaşın şu an çalışıyor</span>` : "Şu an grupta çalışan yok, ilk sen başla"}</small></div>${icon("chev","sm")}</button>`; }
 /* Kronometre otomatik kapanma (4 saat) */
 function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(Date.now()-s.timer.start < KRON_TAVAN*60000) return;
+  if(s.timer.cid && s.timer.cid !== CIHAZ && Date.now()-s.timer.start < (KRON_TAVAN+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
   const d = iso(new Date(s.timer.start)); sayacDurdur(false); mutate(x=>{ x.kronOto = d; }); render(); toast("Kronometre 4 saat açık kaldığı için kendiliğinden kapandı"); }
 function otoKapanmaKart(s){ if(!s.kronOto) return ""; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre 4 saatten uzun açık kaldı. 4 saat kaydedildi; daha az çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
 /* ---------- Koç sınıfta: "Zekeriya Hoca" kartı, koçun kronometresi, sınıf duyurusu ve koçun yıldızı ----------
@@ -1893,7 +1948,7 @@ function cGorusme(){
 
 /* ---------- Kitaplığım: adım adım çözümlü soru bankaları; konu PDF'i indirirken öğrencinin adıyla damgalanır ---------- */
 const KITAPLAR = [{kod:"tyt-mat", ad:"TYT Matematik", renk:"#1F6FD8"}, {kod:"tyt-fiz", ad:"TYT Fizik", renk:"#1F9D49"}, {kod:"tyt-kim", ad:"TYT Kimya", renk:"#7A3FE0"}, {kod:"tyt-bio", ad:"TYT Biyoloji", renk:"#0FA39A"},
-  {kod:"tyt-fiz-konu", ad:"TYT Fizik Konu Anlatımı", renk:"#1F9D49", tur:"konu"}, {kod:"tyt-kim-konu", ad:"TYT Kimya Konu Anlatımı", renk:"#7A3FE0", tur:"konu"}, {kod:"tyt-bio-konu", ad:"TYT Biyoloji Konu Anlatımı", renk:"#0FA39A", tur:"konu"}];
+  {kod:"tyt-fiz-konu", ad:"TYT Fizik Konu Anlatımı", renk:"#1F9D49", tur:"konu"}, {kod:"tyt-kim-konu", ad:"TYT Kimya Konu Anlatımı", renk:"#7A3FE0", tur:"konu"}, {kod:"tyt-bio-konu", ad:"TYT Biyoloji Konu Anlatımı", renk:"#0FA39A", tur:"konu"}, {kod:"tyt-mat-konu", ad:"TYT Matematik Konu Anlatımı", renk:"#1F6FD8", tur:"konu"}];
 const kitapAlt = k => k.tur==="konu" ? "Full hızlı tekrar · konu anlatımı" : "Adım adım çözümlü soru bankası";
 const KT = { man:{}, yuk:{}, durum:null, ilerle:"" };
 function kitapMan(kod){ if(KT.man[kod]) return KT.man[kod]; if(KT.yuk[kod]) return null; KT.yuk[kod] = fetch(`/kitaplar/${kod}.json`).then(r=>r.json()).then(m=>{ KT.man[kod] = m; render(); }).catch(()=>{ delete KT.yuk[kod]; }); return null; }
@@ -2024,7 +2079,7 @@ async function kitapYukle(files){ const L = [...files], dosyaKod = {}; KITAPLAR.
 /* ---------- Hızlı Tekrar: öğrenme hedefi başına konu anlatımı (veri havuzGetir konuIndex/konuHedef ile; sorular Soru Havuzu bileşeniyle) ---------- */
 const HT = { index:null, yuk:false, hata:"", ders:"tyt-fiz", hedef:null, veri:{}, hYuk:"", hHata:"" };
 const htOkundu = (kod, id) => { try{ return !!localStorage.getItem(`zk-ht-${kod}/${id}`); }catch(e){ return false; } };
-const htNo = id => String(id).replace("-", ".");
+const htNo = id => /-/.test(id) ? String(id).replace("-", ".") : String(+id);
 function htTazele(){ if(S.view==="hizli") render(true); }
 function htAc(){ if(HT.index || HT.yuk) return; HT.yuk = true; HT.hata = "";
   callFn("havuzGetir", {tur:"konuIndex"}).then(r=>{ HT.index = r; if(!r.dersler.some(x=>x.kod===HT.ders)) HT.ders = (r.dersler[0]||{}).kod; }).catch(e=>{ HT.hata = hvHata(e); }).finally(()=>{ HT.yuk = false; htTazele(); }); }
@@ -2052,6 +2107,7 @@ function pHizli(){ const d = HT.index && HT.index.dersler.find(x=>x.kod===HT.der
 function htSayfa(d, hm){ const key = d.kod+"/"+hm.id, D = HT.veri[key];
   const ust = topbar(`<h1 class="ttl">${htNo(hm.id)} · ${esc(d.ad)}</h1>`, "", `<button class="iconbtn" data-act="htg" aria-label="Geri">${icon("back")}</button>`);
   if(!D) return `${ust}<div class="page">${HT.hHata ? `<div class="err" style="display:block">${esc(HT.hHata)}</div><button class="btn sm" data-act="htk" data-v="${hm.id}">Tekrar dene</button>` : `<div class="card"><div class="empty">Konu yükleniyor…</div></div>`}</div>`;
+  if(D.tur==="mat") return htMat(d, hm, D, ust);
   const R = D.renk || {}, renk = `--ka:${R.a||"#1E9E4A"};--kk:${R.k||"#168A3F"};--kz:${R.z||"#E2F5E8"};--kda:${R.da||"#34D27F"};--kdz:${R.dz||"#163323"}`;
   let no = 0; const bas = (id, t) => `<h2 class="kth" id="kt-${id}"><b class="kthn">${++no}</b>${esc(t)}</h2>`;
   const sm = D.sema || {}, kr = D.kural || {}, tb = D.tablo, z = D.zincir, bz = D.benzet || {};
@@ -2072,7 +2128,24 @@ function htSayfa(d, hm){ const key = d.kod+"/"+hm.id, D = HT.veri[key];
       ${(D.notlar||[]).map(n=>`<p class="muted small" style="margin:8px 0 0">${esc(n)}</p>`).join("")}</section>
     <section class="card">${bas("tuzak","ÖSYM tuzakları")}${(D.tuzaklar||[]).map(([a,b])=>`<div class="kttz"><span>✕</span><p><s>${esc(a)}</s>${esc(b)}</p></div>`).join("")}</section>
     ${bas("soru","Soru ile hızlı tekrar")}${(D.sorular||[]).map((q,i)=>hvSoru(q, i+1, {})).join("")}
-    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
+    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
+
+/* Matematik biçimi: her parça kural tablosu + maddeler (+şekil) ve 2 mini örnek; sonra ÖSYM tuzakları ve bölüm sonu soruları */
+function htMat(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`;--kk:${R.k};--kz:${R.z};--kda:${R.da};--kdz:${R.dz}`, P = D.parcalar || [];
+  let mo = 0; const mini = o => `<div class="ktmo"><small>Mini örnek ${++mo}</small><div>${o.soru}</div><div class="ktms">${Object.entries(o.siklar).map(([k,v])=>`<span><b>${k})</b> ${v}</span>`).join("")}</div><details><summary>Cevap ve kısa çözüm</summary><p><b class="h">${esc(o.cevap)}</b>${o.cozum}</p></details></div>`;
+  const svg = p => p.svg ? `<div class="gorsel"${p.svg_px?` style="--gwp:${+p.svg_px}px"`:""}>${p.svg}</div>` : "";
+  const toc = [...P.map((p,i)=>[`kt-p${i}`, String(i+1)]), ["kt-tuzak","Tuzaklar"], ["kt-soru",`Sorular (${(D.sorular||[]).length})`]];
+  return `${ust}<div class="page kt ktm" style="${renk}">
+    <div class="kthd"><small>${esc(D.yol||"")}</small><h2>${esc(D.baslik)}</h2><div>${(D.haplar||[]).map(([t])=>`<span>${esc(t)}</span>`).join("")}</div></div>
+    <div class="kttoc">${toc.map(([k,t])=>`<button data-act="htgit" data-v="${k}">${esc(t)}</button>`).join("")}</div>
+    ${P.map((p,i)=>`<section class="card"><h2 class="kth" id="kt-p${i}"><b class="kthn">${i+1}</b>${p.baslik}</h2>
+      ${p.giris?`<p class="ktb">${p.giris}</p>`:""}${p.formuller?`<div class="ktfk">${p.formuller.map(([a,b])=>`<div class="ktf">${a}</div><div class="kta">${b}</div>`).join("")}</div>`:""}
+      ${p.kurallar?`<ul class="ktku">${p.kurallar.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}${svg(p)}${p.ekhtml||""}
+      ${p.ipucu?`<div class="ktip">💡 ${p.ipucu}</div>`:""}${p.dikkat?`<div class="ktdk"><b class="t">Dikkat:</b> ${p.dikkat}</div>`:""}
+      <div class="ktmi">${(p.ornekler||[]).map(mini).join("")}</div></section>`).join("")}
+    <section class="card"><h2 class="kth" id="kt-tuzak"><b class="kthn">${P.length+1}</b>ÖSYM tuzakları</h2>${(D.tuzaklar||[]).map(([a,b])=>`<div class="kttz"><span>✕</span><p><s>${a}</s>${b}</p></div>`).join("")}</section>
+    <h2 class="kth" id="kt-soru"><b class="kthn">${P.length+2}</b>Bölüm sonu: ${(D.sorular||[]).length} soru</h2>${(D.sorular||[]).map((q,i)=>hvSoru(q, i+1, {})).join("")}
+    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
 
 /* ---------- Öğrenciye WhatsApp ---------- */
 const DEF_WMESAJ = ["Selam {Ad}, nasıl gidiyor hayat, nasılsın? 😊", "{Ad}, bugünkü görüşmemiz saat {Saat}'te. Görüşürüz! 👋", "{Ad}, yarınki görüşmemiz saat {Saat}'te. Görüşmeden önce programını işaretlemeyi unutma 📝", "{Ad}, bu haftanın programını uygulamada işaretlemeyi unutma 📝", "{Ad}, haftalık raporunu bekliyorum 📋 Gönderince yeni haftanın programını hazırlıyorum.", "Tebrikler {Ad}! Bu hafta harika gidiyorsun, aynen devam 👏"];
@@ -2245,7 +2318,8 @@ function coachShell(){
   const unread = [...S.notifs.values()].filter(n=>!n.read).length;
   const pages = {mesajlar:cMesajlar, sohbet:cSohbet, socoz:pSoruCoz, aipanel:cAiPanel, ozet:cOzet, ogrenciler:cList, detay:cDetail, program:cProgram, bildirim:cBell, daha:cMore, ayarlar:cSettings, odeme:cOdeme, basvuru:cBasvuru, giris:cGiris, gorusme:cGorusme, gelir:cOdeme, gmod:cGmod, gruplar:()=>cGruplar(false), sinif:()=>cGruplar(true), havuz:cHavuz, kitap:pKitap, hikaye:cHikayeler};
   if(S.view==="sohbet") return `<div class="shell msgshell">${cSohbet()}</div>`;
-  return `<div class="shell">${(pages[S.view]||cOzet)()}</div>` + navHTML([["ozet","home","Özet"],["sinif","users","Sınıf"],["program","cal","Haftalık Program",true],["gorusme","clock","Görüşmeler",false,gunGorusme(today()).filter(g=>g.durum==="planli").length],["daha","more","Daha Fazla",false,unread]]);
+  let govde; try{ govde = (pages[S.view]||cOzet)(); }catch(e){ console.error(e); const yer = String(e && e.stack || "").split("\n").slice(0,3).join(" · "); govde = `${topbar(`<h1 class="ttl">Sayfa açılamadı</h1>`)}<div class="page"><div class="card"><p>Bu sayfa çizilirken bir hata oldu. Bu ekranın görüntüsünü Claude'a gönder.</p><p class="small faint" style="word-break:break-all">${esc(S.view)} · ${esc(String(e && e.message || e))}</p><p class="small faint" style="word-break:break-all">${esc(yer)}</p><button class="btn pri" data-act="go" data-v="ozet">Özet'e dön</button></div></div>`; }
+  return `<div class="shell">${govde}</div>` + navHTML([["ozet","home","Özet"],["sinif","users","Sınıf"],["program","cal","Haftalık Program",true],["gorusme","clock","Görüşmeler",false,gunGorusme(today()).filter(g=>g.durum==="planli").length],["daha","more","Daha Fazla",false,unread]]);
 }
 const sortedStudents = () => [...S.students.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name,"tr"));
 function cOzet(){
@@ -3217,7 +3291,9 @@ async function msgGonder(sid, metin, foto, duyuru, ses){
   const m = {kim, metin, at, ...(foto?{foto}:{}), ...(ses?{ses:ses.url, sesSn:ses.sn}:{}), ...(duyuru?{duyuru:true}:{})};
   await setDoc(doc(fdb,"sohbetler",sid,"mesajlar",id), m);
   const ust = {sid, son:{metin: metin || (ses ? "🎤 Sesli mesaj" : "📷 Fotoğraf"), at, kim}, ...(kim==="koc" ? {okunmadiOgr:(c.okunmadiOgr||0)+1, kocGordu:at} : {okunmadiKoc:(c.okunmadiKoc||0)+1, ogrGordu:at})};
-  S.sohbet.set(sid, {...c, ...ust}); await setDoc(doc(fdb,"sohbetler",sid), ust, {merge:true}); return true; }
+  S.sohbet.set(sid, {...c, ...ust}); /* okunmadı sayacı sunucuda artırılır: eski kopyadan sayı yanlış yazılmasın */
+  const sv = {...ust}; if("okunmadiOgr" in sv) sv.okunmadiOgr = increment(1); if("okunmadiKoc" in sv) sv.okunmadiKoc = increment(1);
+  await setDoc(doc(fdb,"sohbetler",sid), sv, {merge:true}); return true; }
 function msgGun(d){ const t = today(); return d===t ? "Bugün" : d===addDays(t,-1) ? "Dün" : `${GUN[dIdx(d)]}, ${trDate(d)}`; }
 const msgSaat = at => new Date(at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
 const msgLink = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
@@ -4234,7 +4310,7 @@ document.addEventListener("click", e=>{
     case "ddel": { if(!b.dataset.armed){ b.dataset.armed="1"; b.style.color="var(--bad)"; b.style.borderColor="var(--bad)"; toast("Silmek için tekrar dokun"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.style.color=""; b.style.borderColor=""; } },2500); break; }
       mutate(s=>{ const dd = (s.denemeler||[]).find(d=>d.id===b.dataset.id); if(dd && dd.yk) Object.entries(dd.yk).forEach(([k,n])=>{ const tp = (s.topics||{})[k]; if(tp){ tp.y = Math.max(0,(tp.y||0)-n); if(!tp.y) delete tp.y; } }); s.denemeler=s.denemeler.filter(d=>d.id!==b.dataset.id); }); render(); toast("Deneme silindi"); break; }
     case "cksec": S.ckSec = v; render(); break;
-    case "tstart": mutate(s=>{ s.timer={start:Date.now(), cihaz:cihazTur(), ...(S.kDers?{ders:S.kDers}:{})}; }); render(); break;
+    case "tstart": mutate(s=>{ s.timer={start:Date.now(), cihaz:cihazTur(), cid:CIHAZ, ...(S.kDers?{ders:S.kDers}:{})}; }); render(); break;
     case "kders": S.kDers = S.kDers===v ? "" : v; render(); break;
     case "grsec": GR.sec = v; render(); break;
     case "kockron": kocKronometre(); break;
@@ -4249,7 +4325,7 @@ document.addEventListener("click", e=>{
     case "grsil": if(confirm("Bu grup silinsin mi? Öğrencilerin kayıtları silinmez.")){ (async()=>{ try{ if(v===OTO_GRUP){ S.settings.otoSinif = false; saveSettings(); } await deleteDoc(doc(fdb,"gruplar",v)); closeSheet(); toast("Grup silindi"); }catch(e){ toast("Silinemedi"); } })(); } break;
     case "tstop": { const {added} = sayacDurdur(false); render(); toast(added>0?`+${fmtMin(added)} kaydedildi`:"1 dakikadan kısa süre kaydedilmedi"); break; }
     case "tgbasla": { const s0 = st(); if(s0 && s0.timer){ const r = sayacDurdur(false); if(r.added>0) toast(`Önceki sayaç durdu · +${fmtMin(r.added)}`); }
-      mutate(s=>{ s.timer = {start:Date.now(), cihaz:cihazTur(), task:{id:b.dataset.id, date:b.dataset.date}}; }); render(); toast("Sayaç başladı · ara verirken “Durdur”a bas"); break; }
+      mutate(s=>{ s.timer = {start:Date.now(), cihaz:cihazTur(), cid:CIHAZ, task:{id:b.dataset.id, date:b.dataset.date}}; }); render(); toast("Sayaç başladı · ara verirken “Durdur”a bas"); break; }
     case "tgbitir": { const {added, ad} = sayacDurdur(v==="bitti"); render();
       toast(v==="bitti" ? `Tebrikler! ${added>0?`+${fmtMin(added)} · `:""}görev tamamlandı` : (added>0?`+${fmtMin(added)} kaydedildi · görevi bitirdiysen yuvarlağa dokun`:"1 dakikadan kısa süre kaydedilmedi")); break; }
     case "sheet": openSheet(v, b); wireSheetExtras(); if(v==="hizli"){ const q = $("#hq"); if(q) q.focus({preventScroll:true}); } if(v==="blok") blkGuncelle(); if(v==="kaynak") kysNot(); break;
