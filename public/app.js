@@ -319,7 +319,7 @@ const loaded = {}, sunucu = {}; /* sunucu: o koleksiyon sunucudan (hafızadan de
 const sunucudan = (k, snap) => { if(!snap || !snap.metadata || !snap.metadata.fromCache) sunucu[k] = true; };
 function applySnap(coll, snap){
   const m = MAPS[coll](), seen = new Set();
-  snap.docs.forEach(d=>{ seen.add(d.id); if(!dirty.has(coll+"/"+d.id)){ const v = JSON.parse(JSON.stringify(d.data())); if(coll==="students") sayacNormal(v); m.set(d.id, v); BASE.set(coll+"/"+d.id, JSON.parse(JSON.stringify(v))); } });
+  snap.docs.forEach(d=>{ seen.add(d.id); if(!dirty.has(coll+"/"+d.id)){ const v = JSON.parse(JSON.stringify(d.data())); if(coll==="students") sayacNormal(v); yerinde(m, d.id, v); BASE.set(coll+"/"+d.id, JSON.parse(JSON.stringify(v))); } });
   [...m.keys()].forEach(k=>{ if(!seen.has(k) && !dirty.has(coll+"/"+k) && k!==ONZ_ID) m.delete(k); });
 }
 function watchColl(coll, need){
@@ -364,7 +364,7 @@ function init(){
     } else {
       S.role = "student"; S.me = user.uid; S.view = "home";
       const need = ["students","settings"];
-      unsubs.push(onSnapshot(doc(fdb,"students",user.uid), s=>{ if(!dirty.has("students/"+user.uid)){ if(s.exists()){ const v = sayacNormal(JSON.parse(JSON.stringify(s.data()))); S.students.set(user.uid, v); BASE.set("students/"+user.uid, JSON.parse(JSON.stringify(v))); } else S.students.delete(user.uid); } loaded.students=true; checkReady(need); render(true); },
+      unsubs.push(onSnapshot(doc(fdb,"students",user.uid), s=>{ if(!dirty.has("students/"+user.uid)){ if(s.exists()){ const v = sayacNormal(JSON.parse(JSON.stringify(s.data()))); yerinde(S.students, user.uid, v); BASE.set("students/"+user.uid, JSON.parse(JSON.stringify(v))); } else S.students.delete(user.uid); } loaded.students=true; checkReady(need); render(true); },
         e=>{ console.error(e); loaded.students=true; checkReady(need); render(); }));
       watchSettings(need); watchSorular(query(collection(fdb,"sorular"), where("sid","==",user.uid))); msgIzle(); grupIzle();
     }
@@ -410,7 +410,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState=
 /* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
 async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = "students/"+S.me; if(dirty.has(key)) return;
   try{ const d = await getDocFromServer(doc(fdb,"students",S.me)); if(!d.exists() || dirty.has(key)) return; const v = sayacNormal(JSON.parse(JSON.stringify(d.data())));
-    S.students.set(S.me, v); BASE.set(key, JSON.parse(JSON.stringify(v))); render(true); }catch(e){ /* çevrimdışı: dinleyici bağlanınca zaten gelir */ } }
+    yerinde(S.students, S.me, v); BASE.set(key, JSON.parse(JSON.stringify(v))); render(true); }catch(e){ /* çevrimdışı: dinleyici bağlanınca zaten gelir */ } }
 window.addEventListener("online", ()=>kendiniTazele());
 /* Koçun başka bir öğrenciye hesap açabilmesi için ikinci bir Firebase örneği (koçun oturumu etkilenmez) */
 let secAuth = null;
@@ -946,6 +946,9 @@ function sayacDurdur(bitti){ let added = 0, ad = "", key = null, rec = null; con
   if(rec) sayacKaydiGonder(id, key, rec);
   return {added, ad}; }
 /* Sunucudan gelen kayıtta, kapanış kaydı bırakılmış sayaç artık çalışmıyor sayılır (sunucu birazdan kapatacak) */
+/* Sunucudan gelen kaydı aynı nesnenin İÇİNE yaz (3 Aralık 2026): açık bir pencere (ör. deneme ekleme) kaydı açıldığı anda tutar;
+   kayıt yeni bir nesneyle değiştirilirse pencere eski nesneye yazar ve "Kaydet" hiçbir şey kaydetmez. */
+function yerinde(m, id, v){ const o = m.get(id); if(o && typeof o === "object" && !Array.isArray(o) && o !== v){ Object.keys(o).forEach(k=>{ if(!(k in v)) delete o[k]; }); Object.assign(o, v); return o; } m.set(id, v); return v; }
 function sayacNormal(v){ const T = v && v.timer; if(T && T.start != null){ const k = String(T.start); if((v.sayacBekleyen||{})[k] || (v.sayacIslenen||{})[k]) v.timer = null; } return v; }
 function goalsCard(s, w, opts={}){
   const {list, h, done} = weekGoals(s,w);
