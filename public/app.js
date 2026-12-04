@@ -406,7 +406,17 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const t = today(), son = Date.parse(s.sonGiris||"") || 0; if(s.lastSeen===t && Date.now()-son < 15*60e3) return;
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc("students", S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); kendiniTazele().finally(girisKaydet); } }); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); surumBak(); kendiniTazele().finally(girisKaydet); } });
+/* Eski sürümde kalan telefonlar (uygulama günlerce tam kapatılmayınca bellekte eski kod kalıyor) yeni sürümü alsın — 4 Aralık.
+   Yayın her seferinde surum.json'a yeni sürüm numarasını yazar; uygulama öne gelince bakar, farklıysa güvenli bir anda kendini yeniler. */
+let SURUM = null, SURUM_YENI = false;
+async function surumBak(){ try{ const r = await fetch("/surum.json", {cache:"no-store"}); if(!r.ok) return; const v = (await r.json()).v; if(!v) return;
+  if(SURUM === null){ SURUM = v; return; } if(v !== SURUM){ SURUM_YENI = true; surumYenile(); } }catch(e){} }
+function surumYenile(){ if(!SURUM_YENI) return;
+  const mesgul = ($("#layer") && $("#layer").innerHTML.trim()) || $("#svb") || KTGOR_KAPAT || dirty.size || Object.keys(bekleyen).length || SUNUCU_ISI > 0 || (document.activeElement && (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable)) || document.visibilityState !== "visible";
+  if(mesgul){ setTimeout(surumYenile, 5000); return; } /* açık pencere, yazılmamış değişiklik ya da yazı yazılırken yenileme */
+  location.reload(); }
+surumBak(); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
 /* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
 async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = "students/"+S.me; if(dirty.has(key)) return;
   try{ const d = await getDocFromServer(doc(fdb,"students",S.me)); if(!d.exists() || dirty.has(key)) return; const v = sayacNormal(JSON.parse(JSON.stringify(d.data())));
@@ -422,7 +432,9 @@ const authMsg = e => ({ "auth/email-already-in-use":"Bu kullanıcı adı alınm�
 
 /* ---------- Telefon bildirimleri ---------- */
 const fns = getFunctions(fbApp, "europe-west3");
-const callFn = (name, data) => window.ZK_ONZ && name!=="havuzGetir" ? Promise.reject(new Error("Önizlemede kullanılamaz")) : httpsCallable(fns, name)(data).then(r => r.data);
+let SUNUCU_ISI = 0; /* süren sunucu işi (yükleme, karne okuma, soru çözme…): sürüm yenilemesi bunları kesmesin */
+const isTakip = p => { SUNUCU_ISI++; return p.finally(()=>{ SUNUCU_ISI--; }); };
+const callFn = (name, data) => window.ZK_ONZ && name!=="havuzGetir" ? Promise.reject(new Error("Önizlemede kullanılamaz")) : isTakip(httpsCallable(fns, name)(data)).then(r => r.data);
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let pushOk = null;
@@ -2081,7 +2093,8 @@ function kitapYukleKart(){ if(KT.durum===null){ KT.durum = "yukleniyor"; callFn(
     <div class="ktdurum">${KITAPLAR.map(k=>{ const m = KT.man[k.kod], n = m ? m.konular.filter(t=>D && D.has(`${k.kod}/${t.dosya}`)).length : 0; return `<span><b>${esc(k.ad)}</b> ${D && m ? `${n}/${m.konular.length}${n===m.konular.length?" ✓":""}` : "…"}</span>`; }).join("")}</div>
     <label class="btn sm pri" style="margin-top:8px">${icon("plus","xs")} PDF seç ve yükle<input type="file" accept="application/pdf" multiple data-kt="yukle" hidden></label>
     <div class="small" id="kt-yuk" style="margin-top:6px;font-weight:600">${esc(S.ktMsg||"")}</div></div>`; }
-async function kitapYukle(files){ const L = [...files], dosyaKod = {}; KITAPLAR.forEach(k=>{ (KT.man[k.kod]?.konular||[]).forEach(t=>{ dosyaKod[t.dosya] = k.kod; }); });
+function kitapYukle(files){ return isTakip(kitapYukle_(files)); } /* toplu yükleme boyunca sürüm yenilemesi beklesin */
+async function kitapYukle_(files){ const L = [...files], dosyaKod = {}; KITAPLAR.forEach(k=>{ (KT.man[k.kod]?.konular||[]).forEach(t=>{ dosyaKod[t.dosya] = k.kod; }); });
   let ok = 0, atla = []; for(const [i,f] of L.entries()){ const kod = dosyaKod[f.name]; if(!kod){ atla.push(f.name); continue; }
     S.ktMsg = `Yükleniyor ${i+1}/${L.length}: ${f.name}`; const el = document.getElementById("kt-yuk"); if(el) el.textContent = S.ktMsg;
     const b = new Uint8Array(await f.arrayBuffer()); let s = ""; for(let j=0;j<b.length;j+=0x8000) s += String.fromCharCode.apply(null, b.subarray(j, j+0x8000));
@@ -3117,7 +3130,7 @@ const zkAd = () => zkGoster() ? "ZEK AI" : "Zek AI";
 const aiC = () => ({ acik:"kapali", pilot:[], aylikHak:120, tavan:100, uyari:80, takipGunluk:15, bonusAcik:true, bonusUyum:70, sinirsiz:true, gunlukSoru:30, aylikSoru:600, ...(S.settings.ai||{}) });
 const aiAcik = sid => { const c = aiC(); return c.acik==="herkes" || (c.acik==="pilot" && (c.pilot||[]).includes(sid)); };
 const aiAy = () => today().slice(0,7);
-const callAi = (name, data) => window.ZK_ONZ && name!=="denemeOku" ? Promise.reject(new Error("Önizlemede soru çözülmez")) : httpsCallable(fns, name, { timeout: 200000 })(data).then(r => r.data);
+const callAi = (name, data) => window.ZK_ONZ && name!=="denemeOku" ? Promise.reject(new Error("Önizlemede soru çözülmez")) : isTakip(httpsCallable(fns, name, { timeout: 200000 })(data)).then(r => r.data);
 const SZ_BOS = () => ({ foto:null, onizleme:"", key:"", mod:"coz", metin:"", data:null, shown:0, hints:0, busy:"", aciklama:{}, sohbet:[], benzer:null, benzerSec:"", hata:"", id:"", hak:0, model:"" });
 let SZ = SZ_BOS(); SZ.kalan = null; SZ.toplam = null;
 function szKullanimYukle(){ if(A() || !S.me) return; getDoc(doc(fdb, "aiKullanim", aiAy()+"_"+S.me)).then(d=>{ const k = d.exists() ? d.data() : {}, c = aiC();

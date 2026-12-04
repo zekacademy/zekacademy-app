@@ -84,6 +84,9 @@ jobs:
             durum=$(gh api "repos/${{ github.repository }}/pulls/$n" --jq .state 2>/dev/null || echo "?")
             if [ "$durum" = "closed" ]; then firebase hosting:channel:delete "$c" --project "$PROJE" --force > /dev/null 2>&1 && echo "::notice::$c silindi" || true; fi
           done
+      - name: Sürüm dosyası (eski sürümde kalan telefonlar kendini yenilesin)
+        run: echo "{\"v\":\"${GITHUB_SHA}\"}" > public/surum.json
+
       - name: Deneme adresi (pull request)
         if: github.event_name == 'pull_request'
         env:

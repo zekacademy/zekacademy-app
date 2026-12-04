@@ -12,7 +12,7 @@ const TUR = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css"
 const sunucu = createServer(async (q, r) => {
   try { let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
     const f = normalize(join(KOK, p)); if (!f.startsWith(KOK)) throw 0;
-    r.writeHead(200, { "content-type": TUR[extname(f)] || "application/octet-stream" }); r.end(await readFile(f));
+    const veri = await readFile(f); r.writeHead(200, { "content-type": TUR[extname(f)] || "application/octet-stream" }); r.end(veri);
   } catch { r.writeHead(404); r.end(); }
 });
 await new Promise(ok => sunucu.listen(0, ok));

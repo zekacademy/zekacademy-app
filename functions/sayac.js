@@ -24,7 +24,10 @@ export function sayacIsle(x, once, H){
   const isle = (key, rec) => { if(isl[key] || yeni[key]) return; yeni[key] = true; let top = 0;
     Object.entries((rec && rec.parca) || {}).forEach(([d, m]) => { m = Math.round(Number(m)); if(gunGecerli(d) && m > 0 && m <= 24 * 60){ gunluk[d] = (gunluk[d] || 0) + m; top += m; } });
     const g = rec && rec.gorev; if(g && g.id && top > 0) gorevEk[g.id] = (gorevEk[g.id] || 0) + top; };
-  Object.keys(bek).forEach(key => { isle(key, bek[key]); u[`sayacBekleyen.${key}`] = H.sil(); deg = true; });
+  /* Kayıt yalnız o sayaç sunucuda hâlâ açıksa (ya da kayıt yazılmadan hemen önce açıktıysa) süreye eklenir.
+     Sayaç başka bir yolla zaten kapatılmışsa (ör. uygulamanın eski sürümü süreyi kendisi ekleyip kapattıysa) ikinci kez eklenmez (4 Aralık). */
+  const acik = k => (x.timer && String(x.timer.start) === k) || (once && once.timer && String(once.timer.start) === k);
+  Object.keys(bek).forEach(key => { if(acik(key)) isle(key, bek[key]); else if(!isl[key]) yeni[key] = true; u[`sayacBekleyen.${key}`] = H.sil(); deg = true; });
   /* Ezilen sayaç: önceki hâlde çalışan sayaç, yeni bir sayaçla değiştirilmiş ve kapanış kaydı yok */
   const oT = once && once.timer, yT = x.timer;
   if(oT && typeof oT.start === "number" && yT && typeof yT.start === "number" && yT.start !== oT.start){ const key = String(oT.start);
