@@ -40,7 +40,7 @@ test("işlenecek bir şey yoksa yazma yapılmaz (sonsuz tetiklenme olmaz)", () =
 test("başka sayacın bekleyen kaydı yeni çalışan sayacı kapatmaz", () => {
   const eski = ms("2026-12-01T09:00:00"), yeni = ms("2026-12-01T14:00:00");
   const x = { ...ogr(), timer: { start: yeni }, sayacBekleyen: { [eski]: { parca: { "2026-12-01": 30 } } } };
-  const y = uygula(x, sayacIsle(x, null, H()));
+  const y = uygula(x, sayacIsle(x, { timer: { start: eski } }, H())); /* kayıt yazıldığında eski sayaç açıktı, yeni sayaç hemen ardından yazıldı */
   assert.equal(y.timer.start, yeni); assert.equal(y.gunluk["2026-12-01"], 130);
 });
 
@@ -65,8 +65,22 @@ test("gece yarısı (Türkiye saati) iki güne bölünür, tavan uygulanır", ()
   assert.deepEqual(sayacParca(ms("2026-11-30T23:20:00"), ms("2026-12-01T09:00:00"), 240), { "2026-11-30": 40, "2026-12-01": 200 });
 });
 
+test("sayaç başka yolla zaten kapatılmışsa (eski sürüm) geç gelen kayıt süreyi ikinci kez eklemez", () => {
+  const bas = ms("2026-12-04T14:48:00");
+  /* eski sürüm süreyi kendisi ekleyip sayacı kapattı; sonra yeni sürüm (eski ekran) aynı sayaç için kayıt yazdı */
+  const x = { ...ogr(), timer: null, sayacBekleyen: { [bas]: { parca: { "2026-12-01": 240 } } } };
+  const y = uygula(x, sayacIsle(x, { ...ogr(), timer: null }, H()));
+  assert.equal(y.gunluk["2026-12-01"], 100); assert.deepEqual(y.sayacBekleyen, {}); assert.ok(y.sayacIslenen[String(bas)]);
+});
+
+test("çevrimdışı durdurulup sonra gönderilen kayıt (sayaç hâlâ açık) eklenir", () => {
+  const bas = ms("2026-12-01T13:00:00");
+  const x = { ...ogr(), timer: { start: bas }, sayacBekleyen: { [bas]: { parca: { "2026-12-01": 55 } } } };
+  assert.equal(uygula(x, sayacIsle(x, { timer: { start: bas } }, H())).gunluk["2026-12-01"], 155);
+});
+
 test("bozuk kayıt değerleri yok sayılır", () => {
-  const x = { ...ogr(), sayacBekleyen: { "1": { parca: { "bozuk": 30, "2026-12-01": -5, "2026-12-02": "abc" } }, "2": null } };
+  const x = { ...ogr(), timer: { start: 1 }, sayacBekleyen: { "1": { parca: { "bozuk": 30, "2026-12-01": -5, "2026-12-02": "abc" } }, "2": null } };
   const y = uygula(x, sayacIsle(x, null, H()));
   assert.equal(y.gunluk["2026-12-01"], 100); assert.deepEqual(y.sayacBekleyen, {});
 });
