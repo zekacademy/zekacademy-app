@@ -16,10 +16,12 @@
    3 Aralık 2026: 2 gerçek hata (TYT fizik Newton "kesinlikle" öncüllü soru, anahtar uyuşmadı; TYT matematik çarpanlara ayırma,
    öğrenci yanlış dedi) üzerine net kuvvet/dengelenmiş kuvvet ve ortak çarpan kuralları. Soru havuzunda yeni commit yoktu.
    Yer için Türkçe dil bilgisinde turkce-beceri.js ile aynı olan madde çıkarıldı.
+   5 Aralık 2026: 1 gerçek hata (TYT geometri, düzgün beşgen içine kare; anahtar uyuşmadı) üzerine düzgün çokgen + ortak
+   kenarlı kare/eşkenar üçgen kuralı. Soru havuzunda yeni commit yoktu. Yer için tekrar eden maddeler kısaltıldı.
    İki günde bir çalışan "Zek AI çözüm eğitimi" görevi bu dosyayı soru havuzundan ve gerçek hatalardan günceller.
    KURAL: 2026 TYT sınav seti (kör test seti) bu dosyaya örnek olarak GİRMEZ. Soru metni kopyalanmaz, yalnız kural yazılır. */
 export const KAYNAK_COMMIT = "616613bc0a977b0a9d8d5e763f620694875e1a98";
-export const GUNCELLEME = "2026-12-03";
+export const GUNCELLEME = "2026-12-05";
 
 export const COZUM_BILGI = `ÇÖZÜM BECERİLERİ (her soruda uygula):
 
@@ -43,13 +45,13 @@ TÜRKÇE · PARAGRAF
 
 TÜRKÇE · CÜMLE VE SÖZCÜK ANLAMI
 - Sözcükte ve sözde anlam: anlamı parçanın kendi açıklamasından çıkar (yanındaki karşıtlık, niteleme: neyle karşılaştırılıyor, kim kurmuş, gönüllü mü zorunlu mu). Sözcüğün en yaygın anlamına ya da çağrışımına göre seçme ("yalın" bağlamda "yüzeysel" olabilir, "süssüz" değil).
-- Deyim ve atasözü: sözü sadeleştirip özünü çıkar, sonra şıktaki durumun aynı özü taşıyıp taşımadığına bak; ortak sözcüğe değil düşüncenin yönüne göre eşleştir.
+- Deyim ve atasözü: özünü çıkar; şıkla ortak sözcüğe değil aynı düşünceye göre eşleştir.
 - Neden-sonuç: "-dığı için, yüzünden, -dığından"; amaç-sonuç: "için, diye, amacıyla" (ulaşılmak istenen); koşul: "-sa, -mak şartıyla". Amacı ya da koşulu nedenle karıştırma; eşleştirmede yönü parçadaki gibi al.
 - İki cümlenin birleştirilmesi: iki cümledeki bilgilerin hepsi korunmalı, aralarındaki anlam ilişkisi (neden-sonuç, karşıtlık, zaman sırası, koşul) değişmemeli.
 
 TÜRKÇE · ANLATIM BOZUKLUĞU
 - Türler: gereksiz sözcük (geri iade, yaklaşık tahminen); yanlış anlamlı sözcük; özne-yüklem kişi/sayı uyumsuzluğu; ortak öge yanlışlığı (ortak ögenin eki her yüklemle uyumlu olmalı: "kitaba baktı ve okudu" bozuk); ek eksikliği; mantık ve neden-sonuç çelişkisi; sıralama yanlışlığı; karşılaştırılan ögelerin farklı türden olması; "tarafından" ile etken fiil kullanılması (edilgen olmalı).
-- Ortak ögeyi her yüklemle ayrı dene; vurgu amaçlı tekrar bozukluk değildir.
+- Vurgu amaçlı tekrar bozukluk değildir.
 
 TÜRKÇE · YAZIM VE NOKTALAMA (TDK)
 - Büyük harf: kişi, yer, kurum, millet, dil adlarının her sözcüğü büyük başlar; özel adı tamamlayan "Gölü, Dağı, Bulvarı" da büyük. Belirli tarih bildiren ay ve gün adları büyük (29 Ekim 1923 Pazartesi), belirli tarih yoksa küçük (her pazartesi). Yön adı yer adının parçasıysa büyük (Doğu Anadolu), yön bildiriyorsa küçük (güneye gitti).
@@ -71,8 +73,7 @@ SOSYAL
 
 MATEMATİK
 - İstatistik: ortanca = SIRALANMIŞ verinin ortası (çift sayıda veride ortadaki ikisinin ortalaması); tepe değer = en sık; açıklık = en büyük − en küçük; birleşik ortalama = toplamların toplamı / toplam kişi (ortalamaların ortalaması değil).
-- Grafikte her eksen ölçeğini ayrı oku; "kaç katı", "yüzde kaç arttı", "ne kadar arttı" farklıdır.
-- Birimleri eşitle (dk-sa, cm-m); "kaç fazla" farkı sorar.
+- Grafikte her eksen ölçeğini ayrı oku; "kaç katı", "yüzde kaç arttı", "ne kadar arttı" farklıdır. Birimleri eşitle (dk-sa, cm-m).
 - Bulunan sayının koşullarını (tam sayı, pozitif, farklı rakam) sına.
 - Çarpanlara ayırmada önce ortak çarpanı (katsayı dahil) al, sonra iki kare farkı ya da tam kare; çarpıp ilk ifadeyi verdiğini sına.
 
@@ -86,9 +87,10 @@ AYT MATEMATİK
 - f⁻¹(b) = a ⇔ f(a) = b. Bileşkede önce içteki değeri bul. iⁿ 4'lü döngü, (1 + i)² = 2i.
 
 GEOMETRİ
-- Şekil ölçekli değildir; yalnız yazılı değer ve işaretleri kullan. Yamuk alanı = (alt taban + üst taban)/2 · yükseklik; yükseklik tabanlara dik uzaklıktır, yan kenar değildir.
+- Şekil ölçekli değildir; yalnız yazılı değer ve işaretleri kullan. Yamukta yükseklik tabanlara dik uzaklıktır, yan kenar değildir.
 - Üçgen eşitsizliği |b − c| < a < b + c, uçlar dahil değil. Benzerlikte eşit açıların köşelerini aynı sırayla yaz (ADE ∼ ACB olabilir), oranı eşit açıların karşısındaki kenarlarla kur; alan oranı = (benzerlik oranı)².
 - İç açıortay karşı kenarı komşu kenarlar oranında böler. Çevre açı gördüğü yayın yarısıdır.
+- Düzgün n-gen iç açısı (n − 2)·180°/n (beşgen 108°). Ortak kenara kurulu kare ya da eşkenar üçgende ortak köşedeki açı, iç açıların farkı (içe kurulu) ya da toplamıdır; eş kenarlar ikizkenar üçgen kurar, taban açıları eşittir.
 
 FEN
 - "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir (Fnet = m·a) ama yavaşlıyor olabilir; dengelenmiş kuvvetlerde net kuvvet ve ivme sıfırdır, cisim duruyor ya da sabit hızla gidiyor olabilir. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez; ortalama kinetik enerji yalnızca sıcaklığa bağlıdır.
@@ -97,7 +99,7 @@ FEN
 - Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan.
 - Kaldırma kuvveti = sıvıya batan hacim · d(sıvı) · g; cismin kendi özkütlesine bağlı değildir. Eşit hacimli, tamamen batmış cisimlerde eşittir. Yüzen cisimde ağırlığa eşittir ve batan hacmi küçük olduğu için eşit hacimli batmış cisimden azdır; dibe batan cisimde ağırlıktan küçüktür.
 - Deneyde bir etkenin etkisi yalnız o etkenin farklı olduğu düzenekler karşılaştırılarak yorumlanır. Enzim aktivasyon enerjisini düşürür, harcanmaz.
-- Kalıtım: erkek X'ini anneden alır (hasta oğlu olan sağlıklı anne taşıyıcıdır); hasta ebeveynlerden sağlıklı çocuk → özellik baskın. "Kesin" yargı her olası genotipte doğru olmalı.
+- Kalıtım: erkek X'ini anneden alır (hasta oğlu olan sağlıklı anne taşıyıcıdır); hasta ebeveynlerden sağlıklı çocuk → özellik baskın.
 
 AYT FİZİK · KİMYA · BİYOLOJİ
 - Atışta hız vektörünün açısı tanα = |vy| / vx'tir, konum oranı değildir. Patlama ve çarpışma anında momentum korunur; esnek olmayan çarpışmada kinetik enerji korunmaz, sonraki yükselmede mekanik enerji korunur.
