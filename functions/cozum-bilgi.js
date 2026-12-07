@@ -18,10 +18,12 @@
    Yer için Türkçe dil bilgisinde turkce-beceri.js ile aynı olan madde çıkarıldı.
    5 Aralık 2026: 1 gerçek hata (TYT geometri, düzgün beşgen içine kare; anahtar uyuşmadı) üzerine düzgün çokgen + ortak
    kenarlı kare/eşkenar üçgen kuralı. Soru havuzunda yeni commit yoktu. Yer için tekrar eden maddeler kısaltıldı.
+   7 Aralık 2026: 2 gerçek hata (TYT fizik bağlı römorklarda ip gerilmesi, hızlı model yanıldı; AYT logaritma üstel eşitlik
+   zinciri, öğrenci yanlış dedi) üzerine bağlı cisimlerde gerilme ve logaritma zincir kuralı. Soru havuzunda yeni commit yoktu.
    İki günde bir çalışan "Zek AI çözüm eğitimi" görevi bu dosyayı soru havuzundan ve gerçek hatalardan günceller.
    KURAL: 2026 TYT sınav seti (kör test seti) bu dosyaya örnek olarak GİRMEZ. Soru metni kopyalanmaz, yalnız kural yazılır. */
 export const KAYNAK_COMMIT = "616613bc0a977b0a9d8d5e763f620694875e1a98";
-export const GUNCELLEME = "2026-12-05";
+export const GUNCELLEME = "2026-12-07";
 
 export const COZUM_BILGI = `ÇÖZÜM BECERİLERİ (her soruda uygula):
 
@@ -74,30 +76,29 @@ SOSYAL
 MATEMATİK
 - İstatistik: ortanca = SIRALANMIŞ verinin ortası (çift sayıda veride ortadaki ikisinin ortalaması); tepe değer = en sık; açıklık = en büyük − en küçük; birleşik ortalama = toplamların toplamı / toplam kişi (ortalamaların ortalaması değil).
 - Grafikte her eksen ölçeğini ayrı oku; "kaç katı", "yüzde kaç arttı", "ne kadar arttı" farklıdır. Birimleri eşitle (dk-sa, cm-m).
-- Bulunan sayının koşullarını (tam sayı, pozitif, farklı rakam) sına.
 - Çarpanlara ayırmada önce ortak çarpanı (katsayı dahil) al, sonra iki kare farkı ya da tam kare; çarpıp ilk ifadeyi verdiğini sına.
 
 AYT MATEMATİK
 - Bulduğun kökü tanım koşuluna sok (log: taban > 0, ≠ 1, içi > 0; kareleme yabancı kök üretir; uzunluk pozitif).
 - Eşitsizlik: payda kökü çözüme girmez; çift katlı kökte işaret değişmez; negatifle çarpınca yön döner. "Her x için ax² + bx + c > 0" → a > 0, Δ < 0 ("≥ 0" ise Δ ≤ 0).
 - Limit sağ-sol limit eşitliğine bağlıdır, f(a)'ya değil; süreklilik = limit = f(a). Payda sıfırken limit sonluysa pay da sıfırdır.
-- Türev: kırılma, kopukluk, dikey teğette türev yok. f′ işaret değiştirmiyorsa ekstremum yok. Kapalı aralıkta mutlak uç değer için uç noktaları da hesapla. Normal eğimi = −1/(teğet eğimi). Parçalı fonksiyonda türevlilik: süreklilik + sağ-sol türev eşitliği.
+- Türev: kırılma, kopukluk, dikey teğette türev yok. f′ işaret değiştirmiyorsa ekstremum yok. Mutlak uç değerde aralığın uçlarını da hesapla. Normal eğimi = −1/(teğet eğimi). Parçalı fonksiyonda türevlilik: süreklilik + sağ-sol türev eşitliği.
 - İntegral: eksen altı integralde negatiftir; alan için kesişimlerde böl, üst − alt al; yol = ∫|v|. Değişken değiştirince sınırları da değiştir; [∫ₐ^g(x) f(t)dt]′ = f(g(x))·g′(x).
 - Sayma/olasılık: "en az bir" → 1 − hiç; iadesiz çekimde paydayı güncelle; dairesel dizilişte (n − 1)!; ortak durumu iki kez sayma.
-- f⁻¹(b) = a ⇔ f(a) = b. Bileşkede önce içteki değeri bul. iⁿ 4'lü döngü, (1 + i)² = 2i.
+- Üstel eşitlik zinciri: aˣ = b ise x = logₐb; logₐb · log_b c = logₐc. f⁻¹(b) = a ⇔ f(a) = b. Bileşkede önce içteki değeri bul. iⁿ 4'lü döngü, (1 + i)² = 2i.
 
 GEOMETRİ
 - Şekil ölçekli değildir; yalnız yazılı değer ve işaretleri kullan. Yamukta yükseklik tabanlara dik uzaklıktır, yan kenar değildir.
 - Üçgen eşitsizliği |b − c| < a < b + c, uçlar dahil değil. Benzerlikte eşit açıların köşelerini aynı sırayla yaz (ADE ∼ ACB olabilir), oranı eşit açıların karşısındaki kenarlarla kur; alan oranı = (benzerlik oranı)².
 - İç açıortay karşı kenarı komşu kenarlar oranında böler. Çevre açı gördüğü yayın yarısıdır.
-- Düzgün n-gen iç açısı (n − 2)·180°/n (beşgen 108°). Ortak kenara kurulu kare ya da eşkenar üçgende ortak köşedeki açı, iç açıların farkı (içe kurulu) ya da toplamıdır; eş kenarlar ikizkenar üçgen kurar, taban açıları eşittir.
+- Düzgün n-gen iç açısı (n − 2)·180°/n (beşgen 108°). Ortak kenara kurulu kare ya da eşkenar üçgende ortak köşedeki açı, iç açıların farkı (içe kurulu) ya da toplamıdır; eş kenarlar ikizkenar üçgen kurar.
 
 FEN
-- "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir (Fnet = m·a) ama yavaşlıyor olabilir; dengelenmiş kuvvetlerde net kuvvet ve ivme sıfırdır, cisim duruyor ya da sabit hızla gidiyor olabilir. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez; ortalama kinetik enerji yalnızca sıcaklığa bağlıdır.
+- "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir ama yavaşlıyor olabilir; kuvvetler dengeliyse ivme sıfırdır, cisim durur ya da sabit hızla gider. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez; ortalama kinetik enerji yalnızca sıcaklığa bağlıdır.
 - Dokunmayla elektriklenmede toplam yük korunur, sığalarla orantılı paylaşılır; etkiyle elektriklenmede yaklaştırılan cismin yükü değişmez.
 - Grafikte eğim ve alan: konum-zaman eğimi hız, hız-zaman eğimi ivme, hız-zaman alanı yer değiştirme (eksen altı ters yön).
-- Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan.
-- Kaldırma kuvveti = sıvıya batan hacim · d(sıvı) · g; cismin kendi özkütlesine bağlı değildir. Eşit hacimli, tamamen batmış cisimlerde eşittir. Yüzen cisimde ağırlığa eşittir ve batan hacmi küçük olduğu için eşit hacimli batmış cisimden azdır; dibe batan cisimde ağırlıktan küçüktür.
+- Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan. Bağlı cisimlerde a = Fnet / toplam kütle; bir bağdaki gerilme = bağın kuvvetten uzak tarafındaki cisimlerin kütlesi × a.
+- Kaldırma kuvveti = sıvıya batan hacim · d(sıvı) · g; cismin kendi özkütlesine bağlı değildir. Eşit hacimli, tamamen batmış cisimlerde eşittir. Yüzende ağırlığa eşit ve eşit hacimli batmış cisimdekinden azdır; dibe batanda ağırlıktan küçüktür.
 - Deneyde bir etkenin etkisi yalnız o etkenin farklı olduğu düzenekler karşılaştırılarak yorumlanır. Enzim aktivasyon enerjisini düşürür, harcanmaz.
 - Kalıtım: erkek X'ini anneden alır (hasta oğlu olan sağlıklı anne taşıyıcıdır); hasta ebeveynlerden sağlıklı çocuk → özellik baskın.
 
@@ -106,6 +107,6 @@ AYT FİZİK · KİMYA · BİYOLOJİ
 - Sığaç üreteçten ayrılınca yük (q), bağlıyken gerilim (V) sabittir; seri sığaçlarda yük ortaktır.
 - Fotoelektrik: frekans artınca kinetik enerji ve durdurma gerilimi artar; akımı foton sayısı (ışık şiddeti) belirler. Foton enerjisi dalga boyuyla ters orantılıdır.
 - Girişim: eş fazlı kaynaklarda yol farkı nλ ise aydınlık/karın, (n + ½)λ ise karanlık/düğüm; zıt fazlı kaynaklarda tersidir.
-- Gaz karışımında basınç ya da hacim değil mol sayısı toplanır; su üstünde toplanan gazda buhar basıncını çıkar. Hız denklemi yavaş basamağın girenlerinden yazılır. Katalizör ΔH'yi ve denge konumunu değiştirmez; denge sabiti yalnız sıcaklıkla değişir. Donma-kaynama noktası karşılaştırmasında i × m (tanecik derişimi) kullanılır.
+- Gaz karışımında basınç ya da hacim değil mol sayısı toplanır; su üstünde toplanan gazda buhar basıncını çıkar. Hız denklemi yavaş basamağın girenlerinden yazılır. Katalizör ΔH'yi ve denge konumunu değiştirmez; denge sabiti yalnız sıcaklıkla değişir. Donma-kaynama noktasında i × m karşılaştır.
 - Biyoloji deney ve grafiklerinde yalnız verinin desteklediği sonucu seç; "yalnızca, hiçbir zaman" diyen genelleme çoğu zaman veriyi aşar. Uyarı şiddeti impulsun büyüklüğünü değil sıklığını artırır; eşik altı uyarı impuls oluşturmaz. Brüt üretim = net üretim + solunum.
 `;
