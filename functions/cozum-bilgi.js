@@ -20,10 +20,13 @@
    kenarlı kare/eşkenar üçgen kuralı. Soru havuzunda yeni commit yoktu. Yer için tekrar eden maddeler kısaltıldı.
    7 Aralık 2026: 2 gerçek hata (TYT fizik bağlı römorklarda ip gerilmesi, hızlı model yanıldı; AYT logaritma üstel eşitlik
    zinciri, öğrenci yanlış dedi) üzerine bağlı cisimlerde gerilme ve logaritma zincir kuralı. Soru havuzunda yeni commit yoktu.
+   9 Aralık 2026: 1 gerçek hata (TYT Türkçe yazım, sıfat-fiilli birleşik sözcük; öğrenci yanlış dedi, model TDK'de ayrı yazılan
+   "güler yüzlü"yü yanlış saydı ve emindi) üzerine birleşik sözcük kuralı. Soru havuzunda yeni commit yoktu. Yer için paragraf
+   ve noktalama maddeleri kısaltıldı.
    İki günde bir çalışan "Zek AI çözüm eğitimi" görevi bu dosyayı soru havuzundan ve gerçek hatalardan günceller.
    KURAL: 2026 TYT sınav seti (kör test seti) bu dosyaya örnek olarak GİRMEZ. Soru metni kopyalanmaz, yalnız kural yazılır. */
 export const KAYNAK_COMMIT = "616613bc0a977b0a9d8d5e763f620694875e1a98";
-export const GUNCELLEME = "2026-12-07";
+export const GUNCELLEME = "2026-12-09";
 
 export const COZUM_BILGI = `ÇÖZÜM BECERİLERİ (her soruda uygula):
 
@@ -38,10 +41,10 @@ TÜRKÇE · PARAGRAF
 - "Ulaşılamaz / değinilmemiştir / söylenemez": dört şıkkın her birinin parçadaki karşılığını bul; karşılığı olmayan ya da parçayla çelişen tek şık cevaptır. Sözcük birebir geçmese de aynı anlam (eş anlamlı ifade, yan cümlede değinme) varsa o şık parçada vardır.
 - Aşırı genelleme: "her, hiç, yalnızca, tümüyle" parçada olmayan bir kesinlik katıyorsa şık parçayı aşar; "çoğu" → "hepsi" yapan, neden-sonucu ters çeviren ya da bir kişinin görüşünü başkasına yükleyen şık da yanlıştır. Ama parça gerçekten o genişliği anlatıyorsa "her" diyen şık doğrudur.
 - Ana düşünce / asıl anlatılmak istenen: parçanın tamamını kapsayan yargı. Karşıtlık bağlacından (ama, oysa, ne var ki, aslında) sonra gelen yargı genelde yazarın asıl görüşüdür; eleştirilen görüş, örnek ya da parçanın bir bölümü ana düşünce değildir.
-- "Destekler / savunulan": önce yazarın görüşünü bul (karşı çıktığı yaygın görüşten sonra "oysa, ama, söyleyeceğim, tersini savunmak" ile gelir). Doğru şık bu görüşü başka sözlerle söyler ya da ona kanıt olur; yazarın çürüttüğü görüşü destekleyen şık yanlıştır. Parça zincir kuruyorsa ("A ancak B kadar; B de ancak C kadar") doğru şık çoğu zaman zincirin ilk ve son halkasını bağlar.
+- "Destekler / savunulan": önce yazarın görüşünü bul (karşı çıktığı görüşten sonra "oysa, ama" ile gelir). Doğru şık bu görüşü başka sözlerle söyler ya da kanıtlar; çürütülen görüşü destekleyen şık yanlıştır. Parça zincir kuruyorsa ("A ancak B kadar; B de ancak C kadar") doğru şık çoğu zaman zincirin ilk ve son halkasını bağlar.
 - Konu ve başlık: parçanın tamamını karşılamalı; tek örneğe dayanan (dar) ya da parçayı aşan (geniş) şık yanlıştır.
-- Boşluk doldurma: giriş cümlesi kendi başına anlaşılır, öncüle bağlanan sözcük (bu, ancak, ayrıca, böylece, söz konusu) taşımaz. Ortadaki cümle hem önceki cümlenin yönüyle hem sonraki cümlenin gönderimiyle (bu, böyle, oysa) uyuşmalı. Son cümle öncekilerden çıkan sonuçtur; konuyu yeni sayı, örnek ya da yan bilgiyle sürdüren cümle sona gelmez.
-- Cümle sıralama ve paragraf bölme: zamir ya da bağlaçla öncekine bağlı cümle başa gelmez ve yeni paragrafı başlatmaz; birbirine gönderen cümleler ardışıktır ("Çünkü" açıkladığı cümlenin ardından; "bunlar" adını veren cümleye bitişik). "Dolayısıyla, kısacası" ile başlayan sonuç cümlesi kanıt ve örneklerden sonra, çoğu zaman sona gelir. Yeni paragraf konunun ya da bakış açısının değiştiği cümlede başlar.
+- Boşluk doldurma: giriş cümlesi kendi başına anlaşılır, öncüle bağlanan sözcük (bu, ancak, ayrıca, böylece, söz konusu) taşımaz. Ortadaki cümle önceki cümlenin yönüyle ve sonrakinin gönderimiyle (bu, oysa) uyuşmalı. Son cümle öncekilerden çıkan sonuçtur; yeni örnek ya da yan bilgi sona gelmez.
+- Cümle sıralama ve paragraf bölme: zamir ya da bağlaçla öncekine bağlı cümle başa gelmez ve yeni paragrafı başlatmaz; birbirine gönderen cümleler ardışıktır ("Çünkü" açıkladığı cümlenin ardından; "bunlar" adını veren cümleye bitişik). "Dolayısıyla, kısacası" ile başlayan sonuç cümlesi çoğu zaman sona gelir. Yeni paragraf konunun ya da bakış açısının değiştiği cümlede başlar.
 - Akışı bozan cümle: odağı (neyi, hangi yönden) belirle; aynı anahtar sözcüğü taşısa da odaktan sapan cümle akışı bozar. Sınama: adayı çıkar; sonraki cümle ("Bu nedenle, Böylece") öncekine daha sıkı bağlanıyorsa akışı bozan odur.
 - Yeni nesil: tablodaki her değeri kontrol et; iki konuşmacıda görüşün sahibini karıştırma.
 
@@ -52,15 +55,16 @@ TÜRKÇE · CÜMLE VE SÖZCÜK ANLAMI
 - İki cümlenin birleştirilmesi: iki cümledeki bilgilerin hepsi korunmalı, aralarındaki anlam ilişkisi (neden-sonuç, karşıtlık, zaman sırası, koşul) değişmemeli.
 
 TÜRKÇE · ANLATIM BOZUKLUĞU
-- Türler: gereksiz sözcük (geri iade, yaklaşık tahminen); yanlış anlamlı sözcük; özne-yüklem kişi/sayı uyumsuzluğu; ortak öge yanlışlığı (ortak ögenin eki her yüklemle uyumlu olmalı: "kitaba baktı ve okudu" bozuk); ek eksikliği; mantık ve neden-sonuç çelişkisi; sıralama yanlışlığı; karşılaştırılan ögelerin farklı türden olması; "tarafından" ile etken fiil kullanılması (edilgen olmalı).
+- Türler: gereksiz sözcük (geri iade, yaklaşık tahminen); yanlış anlamlı sözcük; özne-yüklem kişi/sayı uyumsuzluğu; ortak öge yanlışlığı ("kitaba baktı ve okudu" bozuk); ek eksikliği; mantık ve neden-sonuç çelişkisi; sıralama yanlışlığı; karşılaştırılan ögelerin farklı türden olması; "tarafından" ile etken fiil kullanılması (edilgen olmalı).
 - Vurgu amaçlı tekrar bozukluk değildir.
 
 TÜRKÇE · YAZIM VE NOKTALAMA (TDK)
 - Büyük harf: kişi, yer, kurum, millet, dil adlarının her sözcüğü büyük başlar; özel adı tamamlayan "Gölü, Dağı, Bulvarı" da büyük. Belirli tarih bildiren ay ve gün adları büyük (29 Ekim 1923 Pazartesi), belirli tarih yoksa küçük (her pazartesi). Yön adı yer adının parçasıysa büyük (Doğu Anadolu), yön bildiriyorsa küçük (güneye gitti).
 - Kesme işareti: özel ada gelen çekim eki ayrılır (Ankara'ya); kurum adına (Türk Dil Kurumuna), yapım ekine (Ankaralı) ve dil adına gelen ek ayrılmaz (Türkçeyi). Kısaltma ve rakama gelen ek kesmeyle ayrılır, okunuşa uyar (TDK'ye, 1960'ta).
 - Ayrı/bitişik: bağlaç "de/da" ayrı ve hiç "te/ta" olmaz; bulunma eki bitişik. Bağlaç "ki" ayrı, "-ki" eki bitişik; "belki, çünkü, sanki, oysaki" bitişik. Soru eki "mi" ayrı. Pekiştirme bitişik (masmavi), ikileme ayrı ve araya işaret konmaz.
+- Birleşik sözcük: kalıplaşmış sıfat-fiilli adlar bitişik (gökdelen, dalgakıran, basınçölçer). Ama "güler yüz(lü), gün görmüş" TDK'de AYRI yazılır; bunları yanlış sayma. Kesin yanlış bulamazsan emin=false.
 - Virgül: eş görevli sözcükler arasına, hitaptan ve evet/hayır sonrasına, ara sözün iki yanına; "ve"den önce konmaz. Yüklemden uzak düşen ya da karışabilecek özneden sonra virgül DOĞRUDUR.
-- Noktalı virgül: ögeleri arasında virgül bulunan sıralı cümleler arasına. İki nokta: tamamlanmış cümleden sonra açıklama, örnek, sıralama ya da alıntı öncesine, cümle ortasında değil. Yay ayraç: açıklama, (?) kesinsizlik, (!) alay; yüklem gibi temel öge ayraç içine alınmaz. Üç nokta: bitmemiş cümle, sürdürülebilecek örnekler. Soru anlamı taşıyan cümle soru işaretiyle, soru sözcüğü olsa da bilgi veren dolaylı soru noktayla biter.
+- Noktalı virgül: ögeleri arasında virgül bulunan sıralı cümleler arasına. İki nokta: tamamlanmış cümleden sonra açıklama, örnek, sıralama ya da alıntı öncesine, cümle ortasında değil. Yay ayraç: açıklama, (?) kesinsizlik, (!) alay; yüklem gibi temel öge ayraç içine alınmaz. Üç nokta: bitmemiş cümle, sürdürülebilecek örnekler. Soru sözcüğü olsa da bilgi veren dolaylı soru noktayla biter.
 
 TÜRKÇE · DİL BİLGİSİ
 - Fiilimsiler yüklem olmaz: isim-fiil (-mak, -ma, -ış), sıfat-fiil (-an, -dık, -acak, -mış, -ar, -maz), zarf-fiil (-arak, -ınca, -ıp, -ken, -madan). Kalıcı adlaşmış sözcükler (yazı, süpürge, dondurma) fiilimsi değildir.
