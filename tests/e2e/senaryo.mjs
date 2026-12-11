@@ -321,6 +321,10 @@ await sina("Yeni çalışma ekranı yalnız deneme öğrencisinde görünür", a
   esit(await pg.evaluate(() => !!document.querySelector("#kadran")), false, "deneme öğrencisi değilken kadran yok");
   await pilotAc(pg); await pg.waitForTimeout(500); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
   esit(await pg.evaluate(() => !!document.querySelector("#kadran svg")), true, "deneme öğrencisinde kadran var");
+  await act(pg, "go", { v: "home" }); await pg.waitForTimeout(400);
+  esit(await pg.evaluate(() => !!document.querySelector(".kdbtn svg")), true, "ana sayfada Çalışmam düğmesi");
+  await pilotAc(pg, false); await pg.waitForTimeout(400); await act(pg, "go", { v: "home" }); await pg.waitForTimeout(300);
+  esit(await pg.evaluate(() => !!document.querySelector(".kdbtn")), false, "deneme öğrencisi değilken ana sayfada yok");
   esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 

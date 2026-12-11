@@ -784,7 +784,7 @@ function sHome(s){
       <div class="wstrip">${PD.map(d=>{ const l = dayTasks(s,d), dn = l.filter(x=>x.done).length;
         return `<button class="dbtn ${d===t?"today":""}" data-act="hgun" data-v="${d}" style="--p:${l.length?Math.round(dn/l.length*100):0}">${GUNK[dIdx(d)]}<b class="num">${dNum(d)}</b>${l.length?`<i class="${dn===l.length?"":"p"}"></i>`:""}</button>`; }).join("")}</div>
     </div></header>
-  <div class="page">${bugunSorularKart()}${odulHomeKart()}
+  <div class="page">${bugunSorularKart()}${calismamKart(s)}${odulHomeKart()}
     ${GR.list.size && !profilVar(s) ? `<button class="card ghome" data-act="sheet" data-v="takma"><span class="ghomek">${karakterSVG(CINS_ORNEK.e, true)}</span><div><b>Sınıfın seni bekliyor</b><small>Karakterini ve takma adını oluştur, arkadaşlarınla birlikte çalış.</small></div>${icon("chev","sm")}</button>` : ""}
     ${pushCard()}
     ${yaziliKart(s, curStart(s), false)}
@@ -1227,6 +1227,12 @@ function kadranKart(s){ const t = today(), d = S.kdGun && S.kdGun <= t ? S.kdGun
     <div class="kdmini"><div><b>${odak?fmtMin(Math.round(odak)):"—"}</b><span>en uzun odak</span></div><div><b>${gercek.length}</b><span>oturum</span></div><div><b>${ilk?saatYaz(ilk.b):"—"}</b><span>ilk başlama</span></div></div>
     ${L.length ? `<details class="kdlist"><summary>Oturumlar (${L.length})</summary>${L.map(o=>`<div class="kdo"><i style="background:${dRenk(o.d||"")}"></i><span>${saatYaz(o.b)} – ${o.canli?"şimdi":saatYaz(o.s)}</span><b>${esc(DERS_AD[o.d||""]||o.d||"Genel")}</b><em>${fmtMin(Math.round((o.s-o.b)/60000))}${o.elle?" · elle":""}${o.canli?" · sürüyor":""}</em>${o.elle && !A() ? `<button class="iconbtn sm" data-act="otsil" data-v="${esc(o.k)}" data-date="${d}" aria-label="Bu elle eklenen çalışmayı sil">${icon("trash","xs")}</button>` : ""}</div>`).join("")}</details>` : ""}
     ${A() ? "" : `<button class="btn pri full" data-act="sheet" data-v="otekle" data-date="${d}" style="margin-top:10px">${icon("plus","sm")} Elle çalışma ekle</button>`}</div>`; }
+/* Ana sayfa: sade "Çalışmam" düğmesi (koçun isteği, 11 Aralık 2026) — küçük kadran simgesi + bugünün toplamı; dokununca çalışma ekranı */
+function calismamKart(s){ if(A() || !calismaYeni(S.me)) return ""; const t = today(), L = gunOturumlari(s, t), top = Math.round(L.reduce((a,o)=>a+(o.s-o.b)/60000,0)), odak = enUzunOdak(L), run = !!(s.timer && s.timer.start);
+  const G0 = gunBasi(t), R = 15, P = ms => { const a = ((ms-G0)/864e5)*2*Math.PI - Math.PI/2; return [(18+R*Math.cos(a)).toFixed(1), (18+R*Math.sin(a)).toFixed(1)]; };
+  const yay = L.map(o=>{ const a = Math.max(o.b, G0), b = Math.min(o.s, G0+864e5-1); if(b-a < 60000) return ""; const [x1,y1] = P(a), [x2,y2] = P(b); return `<path d="M${x1} ${y1} A${R} ${R} 0 ${(b-a)>432e5?1:0} 1 ${x2} ${y2}" fill="none" stroke="${dRenk(o.d||"")}" stroke-width="5"/>`; }).join("");
+  return `<button class="card kdbtn" data-act="go" data-v="kronometre"><svg viewBox="0 0 36 36" width="40" height="40" aria-hidden="true"><circle cx="18" cy="18" r="${R}" fill="none" stroke="var(--line)" stroke-width="5"/>${yay}</svg>
+    <span><b>Çalışmam</b><small>${run ? `Çalışıyorsun · <span data-tlive class="num">${clock(timerMin(s)*60)}</span>` : top ? `Bugün ${fmtMin(top)}${odak?` · en uzun odak ${fmtMin(Math.round(odak))}`:""}` : "Bugün henüz çalışma yok"}</small></span>${icon("chev","sm")}</button>`; }
 /* Ders dağılımı (oturumlardan): halka + gün gün sütunlar */
 function dersDagilimYeni(s, mod){ const t = today(), gunler = mod==="gun" ? [S.kdGun && S.kdGun<=t ? S.kdGun : t] : mod==="ay" ? [...Array(30)].map((_,i)=>addDays(t, i-29)) : [...Array(7)].map((_,i)=>addDays(t, i-6));
   const top = {}, gg = {}; gunler.forEach(d=>{ gg[d] = {}; gunOturumlari(s,d).forEach(o=>{ const k = o.d||"", m = (o.s-o.b)/60000; top[k] = (top[k]||0)+m; gg[d][k] = (gg[d][k]||0)+m; }); });
