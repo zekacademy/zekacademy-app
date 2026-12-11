@@ -1168,6 +1168,24 @@ button.aip-q:hover{background:var(--surface2,rgba(0,0,0,.03))}
 .bskm{display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px}.bskm b{font-size:13px;font-weight:800}.bskm span{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bskm i{font-style:normal;font-size:11px;font-weight:700;color:var(--ac);margin-top:2px}
 .bskgo{margin-top:2px}
+/* Yeni çalışma ekranı: saat kadranı, ders dağılımı, masa modu (11 Aralık 2026) */
+.kdk{--kdzemin:color-mix(in srgb,var(--fg) 7%,transparent);--kdcizgi:color-mix(in srgb,var(--fg) 25%,transparent);--mu2:color-mix(in srgb,var(--fg) 55%,transparent);display:flex;flex-direction:column;gap:8px}
+.kdgun{display:flex;justify-content:space-between;gap:4px}.kdgun button{flex:1;border:0;background:none;color:var(--mu2);font:inherit;font-size:11px;font-weight:600;padding:6px 0;border-radius:12px;cursor:pointer;min-height:44px}.kdgun button b{display:block;font-size:15px;color:var(--fg)}
+.kdgun button.on{background:var(--ac);color:#e6fbef}.kdgun button.on b{color:#fff}
+.kdlg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;font-size:12px;color:var(--mu2)}.kdlg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.kdlg .el:before{background:repeating-linear-gradient(45deg,#94A3B8 0 2px,transparent 2px 4px);border:1px solid #94A3B8}
+.kdmini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kdmini div{border:1px solid var(--line);border-radius:14px;padding:9px 10px;background:var(--surface)}.kdmini b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em}.kdmini span{font-size:11px;color:var(--mu2)}
+.kdlist summary{cursor:pointer;font-size:13px;font-weight:700;padding:6px 0}.kdo{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.kdo i{width:10px;height:10px;border-radius:3px;flex:none}.kdo span{color:var(--mu2);font-variant-numeric:tabular-nums;width:98px;flex:none}.kdo b{flex:1;min-width:0}.kdo em{font-style:normal;color:var(--mu2);font-size:12px}
+.kdcanli{animation:kdnabiz 2s ease-in-out infinite}@keyframes kdnabiz{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.kdcanli{animation:none}}
+.masab{align-self:center;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}
+.otnok{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.dddon{display:flex;align-items:center;gap:12px;margin-top:6px}.ddleg{flex:1;display:flex;flex-direction:column;gap:6px;font-size:13px;min-width:0}.ddleg div{display:flex;align-items:center;gap:7px}.ddleg i{width:10px;height:10px;border-radius:3px;flex:none}.ddleg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ddleg em{font-style:normal;font-size:11px;opacity:.65;width:58px;text-align:right}
+.ddsut{display:flex;gap:3px;align-items:flex-end;height:120px;margin-top:12px}.ddsut>div{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}.ddsut span{flex:1;width:100%;max-width:30px;display:flex;flex-direction:column-reverse;gap:1px}.ddsut i{display:block;width:100%;border-radius:3px}.ddsut small{font-size:10px;opacity:.6;height:14px;margin-top:3px}
+#masa{position:fixed;inset:0;z-index:9999;background:#06110b;background-image:radial-gradient(circle at 50% 40%,#0f2a1c 0,#06110b 62%);color:#e8f5ec;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+#masa .msust{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8fb9a0}#masa .msust button{background:none;border:0;color:#8fb9a0;font:inherit;font-size:14px;padding:10px 4px;cursor:pointer;min-height:44px}
+#masa .msor{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:transform 2s}#masa .mstop{font-size:15px;color:#9cc7ae}#masa .mstop b{color:#4ADE80}
+#masa .msalt{display:flex;flex-direction:column;align-items:center;gap:6px;color:#6f9a82;font-size:12px}#masa .msdur{width:66px;height:66px;border-radius:50%;border:2px solid #2f5a42;background:none;color:#cfe;font-size:20px;cursor:pointer}
 .aip-q img{width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none;background:var(--sunk)}
 
 /* ===== Taşma düzeltmeleri: dar ekran ve büyük yazı ayarı (Android/iOS yazı boyutu) ===== */

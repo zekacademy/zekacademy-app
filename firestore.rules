@@ -122,7 +122,8 @@ service cloud.firestore {
         allow read: if isCoach() || grupUyesi(gid);
         allow delete: if isCoach();
         allow create, update: if isCoach() || (isSelf(uid) && grupUyesi(gid)
-          && request.resource.data.keys().hasOnly(['takma', 'avatar', 'basla', 'ders', 'cihaz', 'gun', 'bugunDk', 'gunler', 'at'])
+          && request.resource.data.keys().hasOnly(['takma', 'avatar', 'basla', 'ders', 'cihaz', 'gun', 'bugunDk', 'gunler', 'at', 'son'])
+          && (!('son' in request.resource.data) || request.resource.data.son == null || request.resource.data.son is number)
           && request.resource.data.takma is string && request.resource.data.takma.size() <= 16);
       }
     }

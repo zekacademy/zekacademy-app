@@ -96,3 +96,29 @@ test("ekranda bekleyen süre gösterilir, işlenince çift sayılmaz", () => {
   assert.equal(bekleyenGunDk(x, "2026-12-01"), 25); assert.equal(bekleyenGorevDk(x, "p"), 25);
   x.sayacIslenen["7"] = 1; assert.equal(bekleyenGunDk(x, "2026-12-01"), 0);
 });
+
+test("oturum kaydı: sayacın başlangıç/bitiş saati, dersi ve görevi güne yazılır (saat kadranı)", () => {
+  const bas = ms("2026-12-01T14:00:00");
+  const x = { ...ogr(), timer: { start: bas, task: { id: "p", date: "2026-12-01" } }, sayacBekleyen: { [bas]: { parca: { "2026-12-01": 40 }, gorev: { id: "p", date: "2026-12-01" }, ders: "mat" } } };
+  const y = uygula(x, sayacIsle(x, null, H()));
+  assert.deepEqual(y.oturum["2026-12-01"][String(bas)], { b: bas, s: bas + 40 * 60000, d: "mat", g: "p" });
+  /* ikinci kez işlenmez, oturum tekrar yazılmaz */
+  y.sayacBekleyen = { [bas]: x.sayacBekleyen[bas] }; const u2 = sayacIsle(y, null, H());
+  assert.ok(!Object.keys(u2).some(k => k.startsWith("oturum.2026-12-01.")));
+});
+
+test("oturum kaydı: gün sınırını geçen sayaç iki güne iki parça olarak yazılır, ders yoksa null", () => {
+  const bas = ms("2026-12-01T23:30:00"), parca = sayacParca(bas, ms("2026-12-02T00:45:00"));
+  const x = { gunluk: {}, timer: { start: bas }, sayacBekleyen: { [bas]: { parca } } };
+  const y = uygula(x, sayacIsle(x, null, H(ms("2026-12-02T01:00:00"))));
+  const a = y.oturum["2026-12-01"][String(bas)], b = y.oturum["2026-12-02"][String(bas)];
+  assert.equal((a.s - a.b) / 60000, 30); assert.equal((b.s - b.b) / 60000, 45); assert.equal(b.b, ms("2026-12-02T00:00:00")); assert.equal(a.d, null);
+});
+
+test("oturum kaydı: ezilen sayacın oturumu da kurtarılır; eski oturum günleri temizlenir", () => {
+  const a = ms("2026-12-01T10:00:00"), b = ms("2026-12-01T11:00:00");
+  const once = { gunluk: {}, timer: { start: a, ders: "fiz" } }, x = { gunluk: {}, timer: { start: b }, oturum: { "2026-07-01": { "1": { b: 1, s: 2 } } } };
+  const u = sayacIsle(x, once, H(ms("2026-12-01T11:00:00"))), y = uygula(x, u);
+  assert.equal(y.oturum["2026-12-01"][String(a)].d, "fiz"); assert.equal(y.gunluk["2026-12-01"], 60);
+  assert.equal(u["oturum.2026-07-01"], SIL, "120 günden eski oturum günü silinir");
+});

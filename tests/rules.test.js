@@ -153,6 +153,9 @@ test("çalışma grupları: üye grubu ve canlı özetleri okur, sadece kendi ö
   await assertSucceeds(setDoc(doc(ali(), "gruplar/g1/canli/ali"), ozet));
   await assertFails(setDoc(doc(ali(), "gruplar/g1/canli/ayse"), ozet));
   await assertFails(setDoc(doc(ali(), "gruplar/g1/canli/ali"), { ...ozet, name: "Ali Veli" }));
+  await assertSucceeds(setDoc(doc(ali(), "gruplar/g1/canli/ali"), { ...ozet, son: 1765450000000 })); /* mola süresi için son durdurma anı */
+  await assertSucceeds(setDoc(doc(ali(), "gruplar/g1/canli/ali"), { ...ozet, son: null }));
+  await assertFails(setDoc(doc(ali(), "gruplar/g1/canli/ali"), { ...ozet, son: "dün" }));
   await assertFails(setDoc(doc(ali(), "gruplar/g1"), { ad: "x", uyeler: ["ali"] }));
   await assertFails(getDoc(doc(veli(), "gruplar/g1")));
   await assertFails(getDocs(collection(veli(), "gruplar/g1/canli")));
