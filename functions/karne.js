@@ -36,6 +36,7 @@ export const KARNE_SISTEM = [
   "Sen bir YKS deneme sınavı sonuç belgesi okuyucususun. Görevin, öğrencinin yüklediği fotoğraf ya da PDF'teki deneme sonuçlarını hatasız ve uydurmadan yapılandırılmış JSON'a çevirmek.",
   "Sadece belgede gerçekten yazanı aktar. Okuyamadığın ya da belgede olmayan değer için null yaz; asla tahmin edip sayı uydurma.",
   "Yanıtın yalnızca tek bir JSON nesnesi olsun; açıklama, markdown ya da kod bloğu ekleme.",
+  "JSON'u tek satırda, girintisiz ve boşluksuz yaz. Değeri null olan alanları, boş dizileri ve boş nesneleri HİÇ yazma (uzun belgelerde yanıt kesilmesin diye).",
 ].join("\n");
 
 const ISTEK = `Belgeyi oku ve aşağıdaki JSON biçiminde yanıt ver.
@@ -78,7 +79,7 @@ KURALLAR:
 6. "SON N SINAVIN SONUÇLARI" gibi geçmiş tablosundaki DİĞER satırları da ayrı denemeler olarak ekle, kaynak "gecmis" olsun. Bu satırlarda yalnız netler vardır: bolumler'de d ve y null, net dolu olsun (TYT-TRK → turkce, TYT-SOS "T" sütunu → sosyal, TYT-MAT "T" → mat, TYT-FEN "T" → fen). Alt ders netlerini (TRH, COG, FLS, DIN, MAT, GEO, FZK, KMY, BIO) altDersler'e yaz. Asıl belgedeki deneme (karnenin konusu olan) kaynak "ana"dır ve geçmiş tablosunda tekrar ediyorsa bir kez yaz.
 7. Konu analizi sayfasında her soru için "DC" doğru cevap, "ÖC" öğrencinin cevabı, "SO" sonuçtur: "+" doğru, "-" yanlış, ÖC boş ise soru boş bırakılmıştır. yanlislar listesine "-" olan HER soruyu durum "yanlis", ÖC boş olan HER soruyu durum "bos", "İPTAL" yazan soruları durum "iptal" olarak EKSİKSİZ ekle (hiçbirini atlama; sayfadaki tüm sütunları tara). Ders adı tablodaki başlıktır (Türkçe, Matematik, Geometri, Tarih, Coğrafya, Felsefe, Din Kültürü, Fizik, Kimya, Biyoloji, Edebiyat...); AYT'de "Tarih-1", "Tarih-2", "Coğrafya-1", "Coğrafya-2" gibi yaz. Sayfada başlığı görünen tüm dersleri "dersler" listesine yaz.
 7b. Belgede SADECE konu analizi sayfası varsa (net tablosu yoksa) bolumler'i boş bırak; netleri uygulama yanlis/bos listesinden hesaplayacak. Bu yüzden yanlış ve boş listesi eksiksiz olmalı.
-8. Her yanlış/boş sorunun konusunu, aşağıda verilen UYGULAMA KONU LİSTESİ'nden en uygun konuyla eşle ve listedeki adı AYNEN "eslesen"e yaz (ör. "Atomun Yapısı" → "Atom ve Yapısı", "Asitlerin ve Bazların Tepkimeleri" → "Asitler, Bazlar ve Tuzlar", "Üçgende Açı-Kenar Bağıntıları" → "Açı Kenar Bağıntıları", "Paragrafın Ana Düşüncesi" gibi paragraf soruları için listede paragraf yoksa null). Emin değilsen null yaz; zorla eşleme.
+8. Her yanlış/boş sorunun konusunu, aşağıda verilen UYGULAMA KONU LİSTESİ'nden en uygun konuyla eşle ve listedeki adı AYNEN "eslesen"e yaz (ör. "Atomun Yapısı" → "Atom ve Yapısı", "Asitlerin ve Bazların Tepkimeleri" → "Asitler, Bazlar ve Tuzlar", "Üçgende Açı-Kenar Bağıntıları" → "Açı Kenar Bağıntıları", "Paragrafın Ana Düşüncesi" gibi paragraf soruları için listede paragraf yoksa "Cümlede Anlam" ya da "Söz Yorumu" gibi anlamca en yakın konu). Listede birebir karşılığı yoksa aynı dersin konuları içinden konuca EN YAKIN olanı seç; yanlış ve boş sorular atılmasın, hepsi çeteleye bir konuya yazılacak. Yalnız belgede konu adı hiç yazmıyorsa null bırak.
 9. Konu analizi sayfası ile karne sayfası aynı denemeye aitse (aynı belge grubunda) tek deneme olarak birleştir: netler karneden, yanlislar konu analizinden.
 10. Elle yazılmış netler (ör. "Türkçe = 35,25  Sos = 11,75  Mat = 30  Fen = 17,75") için yalnız net doldur, d/y null. Toplamı kontrol et; tutmuyorsa notlar'a yaz. Basılı ve el yazısı rakamları karıştırma; el yazısında 1/7, 3/8, 5/6 karışabilir, toplamla doğrula, emin değilsen emin:false.
 11. Bir tabloda (ör. "YAYIN/TARİH | TOPLAM | TÜRKÇE | SOSYAL | MATEMATİK | FEN") birden çok deneme varsa her satırı ayrı deneme yaz (kaynak "ana"). "345 son prova/ 20 ağustos" gibi hücrelerde yayın ve tarihi ayır. Boş satırları atla.
@@ -87,6 +88,23 @@ KURALLAR:
 14. TYT mi AYT mi: başlık, sınav adı ve bölüm adlarından anla ("TYT-TÜRKÇE" → TYT; "TDE-SB1", "AYT MATEMATİK" → AYT).
 15. Belge bir deneme sonucu değilse ya da okunamıyorsa okunabildi:false ve uyarilar'a nedenini yaz.
 16. Eğik, gölgeli, bulanık fotoğraflarda okuduğun her sayıyı soru sayısı ve toplamlarla çapraz kontrol et; tutarsızlık varsa emin:false ve notlar'a ne olduğunu yaz.`;
+
+/* Yanıt uzunluk sınırında kesildiyse: son tam öğeye kadar olan kısmı kapatıp kurtarır (11 Aralık 2026).
+   Ör. '{"denemeler":[{"tur":"TYT",...},{"tur":"AY' → '{"denemeler":[{"tur":"TYT",...}]}'. Kurtarılamazsa null. */
+export function jsonOnar(text){
+  const t = String(text || ""), bas = t.indexOf("{"); if (bas < 0) return null;
+  const yigin = [], kes = []; let ip = false, kac = false;
+  for (let i = bas; i < t.length; i++) { const c = t[i];
+    if (ip) { if (kac) kac = false; else if (c === "\\") kac = true; else if (c === '"') ip = false; continue; }
+    if (c === '"') ip = true;
+    else if (c === "{" || c === "[") yigin.push(c);
+    else if (c === "}" || c === "]") { yigin.pop(); if (!yigin.length) break; kes.push([i + 1, yigin.slice()]); }
+    else if (c === ",") kes.push([i, yigin.slice()]); }
+  for (let j = kes.length - 1, n = 0; j >= 0 && n < 80; j--, n++) { const [p, y] = kes[j];
+    const son = t.slice(bas, p) + y.slice().reverse().map(c => c === "{" ? "}" : "]").join("");
+    try { const o = JSON.parse(son); if (o && typeof o === "object" && !Array.isArray(o)) return o; } catch (e) {} }
+  return null;
+}
 
 /* İstek metni: öğrenci bağlamı + konu listesi */
 export function karneIstegi({ bugun, alan, sinif, konular }){
@@ -107,7 +125,7 @@ export function karneDuzelt(r, bugun){
     const tur = d0 && String(d0.tur).toUpperCase() === "AYT" ? "AYT" : "TYT", B = BOLUM[tur];
     const notlar = (Array.isArray(d0.notlar) ? d0.notlar : []).map(x => String(x).slice(0, 200)).slice(0, 5);
     let emin = d0.emin !== false;
-    const bolumler = {};
+    const bolumler = {}, karneYB = {};
     for (const [k, ad, mx] of B) {
       const v = (d0.bolumler || {})[k]; if (!v) continue;
       let d = sayi(v.d), y = sayi(v.y), net = sayi(v.net);
@@ -119,8 +137,18 @@ export function karneDuzelt(r, bugun){
       if (net != null && (net < -mx / 4 || net > mx)) { notlar.push(`${ad}: net (${net}) geçersiz`); net = null; emin = false; }
       if (d == null && net == null) continue;
       bolumler[k] = d != null ? { d, y } : { net };
+      if (d != null) karneYB[k] = { ad, y, b: sayi(v.b) };
     }
     const yanlis0 = Array.isArray(d0.yanlislar) ? d0.yanlislar : [];
+    /* Doğruluk denetimi (11 Aralık 2026): karnede hem net tablosu hem konu analizi varsa, konu analizinden okunan yanlış/boş sayısı
+       karnedeki Y/B ile tutmalı. Tutmazsa model soru atlamıştır → emin değil (güçlü modele geçer) ve öğrenciye not düşülür. */
+    if (yanlis0.length) { const gor = new Set((d0.dersler || []).map(dn));
+      for (const [k, x] of Object.entries(karneYB)) {
+        const L = yanlis0.filter(q => dersBolum(tur, q && q.ders) === k), tamGorunur = BILESEN[tur][k].every(g => [...gor].some(v => v.startsWith(g)));
+        if (!L.length && !tamGorunur) continue; /* bu bölümün konu analizi sayfası yüklenmemiş */
+        const ys = L.filter(q => q.durum !== "bos" && q.durum !== "iptal").length, bs = L.filter(q => q.durum === "bos").length;
+        if (ys !== x.y) { notlar.push(`${x.ad}: karnede ${x.y} yanlış var, konu analizinden ${ys} yanlış okundu`); emin = false; }
+        if (x.b != null && bs !== x.b) { notlar.push(`${x.ad}: karnede ${x.b} boş var, konu analizinden ${bs} boş okundu`); emin = false; } } }
     let konudan = false;
     if (!Object.keys(bolumler).length && yanlis0.length) {
       const h = konudanBolumler(tur, yanlis0, d0.dersler);

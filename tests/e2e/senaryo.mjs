@@ -209,6 +209,49 @@ await sina("Program: işaret kaldırma da birleşmeyle doğru yazılır", async 
   esit(!!it.done, h.on, "iki kez işaretleyince ilk hâline dönmeli"); await pg.context().close();
 });
 
+const KARNE_ORNEK = t => ({ okunabildi: true, belgeTuru: "karne", uyarilar: [], denemeler: [{ tur: "TYT", yayin: "3D", sinavAdi: "", tarih: t, kaynak: "ana", bolumler: { mat: { d: 37, y: 2 } }, toplam: 36.5, konudan: false, altDersler: {}, puan: null, siralama: "", emin: true, notlar: [],
+  yanlislar: [{ ders: "Matematik", konu: "Sayı Problemleri", eslesen: "Sayı Problemleri", durum: "yanlis" }, { ders: "Matematik", konu: "Sayı problemleri (rutin)", eslesen: null, durum: "bos" },
+    { ders: "Geometri", konu: "Garip Bir Başlık", eslesen: null, durum: "yanlis" }] }] });
+const cetele = async pg => (await sunucuOku(pg)).topics || {};
+const karneYukle = async (pg, ornek, kopuk) => { await pg.evaluate(([o, k]) => { window.__karneOrnek = o; window.__karneKopuk = k; }, [ornek, kopuk || 0]);
+  await act(pg, "sheet", { v: "deneme" }); await pg.waitForTimeout(500);
+  await pg.setInputFiles("#krn-file", { name: "karne.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 deneme") }); };
+
+await sina("Karne: yanlış + boş çeteleye EKLENİR (5 → 7), listede olmayan konu en yakın konuya yerleşir, öğrenci değiştirebilir", async () => {
+  const pg = await ac(), t = await bugun(pg);
+  await sessizYaz(pg, `d.topics=d.topics||{}; d.topics["prob|Sayı Problemleri"]={...(d.topics["prob|Sayı Problemleri"]||{}), y:5};`); await bildir(pg); await pg.waitForTimeout(400);
+  const g0 = ((await cetele(pg))["geo|Üçgende Açılar"] || {}).y || 0;
+  await karneYukle(pg, KARNE_ORNEK(t)); await pg.waitForTimeout(2500);
+  const ozet = await pg.evaluate(() => document.querySelector(".krnyk summary")?.innerText || "");
+  if (!/3 eksik \(2 yanlış \+ 1 boş\) · 3 tanesi çeteleye eklenecek/.test(ozet)) throw new Error("özet: " + ozet);
+  const otomatik = await pg.evaluate(() => document.querySelector('select[data-krel="0"][data-j="0"]').value);
+  if (!/^geo\|/.test(otomatik)) throw new Error("listede olmayan konu en yakın geometri konusuna yerleşmedi: " + otomatik);
+  await pg.selectOption('select[data-krel="0"][data-j="0"]', "geo|Üçgende Açılar"); /* öğrenci değiştirebilir */
+  await act(pg, "krkaydet"); await pg.waitForTimeout(1500);
+  const c = await cetele(pg); esit([c["prob|Sayı Problemleri"].y, c["geo|Üçgende Açılar"].y], [7, g0 + 1], "çetele (sayı problemleri 5+1 yanlış+1 boş, elle seçilen +1)");
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Karne: okurken bağlantı koparsa (telefon uyudu) sonuç sunucudan gelir, kaybolmaz", async () => {
+  const pg = await ac(), t = await bugun(pg);
+  await karneYukle(pg, KARNE_ORNEK(t), 2500); await pg.waitForTimeout(800);
+  const bek = await pg.evaluate(() => document.querySelector(".krnload")?.innerText || "");
+  if (!/okuma sürüyor/.test(bek)) throw new Error("bekleme yazısı: " + bek);
+  await pg.waitForTimeout(3000);
+  const acik = await pg.evaluate(() => !!document.querySelector('[data-act="krkaydet"]'));
+  esit(acik, true, "sonuç ekranı açıldı"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Karne: sonuç beklenirken uygulama kapanıp açılırsa sonuç yine gösterilir", async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
+  const pg = await ac(ctx), t = await bugun(pg);
+  await karneYukle(pg, KARNE_ORNEK(t), 4000); await pg.waitForTimeout(500); await pg.close(); /* uygulamayı kapat */
+  const p2 = await ac(ctx); /* sunucu yazdığında p2 açık değil: belgeyi yazacak sayfa kapandı, elle yaz */
+  await p2.evaluate(o => { const u = JSON.parse(localStorage.getItem("mockUser")); const j = JSON.parse(localStorage.getItem("zk-karne-is")); const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["karneSonuc/" + u.uid] = { isId: j.isId, durum: "hazir", out: o }; localStorage.setItem("mockDb", JSON.stringify(db)); window.__fsl.forEach(l => l()); }, KARNE_ORNEK(t));
+  await p2.waitForTimeout(1500);
+  esit(await p2.evaluate(() => !!document.querySelector('[data-act="krkaydet"]')), true, "yeniden açınca sonuç ekranı"); esit(p2.hata, [], "JS hatası"); await ctx.close();
+});
+
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
