@@ -340,7 +340,7 @@ await sina("Elle çalışma: dün 10:00–11:30 Fizik eklenir (günün toplamın
   const pg = await ac(), t = await bugun(pg), dun = await pg.evaluate(t => { const x = new Date(t + "T12:00:00"); x.setDate(x.getDate() - 1); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); }, t);
   pg.on("dialog", d => d.accept()); await pilotAc(pg); await pg.waitForTimeout(400);
   const g0 = ((await sunucuOku(pg)).gunluk || {})[dun] || 0;
-  const ekle = async (bas, bit) => { await act(pg, "sheet", { v: "otekle", date: dun }); await pg.waitForTimeout(300); await act(pg, "otders", { v: "fiz" });
+  const ekle = async (bas, bit) => { await act(pg, "sheet", { v: "otekle", date: dun }); await pg.waitForTimeout(300); await act(pg, "otmod", { v: "aralik" }); await pg.waitForTimeout(300); await act(pg, "otders", { v: "fiz" });
     await pg.fill('input[name="bas"]', bas); await pg.fill('input[name="bit"]', bit); await pg.click("#layer .sheet button.pri:not([data-act])"); await pg.waitForTimeout(800); };
   await ekle("10:00", "11:30");
   let x = await sunucuOku(pg), ot = Object.entries((x.oturum || {})[dun] || {});
@@ -370,6 +370,21 @@ await sina("Yeni çalışma ekranı varsayılan olarak herkese açık; koç kapa
   await pg.evaluate(() => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["settings/main"].calismaMod = "kapali"; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); });
   await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
   esit(await pg.evaluate(() => !!document.querySelector("#kadran")), false, "kapalı"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Elle çalışma: 'Sadece süre' + 'Karışık' hazır seçili; saatsiz süre toplamda ve listede görünür, silinebilir", async () => {
+  const pg = await ac(), t = await bugun(pg); pg.on("dialog", d => d.accept()); await pilotAc(pg); await pg.waitForTimeout(400);
+  const g0 = ((await sunucuOku(pg)).gunluk || {})[t] || 0;
+  await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(300); await act(pg, "sheet", { v: "otekle", date: t }); await pg.waitForTimeout(400);
+  const v = await pg.evaluate(() => ({ ilk: document.querySelector('#layer [data-act="otders"]')?.innerText.trim(), secili: document.querySelector('#layer [data-act="otders"].pri')?.dataset.v, mod: document.querySelector('#layer [data-act="otmod"][aria-pressed="true"]')?.dataset.v }));
+  esit([v.ilk, v.secili, v.mod], ["Karışık", "kar", "sure"], "varsayılanlar");
+  await act(pg, "otq", { v: "90" }); await pg.click("#layer .sheet button.pri:not([data-act])"); await pg.waitForTimeout(800);
+  const x = await sunucuOku(pg), o = Object.entries((x.oturum || {})[t] || {}).find(([, o]) => o.saatsiz);
+  esit([x.gunluk[t], o && o[1].m, o && o[1].d], [g0 + 90, 90, "kar"], "saatsiz süre eklendi");
+  await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
+  if (!/saati girilmeden eklendi/.test(await pg.evaluate(() => document.querySelector("#kadran")?.innerText || ""))) throw new Error("kadranda not yok");
+  await act(pg, "otsil", { v: o[0], date: t }); await pg.waitForTimeout(800);
+  esit(((await sunucuOku(pg)).gunluk || {})[t] || 0, g0, "silinince geri alındı"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
 await b.close(); sunucu.close();
