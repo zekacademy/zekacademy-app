@@ -20,7 +20,7 @@ window.__sunucuIsle = p => { sunucuIsle(p, null); fire(); };
 function fire(){ setTimeout(()=>L.forEach(l=>l()), 0); }
 const clone = x => JSON.parse(JSON.stringify(x));
 function uidOf(){ try{ return JSON.parse(localStorage.getItem("mockUser")||"null"); }catch(e){ return null; } }
-function allowed(path, write){ const u = uidOf(); if(!u) return false; if(u.email==="zekacademy@app.zekacademy.com") return true; const [c,id] = path.split("/"); if(c==="sohbetler") return id===u.uid; if(c==="settings") return !write; if(c==="students") return id===u.uid; if(c==="notifs") return write; if(c==="sorular"||c==="soruFoto") return true; if(c==="koc") return !write; if(c==="karneSonuc") return !write && id===u.uid; if(c==="gruplar"){ const q = path.split("/"); return !write || (q[2]==="canli" && q[3]===u.uid); } return false; }
+function allowed(path, write){ const u = uidOf(); if(!u) return false; if(u.email==="zekacademy@app.zekacademy.com") return true; const [c,id] = path.split("/"); if(c==="sohbetler") return id===u.uid; if(c==="settings") return !write; if(c==="students") return id===u.uid; if(c==="notifs") return write; if(c==="sorular"||c==="soruFoto") return true; if(c==="koc") return !write; if(c==="karneSonuc") return !write && id===u.uid; if(c==="aiCozumler"||c==="aiSorular") return !write; if(c==="gruplar"){ const q = path.split("/"); return !write || (q[2]==="canli" && q[3]===u.uid); } return false; }
 function deny(){ const e = new Error("denied"); e.code="permission-denied"; return e; }
 export async function setDoc(ref, data, opt){ if(!allowed(ref.path,true)) throw deny(); window.__db = load(); const onceS = store()[ref.path] ? clone(store()[ref.path]) : null; const eski = store()[ref.path]||{}, yeni = clone(data); Object.keys(yeni).forEach(k=>{ if(yeni[k] && yeni[k].__inc!==undefined) yeni[k] = (opt&&opt.merge ? (+eski[k]||0) : 0) + yeni[k].__inc; }); store()[ref.path] = opt&&opt.merge ? {...eski, ...yeni} : yeni; persist(); sunucuIsle(ref.path, onceS); fire(); }
 export async function updateDoc(ref, ...args){ if(!allowed(ref.path,true)) throw deny(); window.__db = load(); /* yazma sunucunun güncel hâline yapılır (başka sekmenin yazdıkları korunur) */ const d = store()[ref.path]; if(!d) throw new Error("no doc"); const onceD = clone(d);
@@ -30,6 +30,7 @@ export async function deleteDoc(ref){ delete store()[ref.path]; persist(); fire(
 export function query(ref, ...w){ return {...ref, where:w}; }
 export function where(f, op, v){ return {f, op, v}; }
 export async function getDocFromServer(ref){ return getDoc(ref); }
+export async function getDocs(ref){ return new Promise((ok, no) => { let u = null; u = onSnapshot(ref, q => { setTimeout(()=>u && u(), 0); ok(q); }, no); }); }
 export async function getDoc(ref){ const d = store()[ref.path]; return {exists:()=>!!d, data:()=>clone(d)}; }
 export function onSnapshot(ref, next, err, err2){
   if(next && typeof next === "object" && typeof next !== "function"){ next = err; err = err2; } /* gerçek API: onSnapshot(ref, {includeMetadataChanges}, next, err) */

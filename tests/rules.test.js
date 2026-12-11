@@ -202,3 +202,14 @@ test("karne sonucu: öğrenci yalnız kendi sonucunu okur, kimse yazamaz (sunucu
   await assertSucceeds(getDoc(doc(coach(), "karneSonuc/ayse")));
   await assertFails(getDoc(doc(anon(), "karneSonuc/ali")));
 });
+
+test("ZEK AI çözümü: öğrenci yalnız kendi çözümünü okur, kimse yazamaz; koç hepsini okur", async () => {
+  await env.withSecurityRulesDisabled(async ctx => { const db = ctx.firestore();
+    await setDoc(doc(db, "aiCozumler/c1"), { sid: "ali", cozum: { adimlar: [] }, takip: [] });
+    await setDoc(doc(db, "aiCozumler/c2"), { sid: "ayse", cozum: { adimlar: [] }, takip: [] }); });
+  await assertSucceeds(getDoc(doc(ali(), "aiCozumler/c1")));
+  await assertFails(getDoc(doc(ali(), "aiCozumler/c2")));
+  await assertFails(setDoc(doc(ali(), "aiCozumler/c1"), { sid: "ali", takip: [1] }));
+  await assertFails(setDoc(doc(ali(), "aiCozumler/c3"), { sid: "ali" }));
+  await assertSucceeds(getDoc(doc(coach(), "aiCozumler/c2")));
+});
