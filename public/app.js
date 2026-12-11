@@ -3027,14 +3027,16 @@ function karneKonuKey(s, tur, ders, ad){ if(!ad) return null; const subs = tur==
   const aday = subs.filter(x=>x.t.includes(ad)); if(!aday.length) return null;
   const iyi = aday.find(x=>dl && (trLow(x.n).includes(dl) || dl.includes(trLow(x.n.split(" ·")[0])))) || aday[0]; return tkey(iyi.k, ad); }
 /* Belgedeki konu adı listedeki adla birebir eşleşmediyse yakın adı bul (ör. "Sayı Problemleri" ↔ "Sayı Problemleri (Rutin)"); tek ve güçlü aday yoksa null */
-function karneKonuTahmin(s, tur, ders, konu){ if(!konu) return null; const subs = tur==="AYT" ? aytSubjects(s, true) : CURX().TYT, dl = trLow(ders||"");
+function karneKonuTahmin(s, tur, ders, konu, enYakin){ if(!konu && !enYakin) return null; const subs = tur==="AYT" ? aytSubjects(s, true) : CURX().TYT, dl = trLow(ders||"");
   const kel = x => trLow(x).replace(/[^a-zçğıöşü0-9 ]/g," ").split(/\s+/).filter(w=>w.length>=3 && !["ile","için","konu","soru","sorular","olan"].includes(w));
   const es = (a, b) => a===b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a))); /* "atom" ~ "atomun" */
-  const A = kel(konu); if(!A.length) return null;
-  const sec = subs.filter(x=>dl && (trLow(x.n).includes(dl) || dl.includes(trLow(x.n.split(" ·")[0])))), havuz = sec.length ? sec : subs;
+  const A = kel(konu||""), sec = subs.filter(x=>dl && (trLow(x.n).includes(dl) || dl.includes(trLow(x.n.split(" ·")[0])))), havuz = sec.length ? sec : subs;
+  /* enYakin: koç (11 Aralık) "atılmasın, en yakın yere yerleştirilsin" → eşik yok; hiç ortak kelime yoksa dersin ilk konusu */
+  if(!A.length) return enYakin && sec.length ? tkey(sec[0].k, sec[0].t[0]) : null;
   let en = null, enP = 0, ikinci = 0;
   havuz.forEach(x=>x.t.forEach(t=>{ const B = kel(t); if(!B.length) return; const o = A.filter(w=>B.some(v=>es(w, v))).length, p = 2*o / (A.length + B.length); /* iki yönlü benzerlik: tek kelimelik konu her şeye eşlenmesin */
     if(p > enP){ ikinci = enP; enP = p; en = tkey(x.k, t); } else if(p > ikinci) ikinci = p; }));
+  if(enYakin) return en || (sec.length ? tkey(sec[0].k, sec[0].t[0]) : null);
   return enP >= 0.75 && enP - ikinci >= 0.1 ? en : null; }
 /* Karnedeki eksikler: yanlış + boş, ikisi de çeteleye eklenir (koç, 11 Aralık: "1 boş 1 yanlış → çeteleye 2 eklenir, 5 ise 7 olur") */
 function karneHazirla(s, r){
@@ -3045,7 +3047,8 @@ function karneHazirla(s, r){
       if(k) x.yk[k] = (x.yk[k]||0) + 1; else x.eslesmeyen.push(y); });
     x.yan = (x.yanlislar||[]).filter(y=>y.durum==="yanlis").length; x.bos = (x.yanlislar||[]).filter(y=>y.durum==="bos").length;
     /* aynı konudaki eşleşmeyenler tek satır: öğrenci bir kez seçer */
-    const G = new Map(); x.eslesmeyen.forEach(y=>{ const g = `${y.ders}|${y.konu||"?"}`; if(!G.has(g)) G.set(g, {ders:y.ders, konu:y.konu||"(konu yazmıyor)", n:0}); G.get(g).n++; }); x.esGrup = [...G.values()]; });
+    const G = new Map(); x.eslesmeyen.forEach(y=>{ const g = `${y.ders}|${y.konu||"?"}`; if(!G.has(g)) G.set(g, {ders:y.ders, konu:y.konu||"(konu yazmıyor)", n:0}); G.get(g).n++; }); x.esGrup = [...G.values()];
+    x.esGrup.forEach((g,j)=>{ const k = karneKonuTahmin(s, x.tur, g.ders, g.konu==="(konu yazmıyor)" ? "" : g.konu, true); if(k) x.elle[j] = k; }); });
   r.sid = s.id; KR = r; if(!(r.denemeler||[]).length && r.okunabildi !== false) KR.uyarilar = [...(r.uyarilar||[]), "Belgede deneme sonucu bulunamadı."]; }
 /* Telefon beklerken uykuya geçerse ya da bağlantı koparsa: sunucu okumayı bitirir ve sonucu karneSonuc/{uid} belgesine yazar; uygulama açılınca oradan alınır */
 const KRN_IS = "zk-karne-is"; let KR_BEK = null, KR_DIN = null;
@@ -3096,9 +3099,9 @@ function karneSheet(s){
       ${(()=>{ const yk = Object.entries(x.yk), top = yk.reduce((a,[,n])=>a+n,0), G = x.esGrup||[];
         const secim = (g, j) => { const subs = x.tur==="AYT" ? aytSubjects(st(), true) : CURX().TYT, dl = trLow(g.ders||""), sec = subs.filter(u=>dl && (trLow(u.n).includes(dl) || dl.includes(trLow(u.n.split(" ·")[0])))), L2 = sec.length ? sec : subs;
           return `<label class="krnel"><span class="small"><b>${esc(g.ders||"")}</b> · ${esc(g.konu)}${g.n>1?` ×${g.n}`:""}</span><select data-krel="${i}" data-j="${j}"><option value="">Ekleme</option>${L2.map(u=>`<optgroup label="${esc(u.n)}">${u.t.map(t=>`<option value="${esc(tkey(u.k,t))}" ${x.elle[j]===tkey(u.k,t)?"selected":""}>${esc(t)}</option>`).join("")}</optgroup>`).join("")}</select></label>`; };
-        return yk.length || G.length ? `<details class="krnyk" ${G.length?"open":""}><summary><b>Eksik konular</b> <span class="faint small">${x.yan+x.bos} eksik (${x.yan} yanlış + ${x.bos} boş)${G.length ? ` · ${top} tanesi çeteleye eklenecek, ${x.yan+x.bos-top} tanesinin konusunu seç` : " · hepsi çeteleye eklenecek"}</span></summary>
+        return yk.length || G.length ? `<details class="krnyk" ${G.length?"open":""}><summary><b>Eksik konular</b> <span class="faint small">${x.yan+x.bos} eksik (${x.yan} yanlış + ${x.bos} boş) · ${top + (x.esGrup||[]).reduce((a,g,j)=>a+(x.elle[j]?g.n:0),0)} tanesi çeteleye eklenecek</span></summary>
           <div class="pills" style="margin-top:8px">${yk.map(([k,n])=>`<span class="pill">${esc(k.split("|")[1])}${n>1?` ×${n}`:""}</span>`).join("")}</div>
-          ${G.length?`<p class="faint small" style="margin:8px 0 4px">Bunların konusunu listede bulamadım; doğru konuyu seçersen onlar da eklenir:</p>${G.map(secim).join("")}`:""}</details>` : ""; })()}
+          ${G.length?`<p class="faint small" style="margin:8px 0 4px">Bunların listede birebir karşılığı yok; en yakın konuya yerleştirdim. İstersen değiştir:</p>${G.map(secim).join("")}`:""}</details>` : ""; })()}
       ${x.notlar.length?`<p class="small" style="margin:6px 0 0;color:var(--warn)">${x.notlar.map(esc).join(" · ")}</p>`:""}</div>`; };
   const ana = L.filter(x=>x.kaynak==="ana"), gec = L.filter(x=>x.kaynak!=="ana");
   return sheet(`<h3>Karneden okunanlar</h3>

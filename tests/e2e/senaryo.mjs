@@ -217,14 +217,16 @@ const karneYukle = async (pg, ornek, kopuk) => { await pg.evaluate(([o, k]) => {
   await act(pg, "sheet", { v: "deneme" }); await pg.waitForTimeout(500);
   await pg.setInputFiles("#krn-file", { name: "karne.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 deneme") }); };
 
-await sina("Karne: yanlış + boş çeteleye EKLENİR (5 → 7), listede olmayan konu elle seçilince o da eklenir", async () => {
+await sina("Karne: yanlış + boş çeteleye EKLENİR (5 → 7), listede olmayan konu en yakın konuya yerleşir, öğrenci değiştirebilir", async () => {
   const pg = await ac(), t = await bugun(pg);
   await sessizYaz(pg, `d.topics=d.topics||{}; d.topics["prob|Sayı Problemleri"]={...(d.topics["prob|Sayı Problemleri"]||{}), y:5};`); await bildir(pg); await pg.waitForTimeout(400);
   const g0 = ((await cetele(pg))["geo|Üçgende Açılar"] || {}).y || 0;
   await karneYukle(pg, KARNE_ORNEK(t)); await pg.waitForTimeout(2500);
   const ozet = await pg.evaluate(() => document.querySelector(".krnyk summary")?.innerText || "");
-  if (!/3 eksik \(2 yanlış \+ 1 boş\)/.test(ozet)) throw new Error("özet: " + ozet);
-  await pg.selectOption('select[data-krel="0"][data-j="0"]', "geo|Üçgende Açılar");
+  if (!/3 eksik \(2 yanlış \+ 1 boş\) · 3 tanesi çeteleye eklenecek/.test(ozet)) throw new Error("özet: " + ozet);
+  const otomatik = await pg.evaluate(() => document.querySelector('select[data-krel="0"][data-j="0"]').value);
+  if (!/^geo\|/.test(otomatik)) throw new Error("listede olmayan konu en yakın geometri konusuna yerleşmedi: " + otomatik);
+  await pg.selectOption('select[data-krel="0"][data-j="0"]', "geo|Üçgende Açılar"); /* öğrenci değiştirebilir */
   await act(pg, "krkaydet"); await pg.waitForTimeout(1500);
   const c = await cetele(pg); esit([c["prob|Sayı Problemleri"].y, c["geo|Üçgende Açılar"].y], [7, g0 + 1], "çetele (sayı problemleri 5+1 yanlış+1 boş, elle seçilen +1)");
   esit(pg.hata, [], "JS hatası"); await pg.context().close();
