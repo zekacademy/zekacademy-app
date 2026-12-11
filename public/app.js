@@ -784,10 +784,9 @@ function sHome(s){
       <div class="wstrip">${PD.map(d=>{ const l = dayTasks(s,d), dn = l.filter(x=>x.done).length;
         return `<button class="dbtn ${d===t?"today":""}" data-act="hgun" data-v="${d}" style="--p:${l.length?Math.round(dn/l.length*100):0}">${GUNK[dIdx(d)]}<b class="num">${dNum(d)}</b>${l.length?`<i class="${dn===l.length?"":"p"}"></i>`:""}</button>`; }).join("")}</div>
     </div></header>
-  <div class="page">${odulHomeKart()}
+  <div class="page">${bugunSorularKart()}${odulHomeKart()}
     ${GR.list.size && !profilVar(s) ? `<button class="card ghome" data-act="sheet" data-v="takma"><span class="ghomek">${karakterSVG(CINS_ORNEK.e, true)}</span><div><b>Sınıfın seni bekliyor</b><small>Karakterini ve takma adını oluştur, arkadaşlarınla birlikte çalış.</small></div>${icon("chev","sm")}</button>` : ""}
     ${pushCard()}
-    ${bugunSorularKart()}
     ${yaziliKart(s, curStart(s), false)}
     ${ev?`<div class="card evening"><div class="sech"><h3>${icon("moon","sm")} Koçundan akşam hatırlatması</h3></div><p style="margin:8px 0 12px;font-weight:600">${esc(ev.text)}</p><div class="pills">${ev.missTasks?`<button class="btn sm pri" data-act="go" data-v="program">${icon("check","xs")} Görevleri işaretle</button>`:""}${ev.missTime?`<button class="btn sm ${ev.missTasks?"":"pri"}" data-act="go" data-v="kronometre">${icon("timer","xs")} Süremi gir</button>`:""}</div></div>`:""}
     ${mm?`<div class="card morning"><div class="sech"><h3>${icon("sun","sm")} Günün mesajı</h3><span class="faint small">Koçundan</span></div><p style="margin:8px 0 0;font-weight:600;font-size:16px;line-height:1.5">${esc(mm)}</p></div>`:""}
@@ -3219,7 +3218,7 @@ function szCozum(){ const d = SZ.data; if(!d) return "";
   const ust = [d.ders, d.konu].filter(Boolean).map(esc).join(" · "), anh = SZ.key && SZ.key!=="yok" ? ` · Anahtar: ${esc(SZ.key)}` : "";
   let h = "";
   if(SZ.fotoUrl || SZ.onizleme){ h = `<div class="szfotokart"><button class="szfotob ${SZ.fotoBuyuk?"buyuk":""}" data-act="szfotobuyut" aria-label="Sorunun fotoğrafını büyüt"><img src="${SZ.fotoUrl || SZ.onizleme}" alt="Gönderdiğin soru"></button>
-    <div class="szfk">${ust ? `<b>${ust}</b> · ` : ""}Senin fotoğrafın${anh}</div>${szSekilOkunan(d)}</div>`; }
+    <div class="szfk">${ust ? `<b>${ust}</b> · ` : ""}${A() && SZ.gecmis ? "Öğrencinin fotoğrafı" : "Senin fotoğrafın"}${anh}</div>${szSekilOkunan(d)}</div>`; }
   else h += `<div class="szq"><div class="sztags">${d.ders?`<span class="sztag">${esc(d.ders)}</span>`:""}${d.konu?`<span class="sztag k">${esc(d.konu)}</span>`:""}</div><p class="szqt">${szInline(d.soru||"")}</p>${d.siklar && typeof d.siklar==="object" ? `<div class="szqo">${Object.keys(d.siklar).map(k=>`<span><b>${esc(k)})</b> ${esc(d.siklar[k])}</span>`).join("")}</div>` : ""}</div>`;
   if(d.anahtar==="uyumsuz" || d.emin===false) h += `<div class="szalert warn">⚠️ <b>Bu soruda emin olamadım.</b> ${d.anahtar==="uyumsuz" ? "Bulduğum cevap girdiğin cevap anahtarıyla uyuşmuyor; anahtarda baskı hatası da olabilir. " : ""}Kitabın çözümüne de bir göz at.</div>`;
   else if(d.anahtar==="uyumlu") h += `<div class="szalert ok">✓ Cevap anahtarıyla kontrol edildi, uyuşuyor.</div>`;
@@ -3279,9 +3278,13 @@ async function szSoruyaEkle(){ if(A() || !SZ.id || SZ.busy) return; const d = SZ
 /* Ana sayfa: bugün tekrar günü gelen sorular (sabah 09:00'da bildirim de gider) */
 function bugunSorularKart(){ const L = [...S.sorular.entries()].filter(([,q])=>q.sid===S.me && tekrarGunu(q)).sort((a,b)=>String(a[1].tekrarTarih).localeCompare(String(b[1].tekrarTarih)));
   if(!L.length) return "";
-  return `<div class="card bsk"><div class="sech"><h3>🔁 Bugün bakılacak sorular</h3><span class="faint small">${L.length} soru</span></div>
-    <p class="muted small" style="margin:2px 0 8px">Önce kendin çöz, sonra çözüme bakıp “Çözebildim” ya da “Yine yapamadım” de.</p>
-    <div class="sqgrid">${L.slice(0,6).map(([id,q])=>soruKart(id,q)).join("")}</div>${L.length>6?`<button class="btn sm full" data-act="go" data-v="sorular" style="margin-top:8px">Tümünü gör (${L.length})</button>`:""}</div>`; }
+  const asama = q => (q.tekrarAsama||0) >= TEKRAR_GUN.length-1 ? "Son tekrar" : "1. tekrar";
+  return `<section class="bsk" aria-label="Bugün bakılacak sorular">
+    <div class="bskh"><span class="bski" aria-hidden="true">🔁</span><div class="bskt"><b>Bugün bakılacak sorular</b><small>Önce kendin çöz, sonra çözüme bak</small></div><span class="bskn num">${L.length}</span></div>
+    <div class="bsks">${L.map(([id,q])=>`<button class="bskq" data-act="sheet" data-v="soru" data-id="${id}">
+      <span class="bskimg">${q.thumb?`<img src="${q.thumb}" alt="" loading="lazy">`:`<span class="sqph">${icon("note")}</span>`}</span>
+      <span class="bskm"><b data-c="${dersKodu(q.ders||"")}">${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}<i>${asama(q)}</i></span></button>`).join("")}</div>
+    <button class="btn pri full bskgo" data-act="sheet" data-v="soru" data-id="${L[0][0]}">Tekrara başla →</button></section>`; }
 const tekrarGunu = q => q && q.zekId && q.durum!=="cozuldu" && q.tekrarTarih && q.tekrarTarih <= today();
 /* Tekrar sonucu: çözebildiyse sonraki aşamaya (1 hafta → 1 ay), ikisini de geçince çözüldü; çözemediyse 1 hafta sonra yeniden */
 function tekrarSonuc(id, oldu){ const q = S.sorular.get(id); if(!q) return; const t = today(), y = {...q};
