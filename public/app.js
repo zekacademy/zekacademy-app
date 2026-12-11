@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
 import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK } from "./sayac-isle.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocs, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, vapidKey } from "./firebase-config.js";
@@ -350,7 +350,7 @@ function kitapCizelgeTemizle(){ if(!A() || !S.setYuklu || S.settings.duzeltme?.k
 function bakimBekle(need, n=0){ if(!S.ready || S.role!=="admin") return; if(!need.every(k=>sunucu[k]) && n < 40){ setTimeout(()=>bakimBekle(need, n+1), 500); return; } if(!need.every(k=>sunucu[k])) return;
   setTimeout(()=>{ duzenSabitle(); kitapCizelgeTemizle(); organikBol(); setTimeout(kitapAyir, 800); }, 1500); }
 function checkReady(need){ if(!S.ready && need.every(k=>loaded[k])){ S.ready = true; geriKoruma(); if(S.role==="admin"){ bakimBekle(need); setTimeout(()=>watchSorular(query(collection(fdb,"sorular"), where("durum","==","bekliyor"))), 1200); } if(S.role==="student") startStudent(S.me); openDeepLink(); render(); pushSupported().then(()=>{ refreshPush(); render(); }); } }
-function openDeepLink(){ const v = new URLSearchParams(location.search).get("ac"); if(!v) return; if(v==="program"){ S.view="program"; S.pmode="gun"; S.day=today(); if(st()) S.week=curStart(st()); } else if(v==="bildirim") S.view="bildirim"; else if(v==="hikaye" && A()) S.view="hikaye"; else if(v==="karne" && !A()){ S.view="daha"; setTimeout(()=>openSheet("hkarne"), 300); } else if(v==="grup" && !A()) S.view="grup"; else if(v==="socoz"){ S.view="socoz"; setTimeout(szKullanimYukle, 1500); } else if(v==="mesaj"){ S.view = A() ? "mesajlar" : "mesaj"; } else if(v.startsWith("sohbet-") && A()){ S.msgSid = v.slice(7); S.view = "sohbet"; } else if(v==="ayarlar" && A()) S.view="ayarlar"; history.replaceState(null, "", "/"); }
+function openDeepLink(){ const v = new URLSearchParams(location.search).get("ac"); if(!v) return; if(v==="program"){ S.view="program"; S.pmode="gun"; S.day=today(); if(st()) S.week=curStart(st()); } else if(v==="bildirim") S.view="bildirim"; else if(v==="sorular" && !A()){ S.view="sorular"; S.sqf="bekliyor"; } else if(v==="hikaye" && A()) S.view="hikaye"; else if(v==="karne" && !A()){ S.view="daha"; setTimeout(()=>openSheet("hkarne"), 300); } else if(v==="grup" && !A()) S.view="grup"; else if(v==="socoz"){ S.view="socoz"; setTimeout(szKullanimYukle, 1500); } else if(v==="mesaj"){ S.view = A() ? "mesajlar" : "mesaj"; } else if(v.startsWith("sohbet-") && A()){ S.msgSid = v.slice(7); S.view = "sohbet"; } else if(v==="ayarlar" && A()) S.view="ayarlar"; history.replaceState(null, "", "/"); }
 function stopWatching(){ msgKapat(); S.sohbet = new Map(); unsubs.forEach(u=>{ try{ u(); }catch(e){} }); unsubs = []; for(const k in SQK) delete SQK[k]; S.sorular = new Map(); BASE.clear(); for(const k in loaded) delete loaded[k]; for(const k in sunucu) delete sunucu[k]; S.students.clear(); S.notifs.clear(); S.cnotes.clear(); S.gorus.clear(); grupTemizle(); S.ready = false; }
 
 let authResolved = false;
@@ -719,7 +719,7 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   const ikili = `<div class="dsikili">
     ${son && son.v ? `<button class="card dsk" data-vk="son"><span class="dski koyu">${icon("play","sm")}</span><span><b>${esc(son.baslik||son.v[1])}</b><small>Kaldığın yer${son.v && vIz()[son.v[0]] && vIz()[son.v[0]][1] ? ` · ${Math.max(1, Math.round((vIz()[son.v[0]][1]-vIz()[son.v[0]][0])/60))} dk kaldı` : ""}</small></span></button>`
       : `<button class="card dsk" data-act="go" data-v="videolar"><span class="dski koyu">${icon("play","sm")}</span><span><b>Videoya başla</b><small>Konu anlatımları</small></span></button>`}
-    <button class="card dsk" data-act="go" data-v="sorular"><span class="dski sari">${icon("camera","sm")}${bek?`<i class="num">${bek}</i>`:""}</span><span><b>Takıldığım sorular</b><small>${bek ? `${bek} soru bekliyor` : "Soru biriktir"}</small></span></button></div>`;
+    <button class="card dsk" data-act="go" data-v="sorular"><span class="dski sari">${icon("camera","sm")}${bek?`<i class="num">${bek}</i>`:""}</span><span><b>Takıldığım sorular</b><small>${(n=>n ? `🔁 Bugün ${n} soru tekrar` : bek ? `${bek} soru bekliyor` : "Soru biriktir")([...S.sorular.values()].filter(q=>q.sid===S.me && tekrarGunu(q)).length)}</small></span></button></div>`;
   const om = `<button class="dsom" data-act="go" data-v="videolar"><span class="dsomi">${icon("grad","sm")}</span><span><b>Öğrenme Merkezi</b><small>Konu anlatımları · TYT, AYT, Maarif</small></span>${icon("chev","xs")}</button>`;
   const dersler = subs.length ? `<div class="card dsl"><div class="dslh"><b>Derslerim</b><span class="faint small">%${Math.round(examPct(s, tur)*100)} tamam</span></div>${subs.map(sub=>{ const p = subjPct(s, sub);
       return `<button class="dsr" data-act="dersac" data-v="${esc(sub.k)}"><span class="dsra">${esc(sub.n)}</span><span class="dsrb"><i style="width:${p*100}%"></i></span><span class="num faint small">%${Math.round(p*100)}</span>${icon("chev","xs")}</button>`; }).join("")}</div>`
@@ -784,7 +784,7 @@ function sHome(s){
       <div class="wstrip">${PD.map(d=>{ const l = dayTasks(s,d), dn = l.filter(x=>x.done).length;
         return `<button class="dbtn ${d===t?"today":""}" data-act="hgun" data-v="${d}" style="--p:${l.length?Math.round(dn/l.length*100):0}">${GUNK[dIdx(d)]}<b class="num">${dNum(d)}</b>${l.length?`<i class="${dn===l.length?"":"p"}"></i>`:""}</button>`; }).join("")}</div>
     </div></header>
-  <div class="page">${odulHomeKart()}
+  <div class="page">${bugunSorularKart()}${odulHomeKart()}
     ${GR.list.size && !profilVar(s) ? `<button class="card ghome" data-act="sheet" data-v="takma"><span class="ghomek">${karakterSVG(CINS_ORNEK.e, true)}</span><div><b>Sınıfın seni bekliyor</b><small>Karakterini ve takma adını oluştur, arkadaşlarınla birlikte çalış.</small></div>${icon("chev","sm")}</button>` : ""}
     ${pushCard()}
     ${yaziliKart(s, curStart(s), false)}
@@ -829,7 +829,7 @@ function sBell(s){
 }
 /* ---------- Takıldığım sorular (öğrencinin havuzu; koç da görür) ---------- */
 function soruKart(id, q){ return `<button class="sqk ${q.durum==="cozuldu"?"ok":""}" data-act="sheet" data-v="soru" data-id="${id}">${q.thumb?`<img src="${q.thumb}" alt="">`:`<span class="sqph">${icon("note")}</span>`}
-  <span class="sqm"><b data-c="${dersKodu(q.ders||"")}">${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}<small>${shortDate((q.at||"").slice(0,10))}${q.durum==="cozuldu"?" · ✓ çözüldü":""}${q.kocNot?" · 💬":""}</small></span></button>`; }
+  <span class="sqm"><b data-c="${dersKodu(q.ders||"")}">${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}<small>${tekrarGunu(q)?`<b class="sqbugun">🔁 Bugün tekrar</b> · `:""}${shortDate((q.at||"").slice(0,10))}${q.durum==="cozuldu"?" · ✓ çözüldü":""}${q.kocNot?" · 💬":""}${q.zekId?" · ZEK AI":""}</small></span></button>`; }
 function pSorular(s, sid_){ const L = soruList(sid_), f = S.sqf || "bekliyor", G = L.filter(([,q])=> f==="tum" || (f==="cozuldu" ? q.durum==="cozuldu" : q.durum!=="cozuldu"));
   const bek = L.filter(([,q])=>q.durum!=="cozuldu").length;
   const head = A() ? "" : topbar(`<h1 class="ttl">Takıldığım sorular</h1>`, `<button class="iconbtn" data-act="sheet" data-v="soruekle" aria-label="Soru ekle">${icon("plus")}</button>`, `<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button>`);
@@ -3179,7 +3179,7 @@ const aiC = () => ({ acik:"kapali", pilot:[], aylikHak:120, tavan:100, uyari:80,
 const aiAcik = sid => { const c = aiC(); return c.acik==="herkes" || (c.acik==="pilot" && (c.pilot||[]).includes(sid)); };
 const aiAy = () => today().slice(0,7);
 const callAi = (name, data) => window.ZK_ONZ && name!=="denemeOku" ? Promise.reject(new Error("Önizlemede soru çözülmez")) : isTakip(httpsCallable(fns, name, { timeout: name==="denemeOku" ? 560000 : 200000 })(data)).then(r => r.data); /* uzun karneler birkaç dakika sürebilir (sunucu sınırı 540 sn) */
-const SZ_BOS = () => ({ foto:null, onizleme:"", key:"", mod:"coz", metin:"", data:null, shown:0, hints:0, busy:"", aciklama:{}, sohbet:[], benzer:null, benzerSec:"", hata:"", id:"", hak:0, model:"" });
+const SZ_BOS = () => ({ foto:null, onizleme:"", key:"", mod:"coz", metin:"", data:null, shown:0, hints:0, busy:"", aciklama:{}, sohbet:[], benzer:null, benzerSec:"", hata:"", id:"", hak:0, model:"", gecmis:null, salt:false, don:"" });
 let SZ = SZ_BOS(); SZ.kalan = null; SZ.toplam = null;
 function szKullanimYukle(){ if(A() || !S.me) return; getDoc(doc(fdb, "aiKullanim", aiAy()+"_"+S.me)).then(d=>{ const k = d.exists() ? d.data() : {}, c = aiC();
   SZ.toplam = c.aylikHak + (k.bonus||0) + (k.ekHak||0); SZ.kalan = Math.max(0, SZ.toplam - (k.kullanilan||0)); if(S.view==="socoz") render(true); }).catch(()=>{}); }
@@ -3218,7 +3218,7 @@ function szCozum(){ const d = SZ.data; if(!d) return "";
   const ust = [d.ders, d.konu].filter(Boolean).map(esc).join(" · "), anh = SZ.key && SZ.key!=="yok" ? ` · Anahtar: ${esc(SZ.key)}` : "";
   let h = "";
   if(SZ.fotoUrl || SZ.onizleme){ h = `<div class="szfotokart"><button class="szfotob ${SZ.fotoBuyuk?"buyuk":""}" data-act="szfotobuyut" aria-label="Sorunun fotoğrafını büyüt"><img src="${SZ.fotoUrl || SZ.onizleme}" alt="Gönderdiğin soru"></button>
-    <div class="szfk">${ust ? `<b>${ust}</b> · ` : ""}Senin fotoğrafın${anh}</div>${szSekilOkunan(d)}</div>`; }
+    <div class="szfk">${ust ? `<b>${ust}</b> · ` : ""}${A() && SZ.gecmis ? "Öğrencinin fotoğrafı" : "Senin fotoğrafın"}${anh}</div>${szSekilOkunan(d)}</div>`; }
   else h += `<div class="szq"><div class="sztags">${d.ders?`<span class="sztag">${esc(d.ders)}</span>`:""}${d.konu?`<span class="sztag k">${esc(d.konu)}</span>`:""}</div><p class="szqt">${szInline(d.soru||"")}</p>${d.siklar && typeof d.siklar==="object" ? `<div class="szqo">${Object.keys(d.siklar).map(k=>`<span><b>${esc(k)})</b> ${esc(d.siklar[k])}</span>`).join("")}</div>` : ""}</div>`;
   if(d.anahtar==="uyumsuz" || d.emin===false) h += `<div class="szalert warn">⚠️ <b>Bu soruda emin olamadım.</b> ${d.anahtar==="uyumsuz" ? "Bulduğum cevap girdiğin cevap anahtarıyla uyuşmuyor; anahtarda baskı hatası da olabilir. " : ""}Kitabın çözümüne de bir göz at.</div>`;
   else if(d.anahtar==="uyumlu") h += `<div class="szalert ok">✓ Cevap anahtarıyla kontrol edildi, uyuşuyor.</div>`;
@@ -3231,15 +3231,69 @@ function szCozum(){ const d = SZ.data; if(!d) return "";
   if(bl.length) h += bl.map(x=>`<div class="szfact"><small>📌 ${esc(x.ad||"Kullanacağımız bilgi")}</small><div class="szf">${szSatir(x.ifade)}</div></div>`).join("");
   const A2 = d.adimlar || [], n = Math.min(SZ.shown, A2.length);
   h += `<div class="szsteps">${A2.slice(0, n).map((a,i)=>`<div class="szstep"><span class="szn">${i+1}</span><div class="szsb"><h4>${szInline(a.baslik||("Adım "+(i+1)))}</h4>${a.aciklama?`<p>${szInline(a.aciklama)}</p>`:""}${a.islem?`<div class="szf">${szSatir(a.islem)}</div>`:""}
-    <button class="link small" data-act="szadim" data-v="${i}" ${SZ.busy?"disabled":""}>🤔 ${SZ.aciklama[i] ? "Hâlâ anlamadım" : "Bu adımı anlamadım"}</button>${SZ.aciklama[i]!=null ? `<div class="szex">${SZ.aciklama[i]==="…" ? `<span class="szdots"><i></i><i></i><i></i></span> Daha basit anlatıyorum…` : szMd(SZ.aciklama[i])}</div>` : ""}</div></div>`).join("")}</div>`;
+    ${SZ.salt ? "" : `<button class="link small" data-act="szadim" data-v="${i}" ${SZ.busy?"disabled":""}>🤔 ${SZ.aciklama[i] ? "Hâlâ anlamadım" : "Bu adımı anlamadım"}</button>`}${SZ.aciklama[i]!=null ? `<div class="szex">${SZ.aciklama[i]==="…" ? `<span class="szdots"><i></i><i></i><i></i></span> Daha basit anlatıyorum…` : szMd(SZ.aciklama[i])}</div>` : ""}</div></div>`).join("")}</div>`;
   if(n < A2.length) return h + `<div class="pills"><button class="btn pri" data-act="szsonraki">${n===0?"1. adımı göster":"Sonraki adım →"}</button><button class="btn" data-act="szhepsi">Hepsini göster</button></div>`;
   if(d.cevap) h += `<div class="szans"><span class="szbig">${esc(d.cevap.sik||"✓")}</span><div><small>Cevap</small><b>${d.cevap.sik?esc(d.cevap.sik)+" şıkkı":""}${d.cevap.deger?" · "+esc(d.cevap.deger):""}</b></div></div>`;
   if(d.puf) h += `<div class="sztip"><span>💡</span><div><small>Püf noktası</small><p>${szInline(d.puf)}</p></div></div>`;
-  if(SZ.model!=="zor" && !A()) h += `<p class="small muted" style="margin:0;text-align:center">Çözüm yanlış görünüyorsa <button class="link small" data-act="szyanlis" ${SZ.busy?"disabled":""}>daha güçlü modelle tekrar çözdür</button>${aiC().sinirsiz?"":" (2 hak)"}.</p>`;
+  if(!A() && SZ.id && !SZ.salt){ const var_ = [...S.sorular.values()].some(q=>q.zekId===SZ.id);
+    h += `<div class="szekle">${var_ ? `<button class="btn full" data-act="go" data-v="sorular">${icon("check","xs")} Takıldığım sorularda · 1 hafta ve 1 ay sonra hatırlatacağım</button>` : `<button class="btn pri full" data-act="szsoruekle" ${SZ.busy?"disabled":""}>📌 Takıldığım sorulara ekle</button><p class="faint small" style="margin:4px 0 0;text-align:center">Eklersen bu soruyu 1 hafta ve 1 ay sonra sana tekrar hatırlatırım.</p>`}</div>`; }
+  if(SZ.model!=="zor" && !A() && !SZ.gecmis) h += `<p class="small muted" style="margin:0;text-align:center">Çözüm yanlış görünüyorsa <button class="link small" data-act="szyanlis" ${SZ.busy?"disabled":""}>daha güçlü modelle tekrar çözdür</button>${aiC().sinirsiz?"":" (2 hak)"}.</p>`;
   return h; }
 function szBenzer(){ const q = SZ.benzer; if(!q) return ""; const dogru = String(q.dogru||"").trim().toUpperCase().charAt(0), sec = SZ.benzerSec;
   return `<div class="szquiz"><h3>🔁 Şimdi sıra sende</h3><p class="szqt" style="color:var(--fg)">${szInline(q.soru)}</p><div class="szopts">${Object.keys(q.siklar||{}).map(k=>`<button class="szopt ${sec ? (k===dogru?"dogru":k===sec?"yanlis":"") : ""}" data-act="szsec" data-v="${esc(k)}" ${sec?"disabled":""}><span>${esc(k)}</span>${esc(q.siklar[k])}</button>`).join("")}</div>
     ${sec ? (sec===dogru ? `<div class="szalert ok"><b>Harika, doğru! 🎉</b> Bu konuyu kaptın.</div>` : `<div class="szalert bad">Bu sefer olmadı, sorun değil. Doğru cevap <b>${esc(dogru)}</b>.</div>`) + (Array.isArray(q.cozum) && q.cozum.length ? `<div class="szex"><b>Kısa çözüm</b><ol>${q.cozum.map(x=>`<li>${szInline(x)}</li>`).join("")}</ol></div>` : "") : ""}</div>`; }
+/* ---------- ZEK AI geçmişi: çözüm sonradan açılır; Takıldığım sorulara ekleme ve tekrar (11 Aralık 2026) ---------- */
+const SZG = { ay:"", liste:null, yuk:false };
+const ayOnce = ay => { const [y, m] = ay.split("-").map(Number); return m===1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,"0")}`; };
+function szGecmisYukle(ay){ if(A() || !S.me) return; ay = ay || aiAy(); SZG.ay = ay; SZG.yuk = true;
+  getDocs(query(collection(fdb, "aiSorular"), where("sid","==",S.me), where("ay","==",ay))).then(q=>{ SZG.liste = q.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>a.at<b.at?1:-1); })
+    .catch(()=>{ SZG.liste = []; }).finally(()=>{ SZG.yuk = false; if(S.view==="socoz") render(true); }); }
+function szGecmisHTML(){ if(SZG.liste===null && !SZG.yuk) szGecmisYukle(); const L = SZG.liste || [], ay = SZG.ay || aiAy(), bu = aiAy();
+  const ayAd = a => new Date(a+"-15").toLocaleDateString("tr-TR",{month:"long"});
+  return `<div class="card szgl"><div class="sech"><h3>Çözdürdüğüm sorular</h3><div class="pills">${[bu, ayOnce(bu)].map(a=>`<button class="btn sm ${a===ay?"pri":""}" data-act="szgay" data-v="${a}">${ayAd(a)}</button>`).join("")}</div></div>
+    ${SZG.yuk && !L.length ? `<p class="faint small">Yükleniyor…</p>` : L.length ? L.slice(0,30).map(q=>`<button class="aip-q szgq" data-act="szgac" data-v="${q.id}">${q.kucuk?`<img src="${q.kucuk}" alt="">`:`<span class="ri">${icon("note","sm")}</span>`}<div style="min-width:0;flex:1;text-align:left"><b class="small">${esc([q.ders, q.konu].filter(Boolean).join(" · ") || "Soru")}</b><div class="faint small">${ago(q.at)}${q.cevap?` · Cevap ${esc(q.cevap)}`:""}${[...S.sorular.values()].some(x=>x.zekId===q.id)?" · 📌":""}</div></div><span class="rx">${icon("chev","sm")}</span></button>`).join("") : `<p class="faint small" style="margin:0">Bu ay henüz soru çözdürmedin.</p>`}</div>`; }
+/* Kayıtlı bir çözümü aç: öğrenci kendi sorusunu, koç herkesinkini (koçta salt okunur) */
+async function szAc(id, don){ if(!id) return;
+  try{ const sn = await getDoc(doc(fdb, "aiCozumler", id)); if(!sn.exists()){ toast("Bu sorunun çözümü kayıtlı değil (11 Aralık'tan önce çözülmüş)."); return; }
+    const v = sn.data(), d = v.cozum || {}, k = SZ.kalan, tp = SZ.toplam, kay = (SZG.liste||[]).concat(AIP.sorular||[]).find(x=>x.id===id) || {};
+    SZ = SZ_BOS(); SZ.kalan = k; SZ.toplam = tp; SZ.data = d; SZ.id = id; SZ.model = v.model || ""; SZ.key = v.anahtar || ""; SZ.mod = "coz"; SZ.shown = (d.adimlar||[]).length; SZ.hints = 9;
+    SZ.onizleme = kay.kucuk || ""; SZ.gecmis = {sid: v.sid, at: v.at}; SZ.salt = A(); SZ.don = don || (A() ? "aipanel" : "socoz");
+    (v.takip||[]).forEach(t=>{ if(t.tur==="adim" && t.adim) SZ.aciklama[t.adim-1] = t.cevap || ""; else if(t.tur==="benzer") SZ.benzer = t.benzer; else if(t.tur==="sohbet") SZ.sohbet.push({r:"me", t:t.soru||""}, {r:"ai", t:t.cevap||""}); });
+    const zq = [...S.sorular.entries()].find(([,q])=>q.zekId===id);
+    if(zq) getDoc(doc(fdb,"soruFoto",zq[0])).then(r=>{ if(r.exists() && SZ.id===id){ SZ.fotoUrl = r.data().data; if(S.view==="socoz") render(true); } }).catch(()=>{});
+    S.view = "socoz"; closeSheet(); render(); window.scrollTo(0,0); }
+  catch(e){ toast("Çözüm açılamadı"); } }
+/* ZEK AI'ın çözdüğü soruyu Takıldığım sorulara ekle: fotoğraf + çözüm bağlantısı + 1 hafta / 1 ay tekrar */
+const TEKRAR_GUN = [7, 30];
+async function szSoruyaEkle(){ if(A() || !SZ.id || SZ.busy) return; const d = SZ.data || {}; SZ.busy = "ekle"; render();
+  try{ const id = uid(), me = S.me, t = today();
+    let buyuk = null, kucuk = SZ.onizleme || null;
+    if(SZ.foto){ [buyuk, kucuk] = await Promise.all([resimKucult(SZ.foto, 1280, 420000), resimKucult(SZ.foto, 260, 40000)]); }
+    if(buyuk) await setDoc(doc(fdb,"soruFoto",id), {sid:me, data:buyuk});
+    const q = {sid:me, ders: d.ders || "Diğer", konu: d.konu || "", not: "ZEK AI ile çözdüm, tekrar edeceğim", at: nowISO(), durum: "bekliyor", thumb: kucuk, zekId: SZ.id, tekrarAsama: 0, tekrarTarih: addDays(t, TEKRAR_GUN[0]), tekrarBas: t};
+    if(!q.thumb) delete q.thumb;
+    await setDoc(doc(fdb,"sorular",id), q); S.sorular.set(id, q); toast("Takıldığım sorulara eklendi 📌 1 hafta sonra hatırlatacağım"); }
+  catch(e){ toast("Eklenemedi: " + (e.message||e)); }
+  finally{ SZ.busy = ""; render(); } }
+/* Ana sayfa: bugün tekrar günü gelen sorular (sabah 09:00'da bildirim de gider) */
+function bugunSorularKart(){ const L = [...S.sorular.entries()].filter(([,q])=>q.sid===S.me && tekrarGunu(q)).sort((a,b)=>String(a[1].tekrarTarih).localeCompare(String(b[1].tekrarTarih)));
+  if(!L.length) return "";
+  const asama = q => (q.tekrarAsama||0) >= TEKRAR_GUN.length-1 ? "Son tekrar" : "1. tekrar";
+  return `<section class="bsk" aria-label="Bugün bakılacak sorular">
+    <div class="bskh"><span class="bski" aria-hidden="true">🔁</span><div class="bskt"><b>Bugün bakılacak sorular</b><small>Önce kendin çöz, sonra çözüme bak</small></div><span class="bskn num">${L.length}</span></div>
+    <div class="bsks">${L.map(([id,q])=>`<button class="bskq" data-act="sheet" data-v="soru" data-id="${id}">
+      <span class="bskimg">${q.thumb?`<img src="${q.thumb}" alt="" loading="lazy">`:`<span class="sqph">${icon("note")}</span>`}</span>
+      <span class="bskm"><b data-c="${dersKodu(q.ders||"")}">${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}<i>${asama(q)}</i></span></button>`).join("")}</div>
+    <button class="btn pri full bskgo" data-act="sheet" data-v="soru" data-id="${L[0][0]}">Tekrara başla →</button></section>`; }
+const tekrarGunu = q => q && q.zekId && q.durum!=="cozuldu" && q.tekrarTarih && q.tekrarTarih <= today();
+/* Tekrar sonucu: çözebildiyse sonraki aşamaya (1 hafta → 1 ay), ikisini de geçince çözüldü; çözemediyse 1 hafta sonra yeniden */
+function tekrarSonuc(id, oldu){ const q = S.sorular.get(id); if(!q) return; const t = today(), y = {...q};
+  if(oldu){ if((q.tekrarAsama||0) >= TEKRAR_GUN.length-1){ y.durum = "cozuldu"; y.cozAt = nowISO(); y.tekrarTarih = null; y.tekrarAsama = TEKRAR_GUN.length; }
+    else { y.tekrarAsama = (q.tekrarAsama||0) + 1; const bas = q.tekrarBas || String(q.at||"").slice(0,10) || t, hedef = addDays(bas, TEKRAR_GUN[y.tekrarAsama]); y.tekrarTarih = hedef > addDays(t, 7) ? hedef : addDays(t, 7); } }
+  else { y.tekrarAsama = 0; y.tekrarBas = t; y.tekrarTarih = addDays(t, TEKRAR_GUN[0]); }
+  S.sorular.set(id, y);
+  updateDoc(doc(fdb,"sorular",id), new FieldPath("durum"), y.durum, new FieldPath("cozAt"), y.cozAt || null, new FieldPath("tekrarAsama"), y.tekrarAsama, new FieldPath("tekrarTarih"), y.tekrarTarih || null, new FieldPath("tekrarBas"), y.tekrarBas || null).catch(()=>toast("Kaydedilemedi"));
+  closeSheet(); render(); toast(oldu ? (y.durum==="cozuldu" ? "Harika! Bu soruyu artık biliyorsun 🎉" : `Süper 💪 ${trDate(y.tekrarTarih)} tarihinde son kez soracağım`) : `Sorun değil, ${trDate(y.tekrarTarih)} tarihinde tekrar soracağım`); }
 function pSoruCoz(){
   const s = !A() && st(), c = aiC(), yuk = SZ.busy==="coz";
   const head = topbar(`<h1 class="ttl">${zkGoster() ? "ZEK AI" : "Soru Çözüm"}</h1>`, "", `<button class="iconbtn" data-act="go" data-v="${A()?"ayarlar":"home"}" aria-label="Geri">${icon("back")}</button>`);
@@ -3255,12 +3309,13 @@ function pSoruCoz(){
       ${SZ.hata ? `<div class="err" style="display:block">${esc(SZ.hata)}</div>` : ""}
       <button class="btn pri full" data-act="szgonder" ${SZ.kalan===0 && !aiC().sinirsiz?"disabled":""}>${SZ.mod==="coz" ? "Soruyu çöz" : "İpucu ver"}</button>
       ${aiC().sinirsiz ? `<p class="faint small" style="margin:0;text-align:center">Önce kendin dene, takıldığın yerde fotoğrafını at.</p>` : `<p class="faint small" style="margin:0;text-align:center">Kolay sorular 1 hak, zor sorular 3 hak. Okunamayan fotoğraf hak düşürmez.</p>`}</div>`;
-  const devam = SZ.data && SZ.data.okunabildi!==false && (SZ.shown >= (SZ.data.adimlar||[]).length || SZ.mod==="ipucu") ? `<div class="card szdevam">
+  const devam = !SZ.salt && SZ.data && SZ.data.okunabildi!==false && (SZ.shown >= (SZ.data.adimlar||[]).length || SZ.mod==="ipucu") ? `<div class="card szdevam">
       <b class="small">Aklına takılanı sor</b>
       <div class="szask"><textarea id="szSor" rows="1" placeholder="ör. 2. adımda neden 16,8'i çıkardık?"></textarea><button class="btn pri" data-act="szsor" ${SZ.busy?"disabled":""}>Sor</button></div></div>` : "";
   const sohbet = SZ.sohbet.map(m=>m.r==="me" ? `<div class="szmsg me">${szInline(m.t)}</div>` : (zkGoster() ? `<div class="zkrow"><img class="zkmini" src="${m.t==="…" ? "/zekai-dusunuyor.webp" : "/zekai.webp"}" alt="ZEK AI" width="32" height="32"><div class="szmsg ai">${m.t==="…" ? `<span class="szdots"><i></i><i></i><i></i></span> ZEK AI düşünüyor…` : szMd(m.t)}</div></div>` : `<div class="szmsg ai">${m.t==="…" ? `<span class="szdots"><i></i><i></i><i></i></span> Düşünüyor…` : szMd(m.t)}</div>`)).join("");
-  const alt = SZ.data || yuk ? `<div class="pills" style="justify-content:space-between"><button class="btn" data-act="szyeni" ${SZ.busy?"disabled":""}>+ Yeni soru</button>${SZ.hak && !aiC().sinirsiz ? `<span class="faint small" style="align-self:center">${SZ.hak} hak kullanıldı</span>` : ""}</div>` : "";
-  return `${head}<div class="page sz">${SZ.data || yuk ? "" : bonus}${form}${yuk ? szYukleniyor() : ""}${SZ.hata && SZ.data ? `<div class="err" style="display:block">${esc(SZ.hata)}</div>` : ""}<div class="szsol">${szCozum()}</div>${szBenzer()}${sohbet ? `<div class="szchat">${sohbet}</div>` : ""}${devam}${alt}
+  const alt = SZ.salt ? `<div class="pills"><button class="btn" data-act="szdon">← Geri dön</button></div>` : SZ.data || yuk ? `<div class="pills" style="justify-content:space-between"><button class="btn" data-act="szyeni" ${SZ.busy?"disabled":""}>+ Yeni soru</button>${SZ.hak && !aiC().sinirsiz ? `<span class="faint small" style="align-self:center">${SZ.hak} hak kullanıldı</span>` : ""}</div>` : "";
+  const gecBanner = SZ.gecmis && SZ.data ? `<div class="szgecmis">${A() ? `<b>${esc(S.students.get(SZ.gecmis.sid)?.name || "Öğrenci")}</b> · ` : "Bu soruyu "}${trDate(String(SZ.gecmis.at||"").slice(0,10))}${A() ? " tarihinde çözdürdü" : " tarihinde çözdürdün"}${SZ.don ? ` <button class="link small" data-act="szdon">← Geri dön</button>` : ""}</div>` : "";
+  return `${head}<div class="page sz">${gecBanner}${SZ.data || yuk ? "" : bonus}${form}${!A() && !SZ.data && !yuk ? szGecmisHTML() : ""}${yuk ? szYukleniyor() : ""}${SZ.hata && SZ.data ? `<div class="err" style="display:block">${esc(SZ.hata)}</div>` : ""}<div class="szsol">${szCozum()}</div>${szBenzer()}${sohbet ? `<div class="szchat">${sohbet}</div>` : ""}${devam}${alt}
     ${!SZ.data && !yuk ? `<p class="faint small" style="text-align:center;margin:0">Yapay zekâ hata yapabilir. Cevap anahtarındaki şıkla karşılaştırarak kontrol eder; tutmazsa “emin değilim” der.</p>` : ""}</div>`;
 }
 async function szFotoSec(file){ if(!file) return; SZ.hata = ""; SZ.foto = file; try{ if(SZ.fotoUrl) URL.revokeObjectURL(SZ.fotoUrl); SZ.fotoUrl = URL.createObjectURL(file); }catch(_){ SZ.fotoUrl = ""; } try{ SZ.onizleme = await resimKucult(file, 360, 60000); }catch(e){ SZ.foto = null; SZ.hata = "Bu fotoğraf açılamadı. Başka bir fotoğraf dene."; } render(); }
@@ -3275,7 +3330,7 @@ async function szGonder(tekrar){
     const r = await callAi("soruCoz", { resim, kucuk, metin, anahtar: SZ.key==="yok" ? "" : SZ.key, anahtarYok: SZ.key==="yok", tekrar: eski || undefined });
     SZ.data = r.cozum; SZ.id = r.id; SZ.model = r.model; SZ.hak = (tekrar ? SZ.hak : 0) + (r.hak||0);
     if(r.kalan!=null && !A()){ SZ.kalan = r.kalan; SZ.toplam = r.toplam; }
-    SZ.shown = SZ.mod==="coz" ? 1 : 0; SZ.hints = 1;
+    SZ.shown = SZ.mod==="coz" ? 1 : 0; SZ.hints = 1; SZG.liste = null; /* geçmiş listesi bir sonraki açılışta tazelensin */
   }catch(e){ console.warn("soruCoz", e); SZ.hata = szHata(e); }
   finally{ clearInterval(szAsama); SZ.busy = ""; render(); window.scrollTo(0,0); }
 }
@@ -3284,7 +3339,7 @@ async function szTakip(tur, gorunen, metin, adim){
   if(tur==="adim") SZ.aciklama[adim] = "…"; else if(tur==="benzer"){ SZ.benzer = null; SZ.benzerSec = ""; SZ.sohbet.push({r:"ai", t:"…"}); } else { SZ.sohbet.push({r:"me", t:gorunen}, {r:"ai", t:"…"}); }
   render(); const yer = tur==="adim" ? null : document.querySelector(".szmsg:last-child"); if(yer) yer.scrollIntoView({behavior:"smooth", block:"center"});
   try{
-    const r = await callAi("soruTakip", { tur, baglam: szBaglam(), metin, adim: adim!=null ? adim+1 : undefined });
+    const r = await callAi("soruTakip", { tur, baglam: szBaglam(), metin, gorunen: gorunen || undefined, adim: adim!=null ? adim+1 : undefined, soruId: SZ.id || undefined });
     if(tur==="adim") SZ.aciklama[adim] = r.metin || "";
     else if(tur==="benzer"){ SZ.sohbet.pop(); SZ.benzer = r.benzer; }
     else SZ.sohbet[SZ.sohbet.length-1] = {r:"ai", t:(r.metin||"").trim() || "⚠️ Bu soruya cevap üretemedim. Sorunu biraz farklı yazıp tekrar dene."};
@@ -3307,6 +3362,10 @@ function szAct(a, b, v){
     case "szchip": if(v==="benzer") szTakip("benzer"); else if(v==="basit") szTakip("sohbet", "Baştan, daha basit anlatır mısın?", "Bu soruyu hiç bilmeyen birine anlatır gibi baştan, çok basit anlat. Günlük hayattan küçük bir benzetme kullanabilirsin."); else szTakip("sohbet", "Sınavda en hızlı yol ne?", "Bu soruyu sınavda en hızlı nasıl çözerim? Kısa yol, eleme ya da pratik bir yöntem varsa göster; en fazla 4 madde."); return true;
     case "szsor": { const t = $("#szSor"), q = t && t.value.trim(); if(q) szTakip("sohbet", q, q); return true; }
     case "szsec": SZ.benzerSec = v; render(); return true;
+    case "szsoruekle": szSoruyaEkle(); return true;
+    case "szdon": { const d = SZ.don || (A() ? "aipanel" : "socoz"), k = SZ.kalan, tp = SZ.toplam; SZ = SZ_BOS(); SZ.kalan = k; SZ.toplam = tp; S.view = d; if(d==="socoz") szGecmisYukle(); render(); window.scrollTo(0,0); return true; }
+    case "szgac": szAc(v, b && b.dataset.don); return true;
+    case "szgay": szGecmisYukle(v); return true;
     case "szyeni": { const k = SZ.kalan, tp = SZ.toplam, m = SZ.mod; SZ = SZ_BOS(); SZ.kalan = k; SZ.toplam = tp; SZ.mod = m; render(); window.scrollTo(0,0); return true; }
     case "szbonuskapat": { const s = st(); if(s && s.aiBonus){ s.aiBonusGoruldu = s.aiBonus.at; save(); } render(); return true; }
   }
@@ -3329,7 +3388,7 @@ function aiAyarHTML(){ const c = aiC();
     <label class="f">Bonus için en az haftalık program uyumu (%)<input type="number" min="0" max="100" step="5" data-ainum="bonusUyum" value="${c.bonusUyum}"></label>`}
     <p class="faint small" style="margin:0">${c.sinirsiz ? "Öğrenci kalan hak görmez; günlük ya da aylık sınıra gelince nazik bir mesaj görür. Harcama panelinden bir öğrenciye “+10” ile ek soru açabilirsin." : "Kolay sorular 1 hak (hızlı model), zor ya da cevap anahtarıyla uyuşmayan sorular 3 hak (güçlü model)."} Bütçe tavana gelince sistem kendiliğinden durur. Kurulum için Anthropic API anahtarının GitHub'a eklenmiş olması gerekir.</p>
     <div class="pills"><button class="btn sm pri" data-act="go" data-v="aipanel">${icon("chart","xs")} Kullanım ve harcama</button><button class="btn sm" data-act="go" data-v="socoz">${icon("search","xs")} Kendin dene</button></div>`; }
-const AIP = { ay:"", kul:[], sorular:[], yuk:false, hata:"" };
+const AIP = { ay:"", kul:[], sorular:[], yuk:false, hata:"", filtre:"" };
 /* 11 Aralık 2026: ilk anlık görüntü uygulama hafızasından (eski kopya) gelebilir; eskiden onu alıp dinlemeyi kesiyordu, panel günlerce eski veriyi gösteriyordu.
    Artık hafızadaki hemen gösterilir, sunucudan güncel veri gelene kadar dinlenir, sonra dinleme kapanır. */
 function aipYukle(){ const ay = aiAy(); AIP.ay = ay; AIP.yuk = true; AIP.hata = ""; let n = 0; const bitti = () => { if(++n===2) AIP.yuk = false; if(S.view==="aipanel") render(true); };
@@ -3337,7 +3396,7 @@ function aipYukle(){ const ay = aiAy(); AIP.ay = ay; AIP.yuk = true; AIP.hata = 
     u = onSnapshot(q0, {includeMetadataChanges:true}, q => { isle(q); if(!q.metadata.fromCache){ kapat(); if(ilk){ ilk = false; bitti(); } else if(S.view==="aipanel") render(true); } else if(ilk){ ilk = false; bitti(); } }, e => { if(q0 === undefined) return; AIP.hata = AIP.hata || "Veriler okunamadı."; if(ilk){ ilk = false; bitti(); } kapat(); });
     setTimeout(kapat, 60000); };
   dinle(query(collection(fdb, "aiKullanim"), where("ay","==",ay)), q => { AIP.kul = q.docs.map(d=>({id:d.id, ...d.data()})); });
-  dinle(query(collection(fdb, "aiSorular"), where("ay","==",ay)), q => { AIP.sorular = q.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>a.at<b.at?1:-1).slice(0,40); }); }
+  dinle(query(collection(fdb, "aiSorular"), where("ay","==",ay)), q => { AIP.sorular = q.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>a.at<b.at?1:-1); }); }
 function cAiPanel(){
   if(AIP.ay !== aiAy() && !AIP.yuk) aipYukle();
   const c = aiC(), g = AIP.kul.find(k=>k.id.endsWith("_genel")) || {}, harc = g.dolar || 0, t = today(), gun = +t.slice(8,10), gs = new Date(+t.slice(0,4), +t.slice(5,7), 0).getDate();
@@ -3353,8 +3412,10 @@ function cAiPanel(){
     <div class="card"><div class="sech"><h3>Günlük harcama</h3><span class="faint small">${shortDate(days[0])} – ${shortDate(days[gs-1])}</span></div><div class="aip-bar" style="margin-top:10px">${gv.map((v,i)=>`<i style="height:${v/mx*100}%;${days[i]===t?"opacity:1;background:var(--ac2)":""}" title="${shortDate(days[i])}: ${v.toFixed(3)} $"></i>`).join("")}</div></div>
     <div class="card"><div class="sech"><h3>Öğrenciler</h3><span class="faint small">${c.acik==="kapali" ? "Soru Çözüm kapalı" : c.acik==="pilot" ? "Sadece seçilen öğrenciler" : "Tüm öğrenciler"}</span></div>
       ${ogr.length ? `<div style="overflow-x:auto"><table class="aip-tbl"><thead><tr><th>Öğrenci</th><th class="num">Hak</th><th class="num">Soru</th><th class="num">Güçlü</th><th class="num">$</th><th></th></tr></thead><tbody>${ogr.map(o=>`<tr><td>${esc(o.x.name)}${o.k.bonus?` <span class="pill ac">+${o.k.bonus} bonus</span>`:""}</td><td class="num">${c.sinirsiz ? (o.k.soru||0) : (o.k.kullanilan||0)}/${o.top}</td><td class="num">${o.k.soru||0}</td><td class="num">${o.k.zor||0}</td><td class="num">${(o.k.dolar||0).toFixed(2)}</td><td><button class="btn sm" data-act="aiekhak" data-id="${o.id}">+10 hak</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">${AIP.yuk ? "Yükleniyor…" : "Henüz kullanan yok. Ayarlar'dan Soru Çözüm'ü açabilirsin."}</div>`}</div>
-    <div class="card"><div class="sech"><h3>Son sorular</h3><span class="faint small">${AIP.sorular.length} soru</span></div>
-      ${AIP.sorular.length ? AIP.sorular.map(q=>`<div class="aip-q">${q.kucuk?`<img src="${q.kucuk}" alt="">`:`<span class="ri">${icon("note","sm")}</span>`}<div style="min-width:0;flex:1"><b class="small">${esc(S.students.get(q.sid)?.name || "Koç denemesi")}</b> <span class="faint small">· ${ago(q.at)}</span><div class="small muted">${esc([q.ders, q.konu].filter(Boolean).join(" · ") || "—")}</div></div><span class="pill ${q.model==="zor"?"":"ac"}">${q.model==="zor"?"Güçlü":"Hızlı"}</span>${q.anahtar==="uyumsuz"||q.emin===false?`<span class="pill" style="background:var(--warns);color:var(--warn)">emin değil</span>`:""}</div>`).join("") : `<div class="empty">Bu ay henüz soru yok.</div>`}</div>
+    ${(()=>{ const SL = AIP.sorular.filter(q=>!AIP.filtre || q.sid===AIP.filtre), kim = [...new Set(AIP.sorular.map(q=>q.sid))].filter(id=>S.students.has(id)).sort((a,b)=>S.students.get(a).name.localeCompare(S.students.get(b).name,"tr"));
+    return `<div class="card"><div class="sech"><h3>Son sorular</h3><span class="faint small">${SL.length} soru · çözümü görmek için dokun</span></div>
+      <select class="aipfiltre" data-aipfiltre="1" aria-label="Öğrenciye göre süz"><option value="">Tüm öğrenciler</option>${kim.map(id=>`<option value="${id}" ${AIP.filtre===id?"selected":""}>${esc(S.students.get(id).name)} (${AIP.sorular.filter(q=>q.sid===id).length})</option>`).join("")}</select>
+      ${SL.length ? SL.slice(0,60).map(q=>`<button class="aip-q szgq" data-act="szgac" data-v="${q.id}" data-don="aipanel">${q.kucuk?`<img src="${q.kucuk}" alt="">`:`<span class="ri">${icon("note","sm")}</span>`}<div style="min-width:0;flex:1;text-align:left"><b class="small">${esc(S.students.get(q.sid)?.name || "Koç denemesi")}</b> <span class="faint small">· ${ago(q.at)}</span><div class="small muted">${esc([q.ders, q.konu].filter(Boolean).join(" · ") || "—")}</div></div><span class="pill ${q.model==="zor"?"":"ac"}">${q.model==="zor"?"Güçlü":"Hızlı"}</span>${q.anahtar==="uyumsuz"||q.emin===false?`<span class="pill" style="background:var(--warns);color:var(--warn)">emin değil</span>`:""}</button>`).join("") : `<div class="empty">Bu ay henüz soru yok.</div>`}</div>`; })()}
   </div>`; }
 async function aiEkHak(sid){ const id = `${aiAy()}_${sid}`, k = AIP.kul.find(z=>z.id===id) || {}, ek = (k.ekHak||0) + 10;
   try{ await setDoc(doc(fdb, "aiKullanim", id), { sid, ay: aiAy(), ekHak: ek }, { merge: true }); const i = AIP.kul.findIndex(z=>z.id===id); if(i>=0) AIP.kul[i] = {...AIP.kul[i], ekHak: ek}; else AIP.kul.push({id, sid, ay:aiAy(), ekHak: ek}); toast(`${S.students.get(sid)?.name || "Öğrenci"} · +10 soru hakkı verildi`); render(); }
@@ -3951,6 +4012,9 @@ function openSheet(kind, el){
     return sheet(`<h3>${esc(q.ders||"Soru")}${q.konu?` · ${esc(q.konu)}`:""}</h3>
       <div class="sqbig"><img id="sq-big" src="${q.thumb||""}" alt="Soru" data-act="sqac"></div>
       <p class="faint small" style="margin:-4px 0 0">${trDate((q.at||"").slice(0,10))} eklendi${q.durum==="cozuldu"&&q.cozAt?` · ${trDate(q.cozAt.slice(0,10))} çözüldü`:""} · büyütmek için resme dokun</p>
+      ${q.zekId ? `<div class="sqtekrar">${q.durum==="cozuldu" ? `<span>✓ Tekrarlar tamamlandı</span>` : q.tekrarTarih ? `<span>🔁 ${q.tekrarTarih<=today() ? "<b>Bugün tekrar günü</b>" : `Sonraki tekrar: <b>${trDate(q.tekrarTarih)}</b>`} · ${(q.tekrarAsama||0)+1}/${TEKRAR_GUN.length}</span>` : ""}
+        ${!A() && tekrarGunu(q) ? `<p class="small" style="margin:6px 0">Önce bu soruyu kendin çöz. Sonra çözüme bakıp sonucunu işaretle.</p><div class="pills"><button class="btn sm pri" data-act="sqtekrar" data-id="${id}" data-v="1">${icon("check","xs")} Çözebildim</button><button class="btn sm" data-act="sqtekrar" data-id="${id}" data-v="0">Yine yapamadım</button></div>` : ""}
+        <button class="btn sm full" data-act="szgac" data-v="${esc(q.zekId)}" data-don="sorular" style="margin-top:8px">${zkGoster() ? "ZEK AI çözümünü gör" : "Çözümü gör"}</button></div>` : ""}
       ${q.not?`<div class="card" style="padding:10px 12px;box-shadow:none;border:1px solid var(--line)"><b class="small">Öğrencinin notu</b><p class="small" style="margin:4px 0 0">${esc(q.not)}</p></div>`:""}
       ${A() ? `<label class="f">Koç notu <span class="faint" style="font-weight:500">· öğrenci görür</span><input type="text" id="sq-knot" data-sqnot="${id}" value="${esc(q.kocNot||"")}" placeholder="ör. Bu konudan 20 soru daha çöz"></label>` : (q.kocNot?`<div class="card" style="padding:10px 12px;box-shadow:none;background:var(--acs)"><b class="small">Koçunun notu</b><p class="small" style="margin:4px 0 0">${esc(q.kocNot)}</p></div>`:"")}
       <div class="acts"><button type="button" class="btn" data-act="sqsil" data-id="${id}">${icon("trash","xs")} Sil</button><button type="button" class="btn ${q.durum==="cozuldu"?"":"pri"}" data-act="sqdurum" data-id="${id}">${q.durum==="cozuldu"?"Bekleyene al":`${icon("check","xs")} Çözüldü`}</button><button type="button" class="btn" data-close>Kapat</button></div>`); }
@@ -4270,7 +4334,7 @@ document.addEventListener("click", e=>{
     case "onzac": onzAc(); break;
     case "onzkapat": onzKapat(); break;
     case "pushon": enablePush(); break;
-    case "go": S.view=v; if(v==="socoz") szKullanimYukle(); if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="hizli") htAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
+    case "go": S.view=v; if(v==="socoz"){ szKullanimYukle(); if(!SZ.data) szGecmisYukle(SZG.ay || undefined); } if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="hizli") htAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
     case "bell": S.view="bildirim"; render(); window.scrollTo(0,0); break;
     case "open": if(!b.dataset.id) break; S.cur=b.dataset.id; S.week=curStart(st()); S.view="detay"; S.dtab="ozet"; render(); window.scrollTo(0,0); break;
     case "dtab": S.dtab=v; if(v==="program"){ S.pmode="gun"; S.day=today(); S.week=curStart(st()); } render(); break;
@@ -4356,6 +4420,7 @@ document.addEventListener("click", e=>{
     case "bke": S.blk.ex = v; S.blk.konu = []; { const k = $("#bk-konu"); if(k) k.innerHTML = blkKonuHTML(st(), S.blk); } blkGuncelle(); break;
     case "bkt": S.blk.tur = v; if(v==="deneme") S.blk.konu = []; { const k = $("#bk-konu"); if(k) k.innerHTML = blkKonuHTML(st(), S.blk); } blkGuncelle(); break;
     case "sqf": S.sqf = v; render(); break;
+    case "sqtekrar": tekrarSonuc(b.dataset.id, b.dataset.v==="1"); break;
     case "sqdurum": { const id = b.dataset.id, q = S.sorular.get(id); if(!q) break; const cz = q.durum!=="cozuldu"; const yeni = {...q, durum: cz?"cozuldu":"bekliyor", cozAt: cz?nowISO():null};
       S.sorular.set(id, yeni); updateDoc(doc(fdb,"sorular",id), new FieldPath("durum"), yeni.durum, new FieldPath("cozAt"), yeni.cozAt).catch(e=>toast("Kaydedilemedi")); closeSheet(); render(); toast(cz?"Çözüldü olarak işaretlendi 🎉":"Bekleyenlere alındı"); break; }
     case "sqsil": { if(!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Silinsin mi? Tekrar dokun"; break; } const id = b.dataset.id; S.sorular.delete(id);
@@ -4453,6 +4518,7 @@ document.addEventListener("change", e=>{
   if(t.id==="duy-hepsi"){ const l = $("#duy-liste"); if(l) l.hidden = t.checked; return; }
   if((t.id==="szFoto" || t.id==="szKamera" || t.id==="szGaleri") && t.files && t.files[0]){ szFotoSec(t.files[0]); return; }
   if((t.id==="krn-file" || t.classList.contains("krn-in")) && t.files && t.files.length){ const fl = [...t.files]; t.value = ""; karneOku(fl); return; }
+  if(t.dataset && t.dataset.aipfiltre){ AIP.filtre = t.value; render(true); return; }
   if(t.dataset && t.dataset.krel!=null && KR && KR.denemeler){ const x = KR.denemeler[+t.dataset.krel]; if(x){ x.elle[+t.dataset.j] = t.value; } return; }
   if(t.dataset && t.dataset.krsec!=null && KR && KR.denemeler){ const x = KR.denemeler[+t.dataset.krsec]; if(x){ x.sec = t.checked; t.closest(".krn")?.classList.toggle("on", t.checked); } return; }
   if((t.id==="sq-file" || t.id==="sq-cam") && t.files && t.files[0]){ S.sqDosya = t.files[0]; const pv = $("#sq-prev"); if(pv) pv.innerHTML = `<img src="${URL.createObjectURL(t.files[0])}" alt="">`; return; }

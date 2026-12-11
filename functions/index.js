@@ -420,6 +420,9 @@ export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstan
   const kucuk = typeof d.kucuk === "string" && d.kucuk.startsWith("data:image/jpeg;base64,") && d.kucuk.length < 60000 ? d.kucuk : null;
   const ref = await db.collection("aiSorular").add({ sid: x.sid, ay: x.ay, at: new Date().toISOString(), ders: r.ders || "", konu: r.konu || "", zorluk: r.zorluk || "", soru: String(r.soru || "").slice(0, 400),
     cevap: (r.cevap && r.cevap.sik) || "", anahtar: r.anahtar, emin: r.emin !== false, model, neden: neden || null, hak, dolar: Math.round(dolar * 1e5) / 1e5, kucuk, okunabildi: r.okunabildi !== false });
+  /* Çözümün tamamı ayrı belgede (11 Aralık 2026): öğrenci sonradan, koç da istediğinde açıp bakabilsin. Liste sorguları hafif kalsın diye aiSorular'a konmaz. */
+  try { const cz = JSON.parse(JSON.stringify(r)); if (JSON.stringify(cz).length < 300000) await db.doc(`aiCozumler/${ref.id}`).set({ sid: x.sid, ay: x.ay, at: new Date().toISOString(), model, mod: d.mod === "ipucu" ? "ipucu" : "coz", anahtar: anahtar || "", cozum: cz, takip: [] }); }
+  catch (e) { logger.warn("aiCozumler", e.message); }
   /* Gerçek hatalardan öğrenme: anahtar uyuşmazlığı, öğrencinin "yanlış" demesi, model anlaşmazlığı → aiHatalar (anonim) */
   const hataNeden = tekrar ? "ogrenci-yanlis-dedi" : r.anahtar === "uyumsuz" ? "anahtar-uyusmuyor" : (hizli && guclu && sikOf(hizli) !== sikOf(guclu)) ? "model-anlasmazligi" : neden === "sozel-oy" ? "sozel-oy" : "";
   if (hataNeden) await db.collection("aiHatalar").add({ at: new Date().toISOString(), soruId: ref.id, neden: hataNeden, ders: r.ders || "", konu: r.konu || "", soru: String(r.soru || "").slice(0, 600), siklar: r.siklar || null,
@@ -441,7 +444,13 @@ export const soruTakip = onCall({ timeoutSeconds: 120, maxInstances: 5 }, async 
   if (!a.text.trim()) { logger.warn("takip boş yanıt", tur, a.stop); a = await claude(c.modelZor, istek, tur === "benzer" ? 1500 : 900); dolar += maliyet(c, "zor", a.usage); } /* boş geldiyse güçlü model */
   await aiKaydet(x, { dolar, takip: 1 });
   if (!a.text.trim()) throw new HttpsError("unavailable", "bos-yanit");
-  if (tur === "benzer") { const q = jsonCikar(a.text); if (!q || !q.soru || !q.siklar) throw new HttpsError("unavailable", "benzer-okunamadi"); return { benzer: q }; }
+  /* Takip soruları da çözüm kaydına eklenir (öğrenci geri dönünce ve koç bakınca görsün) */
+  const ekle = async kayit => { const id = String(d.soruId || ""); if (!/^[A-Za-z0-9]{10,40}$/.test(id)) return;
+    try { const ref = db.doc(`aiCozumler/${id}`), sn = await ref.get(); const v = sn.exists ? sn.data() : null;
+      if (v && (v.sid === x.sid || x.koc) && (v.takip || []).length < 60) await ref.update({ takip: FieldValue.arrayUnion(JSON.parse(JSON.stringify({ tur, at: new Date().toISOString(), ...kayit }))) }); }
+    catch (e) { logger.warn("takip kayıt", e.message); } };
+  if (tur === "benzer") { const q = jsonCikar(a.text); if (!q || !q.soru || !q.siklar) throw new HttpsError("unavailable", "benzer-okunamadi"); await ekle({ benzer: q }); return { benzer: q }; }
+  await ekle({ adim: Number(d.adim) || null, soru: String(d.gorunen || d.metin || "").slice(0, 600), cevap: a.text.slice(0, 6000) });
   return { metin: a.text };
 });
 
@@ -565,6 +574,18 @@ export const karneHazir = onSchedule({ schedule: "0 0 * * 1", timeZone: TZ, retr
     try { const r = await pushTo(tk, "📊 Haftalık veli özetin hazır", "İstersen veline WhatsApp'tan gönderebilirsin: Daha Fazla → Haftalık karnem (bildirime dokununca açılır).", "/?ac=karne"); await dropBadStudentTokens(d.id, r.bad); giden++; }
     catch (e) { logger.error("karne bildirimi", d.id, e); } }
   logger.info("karne bildirimi", { giden, toplam: q.size });
+});
+
+/* Takıldığım sorular tekrarı (11 Aralık 2026): öğrenci ZEK AI'ın çözdüğü soruyu "Takıldığım sorular"a ekleyince 1 hafta ve 1 ay sonra
+   tekrar etmesi hatırlatılır. Her sabah 09:00'da tekrar günü gelmiş sorusu olan öğrenciye bildirim gider (koçun isteği); sorular ana sayfada "Bugün bakılacak sorular" kartında görünür. */
+export const tekrarHatirlat = onSchedule({ schedule: "0 9 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+  const { date } = istanbulNow(), q = await db.collection("sorular").where("tekrarTarih", "<=", date).get(), say = new Map();
+  q.docs.forEach(d => { const v = d.data(); if (v.durum !== "cozuldu" && v.sid) say.set(v.sid, (say.get(v.sid) || 0) + 1); });
+  let giden = 0;
+  for (const [sid, n] of say) { try { const s = (await db.doc(`students/${sid}`).get()).data(); const tk = s ? studentTokens(s) : []; if (!tk.length) continue;
+    const r = await pushTo(tk, "🔁 Bugün bakılacak sorular", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/"); await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
+    catch (e) { logger.error("tekrar bildirimi", e); } }
+  logger.info("tekrar hatırlatma", { ogrenci: say.size, soru: q.size, giden });
 });
 
 /* ===================== Mesajlaşma: yeni mesajda karşı tarafa bildirim ===================== */
