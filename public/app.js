@@ -1265,8 +1265,17 @@ function oturumSil(d, key){ const s = st(), o = s && ((s.oturum||{})[d]||{})[key
 let MASAMOD = null;
 async function masaAc(){ const s = st(); if(!s || !s.timer) return; MASAMOD = {kilit:null};
   try{ if(navigator.wakeLock) MASAMOD.kilit = await navigator.wakeLock.request("screen"); }catch(e){}
-  const o = document.createElement("div"); o.id = "masa"; o.innerHTML = `<div class="msust"><button data-act="masakapat">✕ Çık</button><span>${MASAMOD.kilit ? "🔆 Ekran açık kalır" : "⚠️ Bu telefon ekranı açık tutmaya izin vermedi; ekran kendiliğinden kararabilir. Sayaç yine de çalışmaya devam eder."}</span></div><div class="msor" id="msor"></div>
+  const o = document.createElement("div"); o.id = "masa"; o.innerHTML = `<div class="msust"><button data-act="masakapat">✕ Çık</button><span id="mskilit">${masaKilitYazi()}</span></div><div class="msor" id="msor"></div>
     <div class="msalt"><button class="msdur" data-act="${s.timer.task?"tgbitir":"tstop"}" data-v="ara" aria-label="Durdur ve kaydet">❚❚</button><small>Durdur ve kaydet</small></div>`; document.body.appendChild(o); masaCiz(); }
+/* Ekranı açık tutma izni alınamazsa: telefona göre yol tarifi + "Tekrar dene" (dokunuşla istenince çoğu telefon izin verir).
+   Web uygulaması telefonun Ayarlar sayfasını doğrudan açamaz. */
+function masaKilitYazi(){ if(MASAMOD && MASAMOD.kilit) return "🔆 Ekran açık kalır";
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), yol = ios
+    ? "Düşük Güç Modu açıksa kapat (Denetim Merkezi'ndeki pil simgesi) ya da Ayarlar → Ekran ve Parlaklık → Otomatik Kilit → Hiçbir Zaman."
+    : "Pil tasarrufu açıksa kapat ya da Ayarlar → Ekran → Ekran zaman aşımı süresini uzat.";
+  return `<span class="msuy"><b>⚠️ Ekran kendiliğinden kararabilir</b> Sayaç yine de çalışmaya devam eder.<small>${yol}</small><button class="mstekrar" data-act="masakilit">Ekranı açık tutmayı tekrar dene</button></span>`; }
+async function masaKilitIste(){ if(!MASAMOD) return; try{ if(navigator.wakeLock) MASAMOD.kilit = await navigator.wakeLock.request("screen"); }catch(e){}
+  const el = $("#mskilit"); if(el) el.innerHTML = masaKilitYazi(); if(!MASAMOD.kilit) toast("Telefon yine izin vermedi; alttaki adımı dene."); }
 function masaCiz(){ const el = $("#msor"), s = st(); if(!el) return; if(!s || !s.timer){ masaKapat(); return; }
   const sn = timerMin(s)*60, rek = Math.max(odakRekoru(s), 30), L = 2*Math.PI*116, oran = Math.min(1, sn/60/rek), ders = timerDers(s), kay = Math.floor(Date.now()/60000)%7 - 3;
   el.style.transform = `translate(${kay}px, ${-kay}px)`; /* ekranda iz kalmasın diye hafifçe kayar */
@@ -4582,6 +4591,7 @@ document.addEventListener("click", e=>{
     case "otsil": if(confirm("Bu elle eklenen çalışma silinsin mi?")){ oturumSil(b.dataset.date, v); render(); toast("Silindi"); } break;
     case "masaac": masaAc(); break;
     case "masakapat": masaKapat(); break;
+    case "masakilit": masaKilitIste(); break;
     case "grsec": GR.sec = v; render(); break;
     case "kockron": kocKronometre(); break;
     case "grsekme": GR.sekme = v; render(); break;
