@@ -4,7 +4,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
-import { sayacIsle } from "./sayac.js";
+import { sayacIsle, GUN_BAS_SAAT } from "./sayac.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -32,10 +32,12 @@ const PROJECT = process.env.GCLOUD_PROJECT || "zekacademy-59b2f";
 const TZ = "Europe/Istanbul";
 
 /* İstanbul saatine göre bugünün tarihi (YYYY-MM-DD) ve dakikası */
+/* date: uygulamanın günü (04.00'te değişir, 11 Aralık 2026), takvim: gerçek takvim günü, minutes: gerçek saat (dakika) */
 function istanbulNow(){
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-    .formatToParts(new Date()).map(x => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, minutes: (+p.hour) * 60 + (+p.minute) };
+  const f = t => Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  const p = f(Date.now()), g = f(Date.now() - GUN_BAS_SAAT * 3600e3);
+  return { date: `${g.year}-${g.month}-${g.day}`, takvim: `${p.year}-${p.month}-${p.day}`, minutes: (+p.hour) * 60 + (+p.minute) };
 }
 
 /* Bir öğrencinin cihazlarına bildirim gönderir, geçersiz cihaz anahtarlarını temizler */

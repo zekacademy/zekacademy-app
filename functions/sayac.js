@@ -12,10 +12,17 @@
 export const SAYAC_TAVAN_DK = 240;
 export const SAYAC_ISLENEN_GUN = 14;
 const TR_MS = 3 * 3600e3; /* Türkiye: UTC+3, yaz saati yok */
-export const trGun = ms => new Date(ms + TR_MS).toISOString().slice(0, 10);
+/* Gün 04.00'te başlar (koçun kararı, 11 Aralık 2026): gece 00.00–03.59 arası bir önceki güne sayılır; gece çalışması iki güne bölünmez. */
+export const GUN_BAS_SAAT = 4;
+const KAYMA = TR_MS - GUN_BAS_SAAT * 3600e3;
+export const trGun = ms => new Date(ms + KAYMA).toISOString().slice(0, 10);
+/* ms anının içinde bulunduğu günün bittiği an (bir sonraki 04.00) */
+export const gunSonu = ms => Math.floor((ms + KAYMA) / 864e5 + 1) * 864e5 - KAYMA;
+/* Bir günün (YYYY-AA-GG) başladığı an: o tarihin 04.00'ü (Türkiye) */
+export const gunBasi = d => Date.parse(d + "T00:00:00Z") - KAYMA;
 export function sayacParca(bas, son, tavanDk = SAYAC_TAVAN_DK){ const out = {}; if(!(typeof bas === "number" && isFinite(bas))) return out;
   son = Math.min(son, bas + tavanDk * 60000); let t = bas;
-  while(t < son){ const gece = Math.floor((t + TR_MS) / 864e5 + 1) * 864e5 - TR_MS, k = Math.min(son, gece), d = trGun(t); out[d] = (out[d] || 0) + (k - t) / 60000; t = k; }
+  while(t < son){ const k = Math.min(son, gunSonu(t)), d = trGun(t); out[d] = (out[d] || 0) + (k - t) / 60000; t = k; }
   Object.keys(out).forEach(d => { out[d] = Math.round(out[d]); if(out[d] <= 0) delete out[d]; });
   return out; }
 const gunGecerli = d => /^\d{4}-\d{2}-\d{2}$/.test(d);
