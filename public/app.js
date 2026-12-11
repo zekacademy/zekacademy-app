@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
-import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK, GUN_BAS_SAAT, trGun, gunSonu, gunBasi } from "./sayac-isle.js";
+import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK, GUN_BAS_SAAT, trGun, gunSonu as gunSinirMs, gunBasi } from "./sayac-isle.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocs, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
@@ -511,7 +511,7 @@ function timerMin(s){ return s.timer && typeof s.timer.start==="number" ? Math.m
 /* Çalışan kronometrenin süresini günlere böler: gün sınırını (04.00) geçen kısım yeni güne yazılır. {gün: dakika} döner; 4 saat tavanı korunur. */
 function timerGunler(s, bitis){ const T = s.timer; if(!T || typeof T.start!=="number" || !isFinite(T.start)) return {};
   const bas = T.start, son = Math.min(bitis||simdi(), bas + kronTavan()*60000), out = {}; let t = bas;
-  while(t < son){ const d = trGun(t); if(!d) break; const k = Math.min(son, gunSonu(t)); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
+  while(t < son){ const d = trGun(t); if(!d) break; const k = Math.min(son, gunSinirMs(t)); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
   return out; }
 function minutes(s, date, live=true){ let m = ((s.gunluk||{})[date]||0) + bekleyenGunDk(s, date); /* sunucunun henüz işlemediği kronometre kayıtları da sayılır */ if(live && s.timer && s.timer.start) m += timerGunler(s)[date]||0; return m; }
 /* gecen=true: uyum gün bitince (04.00) skorlanır — sadece biten günler (haftanın başından dünkü güne kadar) sayılır; çalışma süresi bugün dahil. "hepsi": haftanın tüm görevleri */
