@@ -83,6 +83,11 @@ service cloud.firestore {
       allow write: if isCoach();
     }
     // Deneme karnesi okuma kayıtları (maliyet takibi): yalnız sunucu yazar, koç okur
+    // Karne okuma sonucu: sunucu yazar; öğrenci kendi sonucunu okur (telefon uyuyunca bağlantı koparsa sonuç buradan alınır)
+    match /karneSonuc/{uid} {
+      allow read: if isCoach() || isSelf(uid);
+      allow write: if false;
+    }
     match /aiKarne/{id} {
       allow read, delete: if isCoach();
       allow create, update: if false;

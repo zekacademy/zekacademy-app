@@ -330,13 +330,13 @@ async function aiAnahtar(){
   if (AI_ANAHTAR.v && Date.now() - AI_ANAHTAR.at < 5 * 60e3) return AI_ANAHTAR.v;
   const v = ((await db.doc("system/ai").get()).data() || {}).anahtar || ""; AI_ANAHTAR = { v, at: Date.now() }; return v;
 }
-async function claude(model, content, maxTokens, sistem = SISTEM, tekrar = 0){ /* sistem: metin ya da önbellek işaretli bloklar dizisi; tekrar: geçici hatada (yoğunluk, 5xx) kaç kez daha denensin */
+async function claude(model, content, maxTokens, sistem = SISTEM, tekrar = 0, signal = undefined){ /* sistem: metin ya da önbellek işaretli bloklar dizisi; tekrar: geçici hatada (yoğunluk, 5xx) kaç kez daha denensin */
   const key = await aiAnahtar(); if (!key) throw new HttpsError("failed-precondition", "anahtar-yok");
-  for (let n = 0; ; n++) { try { return await claude1(key, model, content, maxTokens, sistem); }
-    catch (e) { if (n >= tekrar || !e.gecici) throw e; logger.warn("claude tekrar", model, e.durum); await new Promise(ok => setTimeout(ok, 3000 * (n + 1))); } }
+  for (let n = 0; ; n++) { try { return await claude1(key, model, content, maxTokens, sistem, signal); }
+    catch (e) { if (n >= tekrar || !e.gecici || (signal && signal.aborted)) throw e; logger.warn("claude tekrar", model, e.durum); await new Promise(ok => setTimeout(ok, 3000 * (n + 1))); } }
 }
-async function claude1(key, model, content, maxTokens, sistem){
-  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+async function claude1(key, model, content, maxTokens, sistem, signal){
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal,
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model, max_tokens: maxTokens, system: sistem, messages: [{ role: "user", content }] }) });
   const j = await r.json().catch(() => ({}));
@@ -450,6 +450,11 @@ export const soruTakip = onCall({ timeoutSeconds: 120, maxInstances: 5 }, async 
 export const denemeOku = onCall({ timeoutSeconds: 540, memory: "512MiB", maxInstances: 5 }, async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "giris");
   const sid = req.auth.uid, koc = req.auth.token.email === COACH_EMAIL, d = req.data || {};
+  /* Sonuç ayrıca karneSonuc/{sid} belgesine yazılır: telefon beklerken uykuya geçip bağlantı koparsa uygulama açılınca sonucu oradan alır (11 Aralık 2026) */
+  const isId = /^[A-Za-z0-9_-]{4,40}$/.test(String(d.isId || "")) ? String(d.isId) : null;
+  const sonucYaz = x => isId ? db.doc(`karneSonuc/${sid}`).set(JSON.parse(JSON.stringify({ isId, at: new Date().toISOString(), ...x }))).catch(e => logger.warn("karneSonuc", e.message)) : null;
+  try { return await karneOkuIs(); } catch (e) { await sonucYaz({ durum: "hata", hata: String((e && e.message) || "hata").slice(0, 60) }); throw e; }
+  async function karneOkuIs(){
   const settings = (await db.doc("settings/main").get()).data() || {}, c = aiCfg(settings);
   const date = istanbulNow().date, ay = ayOf(date), gunluk = Number(c.karneGunluk) || 10;
   const kRef = db.doc(`aiKullanim/${kullanimId(ay, sid)}`), gRef = db.doc(`aiKullanim/${ay}_genel`);
@@ -477,14 +482,19 @@ export const denemeOku = onCall({ timeoutSeconds: 540, memory: "512MiB", maxInst
      kesilen yanıtın tam kısmı kurtarılır (jsonOnar), geçici API hatasında bir kez daha denenir, başarısız okuma günlük haktan düşmez. */
   const coz = x => jsonCikar(x.text) || (x.stop === "max_tokens" ? jsonOnar(x.text) : null);
   const dolu = o => o ? o.denemeler.reduce((n, d) => n + 1 + (d.yanlislar || []).length, 0) : -1;
+  /* Hız: güçlü model ucuzla AYNI ANDA başlar; ucuzun okuması yeterliyse güçlü durdurulur, değilse onun sonucu beklenir (toplam süre = ikisinin uzunu, toplamı değil). */
   let dolar = 0, model = "kolay", neden = null, a = null, r = null, out = null, hata = null;
+  const durdur = new AbortController();
+  const zorP = claude(c.modelZor, icerik, 16000, KARNE_SISTEM, 1, durdur.signal).then(b => ({ b }), e => ({ e }));
   try { a = await claude(c.modelKolay, icerik, 16000, KARNE_SISTEM, 1); dolar += maliyet(c, "kolay", a.usage); r = coz(a); out = r ? karneDuzelt(r, date) : null; neden = karneZoraGec(r, out, a.stop); }
   catch (e) { logger.warn("karne ucuz model", e.message); neden = "hata"; hata = e; }
-  if (neden) {
-    try { const b = await claude(c.modelZor, icerik, 16000, KARNE_SISTEM, 1); dolar += maliyet(c, "zor", b.usage); hata = null; const r2 = coz(b), o2 = r2 ? karneDuzelt(r2, date) : null;
+  if (!neden) { durdur.abort(); dolar += ((a.usage && a.usage.input_tokens) || 0) * c.fiyat.zor.in / 1e6; /* durdurulan güçlü modelin okuduğu girişin tahmini */ zorP.catch(() => {}); }
+  else {
+    const { b, e } = await zorP;
+    if (b) { dolar += maliyet(c, "zor", b.usage); hata = null; const r2 = coz(b), o2 = r2 ? karneDuzelt(r2, date) : null;
       /* güçlü modelin yanıtı da kesildiyse, hangisi daha çok okuduysa o */
       if (r2 && (b.stop !== "max_tokens" || !out || dolu(o2) >= dolu(out))) { a = b; r = r2; out = o2; model = "zor"; } else if (!r) a = b; }
-    catch (e) { logger.warn("karne güçlü model", e.message); if (!r) hata = e; }
+    else { logger.warn("karne güçlü model", e && e.message); if (!r) hata = e; }
   }
   const inc = FieldValue.increment, basarili = !!(r && out);
   if (dolar > 0 || basarili) {
@@ -498,7 +508,9 @@ export const denemeOku = onCall({ timeoutSeconds: 540, memory: "512MiB", maxInst
   await db.collection("aiKarne").add({ sid, ay, at: new Date().toISOString(), model, neden, belge: out.belgeTuru, n: out.denemeler.length, okunabildi: out.okunabildi,
     emin: out.denemeler.every(x => x.emin), dosya: icerik.length - 1, dolar: Math.round(dolar * 1e5) / 1e5, kesildi: a.stop === "max_tokens" }).catch(() => {});
   if (a.stop === "max_tokens") out.uyarilar.push("Belge çok uzundu; bazı konular okunamamış olabilir.");
+  await sonucYaz({ durum: "hazir", out });
   return out;
+  }
 });
 
 /* Her gece: bütçe tahmini; pazartesi: çalışkanlara bonus hak */

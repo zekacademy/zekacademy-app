@@ -388,7 +388,7 @@ async function resimKucult(file, max, limit){ const img = await new Promise((res
   return data; }
 function startStudent(id){
   S.me=id; S.view="home"; S.day=today(); S.week=S.students.get(id) ? curStart(S.students.get(id)) : monday(new Date());
-  girisKaydet(); setTimeout(ilkGunTekrar, 800);
+  girisKaydet(); setTimeout(ilkGunTekrar, 800); karneBekleyenBak();
 }
 /* Program asla boş görünmesin: bu haftanın boş kalan her günü (görüşme günü dahil) geçen haftanın AYNI GÜNÜNDEKİ görevlerle, işaretsiz dolar.
    Koçun yazdığı günlere dokunulmaz. Öğrenci açınca ve koç programı açınca çalışır (günde bir kez). */
@@ -406,7 +406,7 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const t = today(), son = Date.parse(s.sonGiris||"") || 0; if(s.lastSeen===t && Date.now()-son < 15*60e3) return;
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc("students", S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); surumBak(); kendiniTazele().finally(girisKaydet); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); surumBak(); kendiniTazele().finally(girisKaydet); karneBekleyenBak(); } });
 /* Eski sürümde kalan telefonlar (uygulama günlerce tam kapatılmayınca bellekte eski kod kalıyor) yeni sürümü alsın — 4 Aralık.
    Yayın her seferinde surum.json'a yeni sürüm numarasını yazar; uygulama öne gelince bakar, farklıysa güvenli bir anda kendini yeniler. */
 let SURUM = null, SURUM_YENI = false;
@@ -3026,25 +3026,63 @@ function karneKonular(s){ const o = {TYT:{}, AYT:{}}; CURX().TYT.forEach(x=>{ o.
 function karneKonuKey(s, tur, ders, ad){ if(!ad) return null; const subs = tur==="AYT" ? aytSubjects(s, true) : CURX().TYT, dl = trLow(ders||"");
   const aday = subs.filter(x=>x.t.includes(ad)); if(!aday.length) return null;
   const iyi = aday.find(x=>dl && (trLow(x.n).includes(dl) || dl.includes(trLow(x.n.split(" ·")[0])))) || aday[0]; return tkey(iyi.k, ad); }
+/* Belgedeki konu adı listedeki adla birebir eşleşmediyse yakın adı bul (ör. "Sayı Problemleri" ↔ "Sayı Problemleri (Rutin)"); tek ve güçlü aday yoksa null */
+function karneKonuTahmin(s, tur, ders, konu){ if(!konu) return null; const subs = tur==="AYT" ? aytSubjects(s, true) : CURX().TYT, dl = trLow(ders||"");
+  const kel = x => trLow(x).replace(/[^a-zçğıöşü0-9 ]/g," ").split(/\s+/).filter(w=>w.length>=3 && !["ile","için","konu","soru","sorular","olan"].includes(w));
+  const es = (a, b) => a===b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a))); /* "atom" ~ "atomun" */
+  const A = kel(konu); if(!A.length) return null;
+  const sec = subs.filter(x=>dl && (trLow(x.n).includes(dl) || dl.includes(trLow(x.n.split(" ·")[0])))), havuz = sec.length ? sec : subs;
+  let en = null, enP = 0, ikinci = 0;
+  havuz.forEach(x=>x.t.forEach(t=>{ const B = kel(t); if(!B.length) return; const o = A.filter(w=>B.some(v=>es(w, v))).length, p = 2*o / (A.length + B.length); /* iki yönlü benzerlik: tek kelimelik konu her şeye eşlenmesin */
+    if(p > enP){ ikinci = enP; enP = p; en = tkey(x.k, t); } else if(p > ikinci) ikinci = p; }));
+  return enP >= 0.75 && enP - ikinci >= 0.1 ? en : null; }
+/* Karnedeki eksikler: yanlış + boş, ikisi de çeteleye eklenir (koç, 11 Aralık: "1 boş 1 yanlış → çeteleye 2 eklenir, 5 ise 7 olur") */
+function karneHazirla(s, r){
+  const var_ = x => (s.denemeler||[]).some(e=>e.tur===x.tur && (x.tarih ? e.tarih===x.tarih : true) && Math.abs(totalOf(e) - x.toplam) < 0.01);
+  (r.denemeler||[]).forEach(x=>{ x.kayitli = var_(x); x.sec = !x.kayitli && (x.kaynak==="ana" || !(r.denemeler||[]).some(y=>y.kaynak==="ana"));
+    x.yk = {}; x.eslesmeyen = []; x.elle = {};
+    (x.yanlislar||[]).filter(y=>y.durum==="yanlis" || y.durum==="bos").forEach(y=>{ const k = karneKonuKey(s, x.tur, y.ders, y.eslesen) || karneKonuTahmin(s, x.tur, y.ders, y.konu) || karneKonuTahmin(s, x.tur, y.ders, y.eslesen);
+      if(k) x.yk[k] = (x.yk[k]||0) + 1; else x.eslesmeyen.push(y); });
+    x.yan = (x.yanlislar||[]).filter(y=>y.durum==="yanlis").length; x.bos = (x.yanlislar||[]).filter(y=>y.durum==="bos").length;
+    /* aynı konudaki eşleşmeyenler tek satır: öğrenci bir kez seçer */
+    const G = new Map(); x.eslesmeyen.forEach(y=>{ const g = `${y.ders}|${y.konu||"?"}`; if(!G.has(g)) G.set(g, {ders:y.ders, konu:y.konu||"(konu yazmıyor)", n:0}); G.get(g).n++; }); x.esGrup = [...G.values()]; });
+  r.sid = s.id; KR = r; if(!(r.denemeler||[]).length && r.okunabildi !== false) KR.uyarilar = [...(r.uyarilar||[]), "Belgede deneme sonucu bulunamadı."]; }
+/* Telefon beklerken uykuya geçerse ya da bağlantı koparsa: sunucu okumayı bitirir ve sonucu karneSonuc/{uid} belgesine yazar; uygulama açılınca oradan alınır */
+const KRN_IS = "zk-karne-is"; let KR_BEK = null, KR_DIN = null;
+const krnIsOku = () => { try{ return JSON.parse(localStorage.getItem(KRN_IS)||"null"); }catch(e){ return null; } };
+const krnIsYaz = v => { try{ v ? localStorage.setItem(KRN_IS, JSON.stringify(v)) : localStorage.removeItem(KRN_IS); }catch(e){} };
+function karneBitir(isId, r, hata){ if(KR_BEK !== isId) return; KR_BEK = null; krnIsYaz(null); if(KR_DIN){ KR_DIN(); KR_DIN = null; }
+  const acikti = !!$("#layer .krnload"), sid = KR && KR.sid;
+  if(hata){ KR = {hata: KRN_HATA(hata)}; if(!acikti){ toast(KR.hata); return; } }
+  else karneHazirla(S.students.get(sid) || st(), r);
+  /* sonuç her zaman gösterilir (bekleme ekranı kapatılmış ya da uygulama yeniden açılmış olsa da); başka bir pencere açıksa o kapanınca */
+  const ac = () => { if($("#layer .sheet") && !$("#layer .krnload")) return setTimeout(ac, 1500); openSheet("karne"); };
+  ac(); if(!acikti) toast("Karnen okundu"); }
+function karneDinle(isId){ if(KR_DIN) KR_DIN(); const u = auth.currentUser && auth.currentUser.uid; if(!u) return;
+  KR_DIN = onSnapshot(doc(fdb, "karneSonuc", u), snap => { const x = snap.exists() ? snap.data() : null; if(!x || x.isId !== isId) return;
+    if(x.durum==="hazir" && x.out) karneBitir(isId, x.out); else if(x.durum==="hata") karneBitir(isId, null, x.hata||"hata"); }, ()=>{}); }
+/* Uygulama yeniden açıldı / öne geldi: yarım kalan okuma varsa sonucu beklemeye devam et (20 dakikaya kadar) */
+function karneBekleyenBak(){ const j = krnIsOku(); if(!j || !j.isId || KR_BEK) return; if(Date.now() - (j.at||0) > 20*60e3){ krnIsYaz(null); return; }
+  KR_BEK = j.isId; KR = {yukleniyor:true, bekliyor:true, sid:j.sid}; karneDinle(j.isId); }
 async function karneOku(files){ const s = st(); if(!s) return;
   const L = files.slice(0, 6), pdf = L.find(f=>/pdf/i.test(f.type) || /\.pdf$/i.test(f.name));
-  closeSheet(); KR = {yukleniyor:true}; openSheet("karne");
+  const isId = uid(); closeSheet(); KR = {yukleniyor:true, sid:s.id}; KR_BEK = isId; openSheet("karne");
   try{
     const dosyalar = [];
     if(pdf){ if(pdf.size > 5e6) throw new Error("dosya-buyuk"); dosyalar.push({veri: await new Promise((res,rej)=>{ const fr = new FileReader(); fr.onload=()=>res(String(fr.result).replace(/^data:[^;]*;/, "data:application/pdf;")); fr.onerror=rej; fr.readAsDataURL(pdf); })}); }
     for(const f of L.filter(f=>f!==pdf && /^image\//.test(f.type||"image/"))) dosyalar.push({veri: await resimKucult(f, 2200, 1.5e6)});
     if(!dosyalar.length) throw new Error("dosya-gecersiz");
-    const r = await callAi("denemeOku", {dosyalar, konular: karneKonular(s)});
-    const var_ = (d, x) => (s.denemeler||[]).some(e=>e.tur===x.tur && (x.tarih ? e.tarih===x.tarih : true) && Math.abs(totalOf(e) - x.toplam) < 0.01);
-    (r.denemeler||[]).forEach(x=>{ x.kayitli = var_(s, x); x.sec = !x.kayitli && (x.kaynak==="ana" || !(r.denemeler||[]).some(y=>y.kaynak==="ana"));
-      x.yk = {}; x.eslesmeyen = [];
-      (x.yanlislar||[]).filter(y=>y.durum==="yanlis").forEach(y=>{ const k = karneKonuKey(s, x.tur, y.ders, y.eslesen); if(k) x.yk[k] = (x.yk[k]||0) + 1; else x.eslesmeyen.push(y); });
-      x.bos = (x.yanlislar||[]).filter(y=>y.durum==="bos").length; });
-    KR = r; if(!(r.denemeler||[]).length && r.okunabildi !== false) KR.uyarilar = [...(r.uyarilar||[]), "Belgede deneme sonucu bulunamadı."];
-  }catch(e){ KR = {hata: KRN_HATA(String((e && e.message) || ""))}; }
-  if($("#layer .sheet")) openSheet("karne"); }
+    krnIsYaz({isId, sid:s.id, at:Date.now()}); karneDinle(isId);
+    const r = await callAi("denemeOku", {dosyalar, konular: karneKonular(s), isId});
+    karneBitir(isId, r);
+  }catch(e){ const m = String((e && e.message) || ""), kod = String((e && e.code) || "");
+    /* bilinen bir sebep değilse (bağlantı koptu, telefon uyudu, süre doldu) sunucu okumaya devam ediyor olabilir: sonucu bekle */
+    const bilinen = /karne-gunluk|butce|dosya-|okunamadi|anahtar-yok|yapay-zeka-hata|ogrenci-yok|giris|Önizleme/.test(m);
+    if(!bilinen && krnIsOku() && KR_BEK === isId){ KR = {...KR, yukleniyor:true, bekliyor:true}; if($("#layer .krnload")) openSheet("karne");
+      setTimeout(()=>{ if(KR_BEK === isId) karneBitir(isId, null, kod || m || "zaman"); }, 10*60e3); return; }
+    karneBitir(isId, null, m || kod); } }
 function karneSheet(s){
-  if(!KR || KR.yukleniyor) return sheet(`<h3>Karnen okunuyor…</h3><div class="krnload"><span class="spin"></span><p class="muted small">${zkAd()} netlerini ve yanlış konularını çıkarıyor. Genelde 20–60 saniye, uzun karnelerde 2–3 dakika sürebilir; bu ekrandan ve uygulamadan çıkma.</p></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button></div>`);
+  if(!KR || KR.yukleniyor) return sheet(`<h3>Karnen okunuyor…</h3><div class="krnload"><span class="spin"></span><p class="muted small">${KR && KR.bekliyor ? `Bağlantı bir an koptu ama okuma sürüyor. Sonuç hazır olunca burada açılacak; uygulamayı kapatsan da kaybolmaz.` : `${zkAd()} netlerini, yanlış ve boş konularını çıkarıyor. Genelde 20–60 saniye, uzun karnelerde 1–2 dakika sürer. Telefon kilitlense de sonuç kaybolmaz; uygulamaya dönünce açılır.`}</p></div><div class="acts"><button type="button" class="btn" data-close>Kapat</button></div>`);
   if(KR.hata) return sheet(`<h3>Karne okunamadı</h3><p class="muted">${esc(KR.hata)}</p><div class="acts"><button type="button" class="btn" data-close>Kapat</button><button type="button" class="btn pri" data-act="sheet" data-v="deneme">Elle gir</button></div>`);
   const L = KR.denemeler || [];
   const kart = (x, i) => { const F = x.tur==="TYT" ? TYTF : AYTF;
@@ -3055,10 +3093,12 @@ function karneSheet(s){
       <div class="krnt" ${Object.keys(x.bolumler).length?"":"hidden"}><span></span><span>D</span><span>Y</span><span>Net</span>${F.map(([k,n])=>{ const v = x.bolumler[k]; if(!v) return `<span class="nm">${n}</span><span class="faint">—</span><span class="faint">—</span><span class="faint">—</span>`;
         return v.net!=null ? `<span class="nm">${n}</span><span class="faint">—</span><span class="faint">—</span><input type="text" inputmode="decimal" data-krn="${k}" data-i="${i}" value="${fmt(v.net)}" aria-label="${n} net">`
           : `<span class="nm">${n}</span><input type="number" inputmode="numeric" min="0" data-krd="${k}" data-i="${i}" value="${v.d}" aria-label="${n} doğru"><input type="number" inputmode="numeric" min="0" data-kry="${k}" data-i="${i}" value="${v.y}" aria-label="${n} yanlış"><b class="num">${fmt(v.d - v.y/4)}</b>`; }).join("")}</div>
-      ${(()=>{ const yk = Object.entries(x.yk), top = yk.reduce((a,[,n])=>a+n,0);
-        return yk.length || x.eslesmeyen.length ? `<details class="krnyk"><summary><b>Yanlış konular</b> <span class="faint small">${top} yanlış çeteleye eklenecek${x.bos?` · ${x.bos} boş`:""}</span></summary>
+      ${(()=>{ const yk = Object.entries(x.yk), top = yk.reduce((a,[,n])=>a+n,0), G = x.esGrup||[];
+        const secim = (g, j) => { const subs = x.tur==="AYT" ? aytSubjects(st(), true) : CURX().TYT, dl = trLow(g.ders||""), sec = subs.filter(u=>dl && (trLow(u.n).includes(dl) || dl.includes(trLow(u.n.split(" ·")[0])))), L2 = sec.length ? sec : subs;
+          return `<label class="krnel"><span class="small"><b>${esc(g.ders||"")}</b> · ${esc(g.konu)}${g.n>1?` ×${g.n}`:""}</span><select data-krel="${i}" data-j="${j}"><option value="">Ekleme</option>${L2.map(u=>`<optgroup label="${esc(u.n)}">${u.t.map(t=>`<option value="${esc(tkey(u.k,t))}" ${x.elle[j]===tkey(u.k,t)?"selected":""}>${esc(t)}</option>`).join("")}</optgroup>`).join("")}</select></label>`; };
+        return yk.length || G.length ? `<details class="krnyk" ${G.length?"open":""}><summary><b>Eksik konular</b> <span class="faint small">${x.yan+x.bos} eksik (${x.yan} yanlış + ${x.bos} boş)${G.length ? ` · ${top} tanesi çeteleye eklenecek, ${x.yan+x.bos-top} tanesinin konusunu seç` : " · hepsi çeteleye eklenecek"}</span></summary>
           <div class="pills" style="margin-top:8px">${yk.map(([k,n])=>`<span class="pill">${esc(k.split("|")[1])}${n>1?` ×${n}`:""}</span>`).join("")}</div>
-          ${x.eslesmeyen.length?`<p class="faint small" style="margin:6px 0 0">Listede karşılığı bulunamayanlar (eklenmez): ${esc([...new Set(x.eslesmeyen.map(y=>y.konu))].join(", "))}</p>`:""}</details>` : ""; })()}
+          ${G.length?`<p class="faint small" style="margin:8px 0 4px">Bunların konusunu listede bulamadım; doğru konuyu seçersen onlar da eklenir:</p>${G.map(secim).join("")}`:""}</details>` : ""; })()}
       ${x.notlar.length?`<p class="small" style="margin:6px 0 0;color:var(--warn)">${x.notlar.map(esc).join(" · ")}</p>`:""}</div>`; };
   const ana = L.filter(x=>x.kaynak==="ana"), gec = L.filter(x=>x.kaynak!=="ana");
   return sheet(`<h3>Karneden okunanlar</h3>
@@ -3068,16 +3108,18 @@ function karneSheet(s){
     ${gec.length?`<details class="krngec" ${ana.length?"":"open"}><summary><b>Karnedeki geçmiş denemeler (${gec.length})</b> <span class="faint small">uygulamada olmayanları da ekleyebilirsin</span></summary>${gec.map(x=>kart(x, L.indexOf(x))).join("")}</details>`:""}
     <div class="err" id="serr"></div>
     <div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="button" class="btn pri" data-act="krkaydet">${icon("check","xs")} Seçilenleri kaydet</button></div>`); }
-function karneKaydet(){ const s = st(); if(!s || !KR) return; const L = KR.denemeler || [], sec = L.filter(x=>x.sec); if(!sec.length) return sheetErr("Kaydetmek için en az bir deneme seç.");
+function karneKaydet(){ const s = (KR && S.students.get(KR.sid)) || st(); if(!s || !KR) return; const L = KR.denemeler || [], sec = L.filter(x=>x.sec); if(!sec.length) return sheetErr("Kaydetmek için en az bir deneme seç.");
   const val = (sel, i) => { const e = $(`#layer [${sel}][data-i="${i}"]`); return e ? e.value : null; }, yeni = []; let yt = 0;
   for(const x of sec){ const i = L.indexOf(x), F = x.tur==="TYT" ? TYTF : AYTF, d = {id:uid(), tur:x.tur, yayin:String(val('data-krf="yayin"', i)||"").trim(), tarih:val('data-krf="tarih"', i)||today(), karne:true};
     for(const [k,n,mx] of F){ const v = x.bolumler[k]; if(!v) continue;
       if(v.net!=null){ const nt = num(val(`data-krn="${k}"`, i)); if(nt==null) continue; if(nt > mx || nt < -mx/4) return sheetErr(`${n}: net ${mx} soruyu aşamaz.`); d[k] = nt; }
       else { const D = num(val(`data-krd="${k}"`, i))||0, Y = num(val(`data-kry="${k}"`, i))||0; if(D<0||Y<0||D+Y>mx) return sheetErr(`${x.yayin||x.tur}: ${n} için doğru + yanlış en fazla ${mx}.`); d[k] = {d:D, y:Y}; } }
-    if(Object.keys(x.yk).length){ d.yk = {...x.yk}; s.topics = s.topics||{}; Object.entries(x.yk).forEach(([k,n])=>{ const tp = topic(s,k); tp.y = (tp.y||0)+n; yt += n; }); }
+    const yk = {...x.yk}; (x.esGrup||[]).forEach((g,j)=>{ const k = x.elle[j]; if(k) yk[k] = (yk[k]||0) + g.n; });
+    /* çeteleye EKLENİR (sıfırlanmaz): konudaki sayı 5 ise ve 1 yanlış + 1 boş geldiyse 7 olur */
+    if(Object.keys(yk).length){ d.yk = yk; s.topics = s.topics||{}; Object.entries(yk).forEach(([k,n])=>{ const tp = topic(s,k); tp.y = (tp.y||0)+n; yt += n; }); }
     if(Object.keys(x.bolumler).length) yeni.push(d); }
   s.denemeler = [...(s.denemeler||[]), ...yeni]; save(); KR = null; closeSheet(); render();
-  toast(yeni.length ? `${yeni.length} deneme kaydedildi${yt?` · ${yt} yanlış çeteleye eklendi`:""}` : `${yt} yanlış çeteleye eklendi`); }
+  toast(yeni.length ? `${yeni.length} deneme kaydedildi${yt?` · ${yt} eksik çeteleye eklendi`:""}` : `${yt} eksik çeteleye eklendi`); }
 
 /* ---------- Demo öğrenci: koç uygulamayı öğrenci gözünden görür (yalnızca bu cihazda, kaydedilmez) ---------- */
 const ONZ_ID = "__demo_ogrenci";
@@ -4402,6 +4444,7 @@ document.addEventListener("change", e=>{
   if(t.id==="duy-hepsi"){ const l = $("#duy-liste"); if(l) l.hidden = t.checked; return; }
   if((t.id==="szFoto" || t.id==="szKamera" || t.id==="szGaleri") && t.files && t.files[0]){ szFotoSec(t.files[0]); return; }
   if((t.id==="krn-file" || t.classList.contains("krn-in")) && t.files && t.files.length){ const fl = [...t.files]; t.value = ""; karneOku(fl); return; }
+  if(t.dataset && t.dataset.krel!=null && KR && KR.denemeler){ const x = KR.denemeler[+t.dataset.krel]; if(x){ x.elle[+t.dataset.j] = t.value; } return; }
   if(t.dataset && t.dataset.krsec!=null && KR && KR.denemeler){ const x = KR.denemeler[+t.dataset.krsec]; if(x){ x.sec = t.checked; t.closest(".krn")?.classList.toggle("on", t.checked); } return; }
   if((t.id==="sq-file" || t.id==="sq-cam") && t.files && t.files[0]){ S.sqDosya = t.files[0]; const pv = $("#sq-prev"); if(pv) pv.innerHTML = `<img src="${URL.createObjectURL(t.files[0])}" alt="">`; return; }
   if(t.id==="sq-ders"){ const dl = $("#sq-kl"); if(dl) dl.innerHTML = [...new Set(dersSubs(st(), t.value).flatMap(x=>x.t))].map(n=>`<option value="${esc(n)}">`).join(""); return; }

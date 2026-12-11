@@ -191,3 +191,14 @@ test("Zek AI gerçek hataları: yalnız koç okur, kimse istemciden yazamaz", as
   await assertFails(setDoc(doc(ali(), "aiHatalar/h2"), { neden: "x" }));
   await assertFails(setDoc(doc(coach(), "aiHatalar/h3"), { neden: "x" }));
 });
+
+test("karne sonucu: öğrenci yalnız kendi sonucunu okur, kimse yazamaz (sunucu yazar)", async () => {
+  await env.withSecurityRulesDisabled(async ctx => { const db = ctx.firestore();
+    await setDoc(doc(db, "karneSonuc/ali"), { isId: "x1", durum: "hazir", out: { denemeler: [] } });
+    await setDoc(doc(db, "karneSonuc/ayse"), { isId: "x2", durum: "hazir", out: { denemeler: [] } }); });
+  await assertSucceeds(getDoc(doc(ali(), "karneSonuc/ali")));
+  await assertFails(getDoc(doc(ali(), "karneSonuc/ayse")));
+  await assertFails(setDoc(doc(ali(), "karneSonuc/ali"), { isId: "x1", durum: "hazir" }));
+  await assertSucceeds(getDoc(doc(coach(), "karneSonuc/ayse")));
+  await assertFails(getDoc(doc(anon(), "karneSonuc/ali")));
+});

@@ -125,7 +125,7 @@ export function karneDuzelt(r, bugun){
     const tur = d0 && String(d0.tur).toUpperCase() === "AYT" ? "AYT" : "TYT", B = BOLUM[tur];
     const notlar = (Array.isArray(d0.notlar) ? d0.notlar : []).map(x => String(x).slice(0, 200)).slice(0, 5);
     let emin = d0.emin !== false;
-    const bolumler = {};
+    const bolumler = {}, karneYB = {};
     for (const [k, ad, mx] of B) {
       const v = (d0.bolumler || {})[k]; if (!v) continue;
       let d = sayi(v.d), y = sayi(v.y), net = sayi(v.net);
@@ -137,8 +137,18 @@ export function karneDuzelt(r, bugun){
       if (net != null && (net < -mx / 4 || net > mx)) { notlar.push(`${ad}: net (${net}) geçersiz`); net = null; emin = false; }
       if (d == null && net == null) continue;
       bolumler[k] = d != null ? { d, y } : { net };
+      if (d != null) karneYB[k] = { ad, y, b: sayi(v.b) };
     }
     const yanlis0 = Array.isArray(d0.yanlislar) ? d0.yanlislar : [];
+    /* Doğruluk denetimi (11 Aralık 2026): karnede hem net tablosu hem konu analizi varsa, konu analizinden okunan yanlış/boş sayısı
+       karnedeki Y/B ile tutmalı. Tutmazsa model soru atlamıştır → emin değil (güçlü modele geçer) ve öğrenciye not düşülür. */
+    if (yanlis0.length) { const gor = new Set((d0.dersler || []).map(dn));
+      for (const [k, x] of Object.entries(karneYB)) {
+        const L = yanlis0.filter(q => dersBolum(tur, q && q.ders) === k), tamGorunur = BILESEN[tur][k].every(g => [...gor].some(v => v.startsWith(g)));
+        if (!L.length && !tamGorunur) continue; /* bu bölümün konu analizi sayfası yüklenmemiş */
+        const ys = L.filter(q => q.durum !== "bos" && q.durum !== "iptal").length, bs = L.filter(q => q.durum === "bos").length;
+        if (ys !== x.y) { notlar.push(`${x.ad}: karnede ${x.y} yanlış var, konu analizinden ${ys} yanlış okundu`); emin = false; }
+        if (x.b != null && bs !== x.b) { notlar.push(`${x.ad}: karnede ${x.b} boş var, konu analizinden ${bs} boş okundu`); emin = false; } } }
     let konudan = false;
     if (!Object.keys(bolumler).length && yanlis0.length) {
       const h = konudanBolumler(tur, yanlis0, d0.dersler);
