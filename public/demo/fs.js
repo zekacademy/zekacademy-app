@@ -31,11 +31,12 @@ export function query(ref, ...w){ return {...ref, where:w}; }
 export function where(f, op, v){ return {f, op, v}; }
 export async function getDocFromServer(ref){ return getDoc(ref); }
 export async function getDoc(ref){ const d = store()[ref.path]; return {exists:()=>!!d, data:()=>clone(d)}; }
-export function onSnapshot(ref, next, err){
+export function onSnapshot(ref, next, err, err2){
+  if(next && typeof next === "object" && typeof next !== "function"){ next = err; err = err2; } /* gerçek API: onSnapshot(ref, {includeMetadataChanges}, next, err) */
   const run = () => {
-    if(ref.type==="doc"){ if(!allowed(ref.path,false)){ err && err(deny()); return; } const d = store()[ref.path]; next({exists:()=>!!d, data:()=>clone(d)}); }
+    if(ref.type==="doc"){ if(!allowed(ref.path,false)){ err && err(deny()); return; } const d = store()[ref.path]; next({exists:()=>!!d, data:()=>clone(d), metadata:{fromCache:false}}); }
     else { const pre = ref.path+"/"; if(ref.path==="students" && !(uidOf()?.email==="zekacademy@app.zekacademy.com")){ err && err(deny()); return; } const dep = ref.path.split("/").length+1, uy = (w, d) => w.op==="array-contains" ? (d[w.f]||[]).includes(w.v) : d[w.f]===w.v;
-      const docs = Object.keys(store()).filter(k=>k.startsWith(pre) && k.split("/").length===dep).filter(k=>(ref.where||[]).every(w=>uy(w, store()[k]))).map(k=>({id:k.slice(pre.length), data:()=>clone(store()[k])})); next({docs}); }
+      const docs = Object.keys(store()).filter(k=>k.startsWith(pre) && k.split("/").length===dep).filter(k=>(ref.where||[]).every(w=>uy(w, store()[k]))).map(k=>({id:k.slice(pre.length), data:()=>clone(store()[k])})); next({docs, metadata:{fromCache:false}}); }
   };
   L.push(run); setTimeout(run, 0); return ()=>{ const i = L.indexOf(run); if(i>=0) L.splice(i,1); };
 }

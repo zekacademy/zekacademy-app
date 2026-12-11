@@ -1807,7 +1807,7 @@ function bSet(id, fn){ const n = S.notifs.get(id); if(!n) return; fn(n); n.adim 
 /* Fotoğraf: settings/foto (Ayarlar'dan yüklenir) */
 let FOTO = undefined;
 function fotoYukle(){ if(FOTO !== undefined) return Promise.resolve(FOTO);
-  return new Promise(res=>{ const u = onSnapshot(doc(fdb,"settings","foto"), sn=>{ FOTO = sn.exists() ? (sn.data().data || null) : null; try{ u(); }catch(_){} res(FOTO); }, ()=>{ FOTO = null; res(null); }); }); }
+  const r = doc(fdb,"settings","foto"); return getDocFromServer(r).catch(()=>getDoc(r)).then(sn=>{ FOTO = sn.exists() ? (sn.data().data || null) : null; return FOTO; }).catch(()=>{ FOTO = null; return null; }); }
 async function fotoKaydet(file){
   const img = await new Promise((res,rej)=>{ const i = new Image(); i.onload=()=>res(i); i.onerror=rej; i.src = URL.createObjectURL(file); });
   const max = 1080, k = Math.min(1, max/Math.max(img.width, img.height)), c = document.createElement("canvas");
@@ -2209,7 +2209,8 @@ function waAc(sid, text){ const x = S.students.get(sid), inp = $("#wa-tel"), tel
 /* ---------- Yedek ---------- */
 let YEDEK = undefined;
 function yedekBilgi(){ if(YEDEK !== undefined) return Promise.resolve(YEDEK);
-  return new Promise(res=>{ const u = onSnapshot(doc(fdb,"settings","yedek"), sn=>{ YEDEK = sn.exists() ? sn.data() : null; try{ u(); }catch(_){} res(YEDEK); }, ()=>{ YEDEK = null; res(null); }); }); }
+  /* sunucudan oku (uygulama hafızasındaki eski kopya değil); ağ yoksa hafızadaki */
+  const r = doc(fdb,"settings","yedek"); return getDocFromServer(r).catch(()=>getDoc(r)).then(sn=>{ YEDEK = sn.exists() ? sn.data() : null; return YEDEK; }).catch(()=>{ YEDEK = null; return null; }); }
 function yedekIndir(){
   const m = x => Object.fromEntries([...x.entries()]);
   const veri = { tarih:nowISO(), students:m(S.students), coachNotes:m(S.cnotes), notifs:m(S.notifs), gorusmeler:m(S.gorus), settings:{main:S.settings} };
@@ -3329,9 +3330,14 @@ function aiAyarHTML(){ const c = aiC();
     <p class="faint small" style="margin:0">${c.sinirsiz ? "Öğrenci kalan hak görmez; günlük ya da aylık sınıra gelince nazik bir mesaj görür. Harcama panelinden bir öğrenciye “+10” ile ek soru açabilirsin." : "Kolay sorular 1 hak (hızlı model), zor ya da cevap anahtarıyla uyuşmayan sorular 3 hak (güçlü model)."} Bütçe tavana gelince sistem kendiliğinden durur. Kurulum için Anthropic API anahtarının GitHub'a eklenmiş olması gerekir.</p>
     <div class="pills"><button class="btn sm pri" data-act="go" data-v="aipanel">${icon("chart","xs")} Kullanım ve harcama</button><button class="btn sm" data-act="go" data-v="socoz">${icon("search","xs")} Kendin dene</button></div>`; }
 const AIP = { ay:"", kul:[], sorular:[], yuk:false, hata:"" };
-function aipYukle(){ const ay = aiAy(); AIP.ay = ay; AIP.yuk = true; AIP.hata = ""; let n = 0; const bitti = () => { if(++n===2){ AIP.yuk = false; if(S.view==="aipanel") render(true); } };
-  const u1 = onSnapshot(query(collection(fdb, "aiKullanim"), where("ay","==",ay)), q=>{ AIP.kul = q.docs.map(d=>({id:d.id, ...d.data()})); try{ u1(); }catch(e){} bitti(); }, e=>{ AIP.hata = "Veriler okunamadı."; bitti(); });
-  const u2 = onSnapshot(query(collection(fdb, "aiSorular"), where("ay","==",ay)), q=>{ AIP.sorular = q.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>a.at<b.at?1:-1).slice(0,40); try{ u2(); }catch(e){} bitti(); }, e=>{ bitti(); }); }
+/* 11 Aralık 2026: ilk anlık görüntü uygulama hafızasından (eski kopya) gelebilir; eskiden onu alıp dinlemeyi kesiyordu, panel günlerce eski veriyi gösteriyordu.
+   Artık hafızadaki hemen gösterilir, sunucudan güncel veri gelene kadar dinlenir, sonra dinleme kapanır. */
+function aipYukle(){ const ay = aiAy(); AIP.ay = ay; AIP.yuk = true; AIP.hata = ""; let n = 0; const bitti = () => { if(++n===2) AIP.yuk = false; if(S.view==="aipanel") render(true); };
+  const dinle = (q0, isle) => { let ilk = true, u = null; const kapat = () => { try{ u && u(); }catch(e){} };
+    u = onSnapshot(q0, {includeMetadataChanges:true}, q => { isle(q); if(!q.metadata.fromCache){ kapat(); if(ilk){ ilk = false; bitti(); } else if(S.view==="aipanel") render(true); } else if(ilk){ ilk = false; bitti(); } }, e => { if(q0 === undefined) return; AIP.hata = AIP.hata || "Veriler okunamadı."; if(ilk){ ilk = false; bitti(); } kapat(); });
+    setTimeout(kapat, 60000); };
+  dinle(query(collection(fdb, "aiKullanim"), where("ay","==",ay)), q => { AIP.kul = q.docs.map(d=>({id:d.id, ...d.data()})); });
+  dinle(query(collection(fdb, "aiSorular"), where("ay","==",ay)), q => { AIP.sorular = q.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>a.at<b.at?1:-1).slice(0,40); }); }
 function cAiPanel(){
   if(AIP.ay !== aiAy() && !AIP.yuk) aipYukle();
   const c = aiC(), g = AIP.kul.find(k=>k.id.endsWith("_genel")) || {}, harc = g.dolar || 0, t = today(), gun = +t.slice(8,10), gs = new Date(+t.slice(0,4), +t.slice(5,7), 0).getDate();
