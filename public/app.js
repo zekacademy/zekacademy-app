@@ -1265,7 +1265,7 @@ function oturumSil(d, key){ const s = st(), o = s && ((s.oturum||{})[d]||{})[key
 let MASAMOD = null;
 async function masaAc(){ const s = st(); if(!s || !s.timer) return; MASAMOD = {kilit:null};
   try{ if(navigator.wakeLock) MASAMOD.kilit = await navigator.wakeLock.request("screen"); }catch(e){}
-  const o = document.createElement("div"); o.id = "masa"; o.innerHTML = `<div class="msust"><button data-act="masakapat">✕ Çık</button><span>${MASAMOD.kilit ? "🔆 Ekran açık kalır" : "Ekranın kapanmaması için telefon ayarlarına bak"}</span></div><div class="msor" id="msor"></div>
+  const o = document.createElement("div"); o.id = "masa"; o.innerHTML = `<div class="msust"><button data-act="masakapat">✕ Çık</button><span>${MASAMOD.kilit ? "🔆 Ekran açık kalır" : "⚠️ Bu telefon ekranı açık tutmaya izin vermedi; ekran kendiliğinden kararabilir. Sayaç yine de çalışmaya devam eder."}</span></div><div class="msor" id="msor"></div>
     <div class="msalt"><button class="msdur" data-act="${s.timer.task?"tgbitir":"tstop"}" data-v="ara" aria-label="Durdur ve kaydet">❚❚</button><small>Durdur ve kaydet</small></div>`; document.body.appendChild(o); masaCiz(); }
 function masaCiz(){ const el = $("#msor"), s = st(); if(!el) return; if(!s || !s.timer){ masaKapat(); return; }
   const sn = timerMin(s)*60, rek = Math.max(odakRekoru(s), 30), L = 2*Math.PI*116, oran = Math.min(1, sn/60/rek), ders = timerDers(s), kay = Math.floor(Date.now()/60000)%7 - 3;
