@@ -787,7 +787,7 @@ function sHome(s){
   <div class="page">${odulHomeKart()}
     ${GR.list.size && !profilVar(s) ? `<button class="card ghome" data-act="sheet" data-v="takma"><span class="ghomek">${karakterSVG(CINS_ORNEK.e, true)}</span><div><b>Sınıfın seni bekliyor</b><small>Karakterini ve takma adını oluştur, arkadaşlarınla birlikte çalış.</small></div>${icon("chev","sm")}</button>` : ""}
     ${pushCard()}
-    ${(n=>n ? `<button class="card note" data-act="go" data-v="sorular" style="text-align:left;width:100%"><span class="av">🔁</span><div><b>Tekrar zamanı</b><div class="muted small">Takıldığım sorular'da bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak.</div></div></button>` : "")([...S.sorular.values()].filter(q=>q.sid===S.me && tekrarGunu(q)).length)}
+    ${bugunSorularKart()}
     ${yaziliKart(s, curStart(s), false)}
     ${ev?`<div class="card evening"><div class="sech"><h3>${icon("moon","sm")} Koçundan akşam hatırlatması</h3></div><p style="margin:8px 0 12px;font-weight:600">${esc(ev.text)}</p><div class="pills">${ev.missTasks?`<button class="btn sm pri" data-act="go" data-v="program">${icon("check","xs")} Görevleri işaretle</button>`:""}${ev.missTime?`<button class="btn sm ${ev.missTasks?"":"pri"}" data-act="go" data-v="kronometre">${icon("timer","xs")} Süremi gir</button>`:""}</div></div>`:""}
     ${mm?`<div class="card morning"><div class="sech"><h3>${icon("sun","sm")} Günün mesajı</h3><span class="faint small">Koçundan</span></div><p style="margin:8px 0 0;font-weight:600;font-size:16px;line-height:1.5">${esc(mm)}</p></div>`:""}
@@ -3276,6 +3276,12 @@ async function szSoruyaEkle(){ if(A() || !SZ.id || SZ.busy) return; const d = SZ
     await setDoc(doc(fdb,"sorular",id), q); S.sorular.set(id, q); toast("Takıldığım sorulara eklendi 📌 1 hafta sonra hatırlatacağım"); }
   catch(e){ toast("Eklenemedi: " + (e.message||e)); }
   finally{ SZ.busy = ""; render(); } }
+/* Ana sayfa: bugün tekrar günü gelen sorular (sabah 09:00'da bildirim de gider) */
+function bugunSorularKart(){ const L = [...S.sorular.entries()].filter(([,q])=>q.sid===S.me && tekrarGunu(q)).sort((a,b)=>String(a[1].tekrarTarih).localeCompare(String(b[1].tekrarTarih)));
+  if(!L.length) return "";
+  return `<div class="card bsk"><div class="sech"><h3>🔁 Bugün bakılacak sorular</h3><span class="faint small">${L.length} soru</span></div>
+    <p class="muted small" style="margin:2px 0 8px">Önce kendin çöz, sonra çözüme bakıp “Çözebildim” ya da “Yine yapamadım” de.</p>
+    <div class="sqgrid">${L.slice(0,6).map(([id,q])=>soruKart(id,q)).join("")}</div>${L.length>6?`<button class="btn sm full" data-act="go" data-v="sorular" style="margin-top:8px">Tümünü gör (${L.length})</button>`:""}</div>`; }
 const tekrarGunu = q => q && q.zekId && q.durum!=="cozuldu" && q.tekrarTarih && q.tekrarTarih <= today();
 /* Tekrar sonucu: çözebildiyse sonraki aşamaya (1 hafta → 1 ay), ikisini de geçince çözüldü; çözemediyse 1 hafta sonra yeniden */
 function tekrarSonuc(id, oldu){ const q = S.sorular.get(id); if(!q) return; const t = today(), y = {...q};

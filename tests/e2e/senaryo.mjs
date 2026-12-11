@@ -268,7 +268,7 @@ await sina("ZEK AI: çözülen soru Takıldığım sorulara eklenir (çözüm ba
   /* bir hafta geçti: tekrar günü geldi */
   await pg.evaluate(id => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); const x = db["sorular/" + id]; const g = d => new Date(Date.parse(d + "T12:00:00Z") - 7 * 864e5).toISOString().slice(0, 10); x.tekrarBas = g(x.tekrarBas); x.at = g(x.at.slice(0, 10)) + "T09:00:00.000Z"; x.tekrarTarih = x.tekrarBas.slice(0, 10) <= x.tekrarTarih ? new Date().toISOString().slice(0, 10) : x.tekrarTarih; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, q.id);
   await pg.waitForTimeout(500); await act(pg, "go", { v: "home" }); await pg.waitForTimeout(400);
-  if (!/Tekrar zamanı/.test(await pg.evaluate(() => document.body.innerText))) throw new Error("ana sayfada tekrar kartı yok");
+  if (!(await pg.evaluate(id => /Bugün bakılacak sorular/.test(document.body.innerText) && !!document.querySelector(`.bsk [data-id="${id}"]`), q.id))) throw new Error("ana sayfada bugün bakılacak sorular kartı yok");
   await act(pg, "go", { v: "sorular" }); await pg.waitForTimeout(300); await act(pg, "sheet", { v: "soru", id: q.id }); await pg.waitForTimeout(400);
   await pg.click('[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(600);
   const q2 = (await sorularOku(pg)).find(x => x.id === q.id), bas = q2.tekrarBas, otuz = new Date(Date.parse(bas + "T12:00:00Z") + 30 * 864e5).toISOString().slice(0, 10);

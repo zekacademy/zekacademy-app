@@ -577,13 +577,13 @@ export const karneHazir = onSchedule({ schedule: "0 0 * * 1", timeZone: TZ, retr
 });
 
 /* Takıldığım sorular tekrarı (11 Aralık 2026): öğrenci ZEK AI'ın çözdüğü soruyu "Takıldığım sorular"a ekleyince 1 hafta ve 1 ay sonra
-   tekrar etmesi hatırlatılır. Her akşam 18:00'de tekrar günü gelmiş sorusu olan öğrenciye bildirim gider. */
-export const tekrarHatirlat = onSchedule({ schedule: "0 18 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+   tekrar etmesi hatırlatılır. Her sabah 09:00'da tekrar günü gelmiş sorusu olan öğrenciye bildirim gider (koçun isteği); sorular ana sayfada "Bugün bakılacak sorular" kartında görünür. */
+export const tekrarHatirlat = onSchedule({ schedule: "0 9 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
   const { date } = istanbulNow(), q = await db.collection("sorular").where("tekrarTarih", "<=", date).get(), say = new Map();
   q.docs.forEach(d => { const v = d.data(); if (v.durum !== "cozuldu" && v.sid) say.set(v.sid, (say.get(v.sid) || 0) + 1); });
   let giden = 0;
   for (const [sid, n] of say) { try { const s = (await db.doc(`students/${sid}`).get()).data(); const tk = s ? studentTokens(s) : []; if (!tk.length) continue;
-    const r = await pushTo(tk, "🔁 Tekrar zamanı", `Takıldığım sorular'da bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/?ac=sorular"); await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
+    const r = await pushTo(tk, "🔁 Bugün bakılacak sorular", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/"); await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
     catch (e) { logger.error("tekrar bildirimi", e); } }
   logger.info("tekrar hatırlatma", { ogrenci: say.size, soru: q.size, giden });
 });
