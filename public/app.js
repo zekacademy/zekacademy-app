@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
-import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK } from "./sayac-isle.js";
+import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK, GUN_BAS_SAAT, trGun, gunBasi, bekleyenler } from "./sayac-isle.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocs, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
@@ -953,8 +953,8 @@ function sayacDurdur(bitti){ let added = 0, ad = "", key = null, rec = null; con
   mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sayacParca(T.start, simdi(), kronTavan());
     added = Object.values(parca).reduce((a,m)=>a+m, 0);
     const tk = T.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(bitti){ it.done = true; it.doneAt = today(); } } }
-    rec = {parca, gorev: tk ? {id:tk.id, date:tk.date} : null, at: Math.round(simdi())};
-    s.sayacBekleyen = {...(s.sayacBekleyen||{}), [key]: rec}; s.timer = null; });
+    rec = {parca, gorev: tk ? {id:tk.id, date:tk.date} : null, at: Math.round(simdi()), ders: timerDers(s) || null};
+    s.sayacBekleyen = {...(s.sayacBekleyen||{}), [key]: rec}; s.timer = null; s.timerSon = Math.round(simdi()); });
   if(rec) sayacKaydiGonder(id, key, rec);
   return {added, ad}; }
 /* Sunucudan gelen kayıtta, kapanış kaydı bırakılmış sayaç artık çalışmıyor sayılır (sunucu birazdan kapatacak) */
@@ -1192,6 +1192,103 @@ function pCetele(s){
       </details>`; }).join("")}
   </div>`;
 }
+/* ---------- Yeni çalışma ekranı (11 Aralık 2026, koçun pilotu): saat kadranı, en uzun odak, elle oturum, masa modu, ders dağılımı ----------
+   Yalnız ayarlardaki deneme öğrencilerine açılır (settings.calismaPilot). Oturumlar: students/{id}.oturum.<gün>.<anahtar> = {b, s, d, g, elle?} */
+/* Koç 11 Aralık'ta herkese açtı. Ayarlar: calismaMod = "herkes" (varsayılan) | "pilot" (yalnız seçilenler) | "kapali" */
+const calismaYeni = id => { const m = S.settings.calismaMod || "herkes"; if(m==="kapali") return false; if(m==="herkes") return true; return (S.settings.calismaPilot||[]).includes(A() ? id : S.me); };
+const DRENK = {mat:"#3B82F6", geo:"#6366F1", fiz:"#F97316", kim:"#14B8A6", bio:"#22C55E", tr:"#EF4444", ede:"#EC4899", tar:"#A16207", cog:"#06B6D4", fel:"#8B5CF6", din:"#84CC16", den:"#64748B", oku:"#F59E0B", "":"#94A3B8"};
+const dRenk = k => DRENK[k] || DRENK[""];
+/* Bir günün oturumları: sunucunun yazdıkları + henüz işlenmemiş (bekleyen) kayıtlar + şu an çalışan sayaç */
+function gunOturumlari(s, d){ const L = Object.entries((s.oturum||{})[d] || {}).map(([k,o])=>({k, ...o})), var_ = new Set(L.map(o=>o.k));
+  Object.entries(s.sayacBekleyen||{}).forEach(([k,r])=>{ if(var_.has(k) || (s.sayacIslenen||{})[k]) return; const m = Number((r.parca||{})[d])||0; if(m>0){ const b = Math.max(Number(k), gunBasi(d)); L.push({k, b, s:b+m*60000, d:r.ders||null, g:(r.gorev||{}).id||null, bek:true}); } });
+  if(s.timer && s.timer.start && trGun(s.timer.start)<=d){ const b = Math.max(s.timer.start, gunBasi(d)), son = Math.min(simdi(), s.timer.start + kronTavan()*60000); if(son > b && trGun(b)===d) L.push({k:"canli", b, s:son, d:timerDers(s)||null, canli:true}); }
+  return L.filter(o=>o.s > o.b).sort((a,b)=>a.b-b.b); }
+const enUzunOdak = L => L.filter(o=>!o.elle).reduce((a,o)=>Math.max(a, (o.s-o.b)/60000), 0);
+function odakRekoru(s){ let r = 0; Object.keys(s.oturum||{}).forEach(d=>{ r = Math.max(r, enUzunOdak(gunOturumlari(s,d))); }); return r; }
+/* Saat kadranı (SVG): tepede günün başladığı saat; yaylar ders renginde, elle eklenenler taralı */
+function kadranSVG(s, d){ const L = gunOturumlari(s, d), cx = 170, cy = 170, R = 128, W = 30, G0 = gunBasi(d), top = Math.round(L.reduce((a,o)=>a+(o.s-o.b)/60000,0));
+  const ang = ms => ((ms - G0)/864e5)*2*Math.PI - Math.PI/2, P = (ms, r) => [cx + r*Math.cos(ang(ms)), cy + r*Math.sin(ang(ms))];
+  let h = `<defs>${[...new Set(L.filter(o=>o.elle).map(o=>o.d||""))].map(k=>`<pattern id="tr-${k||"x"}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${dRenk(k)}" opacity=".3"/><rect width="3" height="6" fill="${dRenk(k)}"/></pattern>`).join("")}</defs>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--kdzemin,#EEF1F4)" stroke-width="${W}"/>`;
+  for(let i=0;i<24;i++){ const ms = G0 + i*3600e3, uz = i%3===0, [x1,y1] = P(ms, R+W/2+3), [x2,y2] = P(ms, R+W/2+(uz?10:6)); h += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--kdcizgi,#C4CAD2)" stroke-width="${uz?2:1}"/>`;
+    if(uz){ const [tx,ty] = P(ms, R+W/2+22); h += `<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--mu2,#6B7280)">${String((GUN_BAS_SAAT+i)%24).padStart(2,"0")}</text>`; } }
+  L.forEach(o=>{ const a = Math.max(o.b, G0), b = Math.min(o.s, G0+864e5-1); if(b - a < 30000) return; const [x1,y1] = P(a, R), [x2,y2] = P(b, R), buyuk = (b-a) > 432e5 ? 1 : 0;
+    h += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 ${buyuk} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${o.elle?`url(#tr-${o.d||"x"})`:dRenk(o.d||"")}" stroke-width="${W-4}"${o.canli?' class="kdcanli"':""}/>`; });
+  if(d===today()){ const [nx,ny] = P(Date.now(), R-W/2-7); h += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="4" fill="var(--fg)"/>`; }
+  h += `<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="36" font-weight="800" fill="var(--fg)">${top>=60?`${Math.floor(top/60)} sa ${top%60}`:`${top} dk`}</text>
+    <text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="13" fill="var(--mu2,#6B7280)">${d===today()?"bugün toplam":shortDate(d)}</text>
+    ${GUN_BAS_SAAT ? `<text x="${cx}" y="${cy+40}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ac)">gün ${String(GUN_BAS_SAAT).padStart(2,"0")}.00'te başlar</text>` : ""}`;
+  return `<svg viewBox="-14 -4 368 348" width="100%" role="img" aria-label="Günün çalışma kadranı">${h}</svg>`; }
+const saatYaz = ms => new Date(ms).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+function kadranKart(s){ const t = today(), d = S.kdGun && S.kdGun <= t ? S.kdGun : t, L = gunOturumlari(s, d), dersler = [...new Set(L.map(o=>o.d||""))];
+  const odak = enUzunOdak(L), gercek = L.filter(o=>!o.elle), ilk = L[0], gunler = [...Array(7)].map((_,i)=>addDays(t, i-6));
+  return `<div class="card kdk" id="kadran"><div class="kdgun">${gunler.map(g=>`<button data-act="kdgun" data-v="${g}" class="${g===d?"on":""}">${GUNK[dIdx(g)]}<b>${dNum(g)}</b></button>`).join("")}</div>
+    ${kadranSVG(s, d)}
+    ${dersler.length ? `<div class="kdlg">${dersler.map(k=>`<span style="--c:${dRenk(k)}">${esc(DERS_AD[k]||k||"Genel")}</span>`).join("")}${L.some(o=>o.elle)?`<span class="el">Elle eklenen</span>`:""}</div>` : (m0=>`<p class="faint small" style="text-align:center;margin:4px 0 0">${m0 > 0 ? `Bu gün ${fmtMin(m0)} çalışılmış; saat saat kayıt 11 Aralık'tan sonra tutuluyor.` : d===t ? "Kronometreyi başlattığında çalışmaların burada saat saat görünür." : "Bu gün kayıtlı çalışma yok."}</p>`)(Math.round(minutes(s,d,false)))}
+    <div class="kdmini"><div><b>${odak?fmtMin(Math.round(odak)):"—"}</b><span>en uzun odak</span></div><div><b>${gercek.length}</b><span>oturum</span></div><div><b>${ilk?saatYaz(ilk.b):"—"}</b><span>ilk başlama</span></div></div>
+    ${L.length ? `<details class="kdlist"><summary>Oturumlar (${L.length})</summary>${L.map(o=>`<div class="kdo"><i style="background:${dRenk(o.d||"")}"></i><span>${saatYaz(o.b)} – ${o.canli?"şimdi":saatYaz(o.s)}</span><b>${esc(DERS_AD[o.d||""]||o.d||"Genel")}</b><em>${fmtMin(Math.round((o.s-o.b)/60000))}${o.elle?" · elle":""}${o.canli?" · sürüyor":""}</em>${o.elle && !A() ? `<button class="iconbtn sm" data-act="otsil" data-v="${esc(o.k)}" data-date="${d}" aria-label="Bu elle eklenen çalışmayı sil">${icon("trash","xs")}</button>` : ""}</div>`).join("")}</details>` : ""}
+    ${A() ? "" : `<button class="btn pri full" data-act="sheet" data-v="otekle" data-date="${d}" style="margin-top:10px">${icon("plus","sm")} Elle çalışma ekle</button>`}</div>`; }
+/* Ders dağılımı (oturumlardan): halka + gün gün sütunlar */
+function dersDagilimYeni(s, mod){ const t = today(), gunler = mod==="gun" ? [S.kdGun && S.kdGun<=t ? S.kdGun : t] : mod==="ay" ? [...Array(30)].map((_,i)=>addDays(t, i-29)) : [...Array(7)].map((_,i)=>addDays(t, i-6));
+  const top = {}, gg = {}; gunler.forEach(d=>{ gg[d] = {}; gunOturumlari(s,d).forEach(o=>{ const k = o.d||"", m = (o.s-o.b)/60000; top[k] = (top[k]||0)+m; gg[d][k] = (gg[d][k]||0)+m; }); });
+  return {gunler, top: Object.entries(top).sort((a,b)=>b[1]-a[1]), gg}; }
+function dersDagilimKartYeni(s){ const mod = S.ddMod || "hafta", {gunler, top, gg} = dersDagilimYeni(s, mod), T = top.reduce((a,[,v])=>a+v,0);
+  const seg = `<div class="seg" style="margin:8px 0 4px">${[["gun","Gün"],["hafta","Son 7 gün"],["ay","Son 30 gün"]].map(([k,l])=>`<button data-act="ddmod" data-v="${k}" aria-pressed="${mod===k}">${l}</button>`).join("")}</div>`;
+  if(!T) return `<div class="card"><div class="sech"><h3>Ders dağılımı</h3></div>${seg}<p class="muted small" style="margin:6px 0 0">Kronometreyi ders seçerek ya da bir görevden (▶) başlattıkça hangi derse ne kadar zaman ayrıldığı burada görünür.</p></div>`;
+  let a0 = -Math.PI/2, don = ""; top.forEach(([k,v])=>{ const a1 = a0 + v/T*2*Math.PI - (top.length>1?0.02:0), buyuk = a1-a0>Math.PI?1:0, R = 62;
+    if(top.length===1) don += `<circle cx="80" cy="80" r="${R}" fill="none" stroke="${dRenk(k)}" stroke-width="22"/>`; else don += `<path d="M${(80+R*Math.cos(a0)).toFixed(1)} ${(80+R*Math.sin(a0)).toFixed(1)} A${R} ${R} 0 ${buyuk} 1 ${(80+R*Math.cos(a1)).toFixed(1)} ${(80+R*Math.sin(a1)).toFixed(1)}" fill="none" stroke="${dRenk(k)}" stroke-width="22"/>`; a0 = a1 + (top.length>1?0.02:0); });
+  const Ts = Math.round(T), mx = Math.max(60, ...gunler.map(d=>Object.values(gg[d]).reduce((a,b)=>a+b,0))), sira = top.map(([k])=>k);
+  const sut = mod==="gun" ? "" : `<div class="ddsut">${gunler.map(d=>`<div title="${shortDate(d)}"><span>${sira.map(k=>gg[d][k]?`<i style="height:${gg[d][k]/mx*100}%;background:${dRenk(k)}"></i>`:"").join("")}</span><small>${mod==="hafta"?GUNK[dIdx(d)]:(dNum(d)%5===0?dNum(d):"")}</small></div>`).join("")}</div>`;
+  return `<div class="card"><div class="sech"><h3>Ders dağılımı</h3><span class="faint small">${fmtMin(Ts)}</span></div>${seg}
+    <div class="dddon"><svg viewBox="0 0 160 160" width="140">${don}<text x="80" y="82" text-anchor="middle" font-size="19" font-weight="800" fill="var(--fg)">${Ts>=60?Math.floor(Ts/60)+" sa":Ts+" dk"}</text></svg>
+    <div class="ddleg">${top.map(([k,v])=>`<div><i style="background:${dRenk(k)}"></i><span>${esc(DERS_AD[k]||k||"Genel")}</span><b>%${Math.round(v/T*100)}</b><em>${fmtMin(Math.round(v))}</em></div>`).join("")}</div></div>${sut}</div>`; }
+/* Elle oturum ekle / sil: süre günün toplamına ARTIRARAK yazılır (sunucu sayacıyla çakışmaz) */
+function oturumEkle(d, bas, bit, ders){ const s = st(); if(!s) return "Kayıt bulunamadı";
+  let b = new Date(d+"T"+bas+":00").getTime(), e = new Date(d+"T"+bit+":00").getTime(); if(!(b>0) || !(e>0)) return "Saatleri gir.";
+  if(GUN_BAS_SAAT && +bas.slice(0,2) < GUN_BAS_SAAT){ b += 864e5; } if(e <= b) e += 864e5;
+  if(e - b > 12*3600e3) return "Bir seferde en fazla 12 saat eklenebilir.";
+  if(e > simdi() + 60000) return "İleri bir saate çalışma eklenemez.";
+  const parca = sayacParca(b, e, 12*60), key = "e"+b, cak = Object.keys(parca).some(g=>gunOturumlari(s,g).some(o=>o.b < e && o.s > b));
+  if(cak) return "Bu saatlerde zaten kayıtlı bir çalışma var.";
+  const id = sid(), args = [];
+  Object.entries(parca).forEach(([g,m])=>{ if(!m) return; const ob = {b: Math.max(b, gunBasi(g)), s: Math.max(b, gunBasi(g)) + m*60000, d: ders||null, g:null, elle:true};
+    s.gunluk = s.gunluk||{}; s.gunluk[g] = (s.gunluk[g]||0) + m; s.oturum = s.oturum||{}; s.oturum[g] = {...(s.oturum[g]||{}), [key]: ob};
+    const B = BASE.get("students/"+id); if(B){ B.gunluk = {...(B.gunluk||{}), [g]: s.gunluk[g]}; B.oturum = {...(B.oturum||{}), [g]: {...((B.oturum||{})[g]||{}), [key]: ob}}; }
+    args.push(new FieldPath("gunluk", g), increment(m), new FieldPath("oturum", g, key), ob); });
+  if(!args.length) return "Süre çok kısa.";
+  if(!window.ZK_ONZ) updateDoc(doc(fdb,"students",id), ...args).catch(e=>{ console.error(e); toast("Kaydedilemedi, internet bağlantını kontrol et"); });
+  return ""; }
+function oturumSil(d, key){ const s = st(), o = s && ((s.oturum||{})[d]||{})[key]; if(!o || !o.elle) return; const m = Math.round((o.s-o.b)/60000), id = sid();
+  s.gunluk[d] = Math.max(0, (s.gunluk[d]||0) - m); delete s.oturum[d][key];
+  const B = BASE.get("students/"+id); if(B){ B.gunluk = {...(B.gunluk||{}), [d]: s.gunluk[d]}; if(B.oturum && B.oturum[d]){ B.oturum = {...B.oturum, [d]: {...B.oturum[d]}}; delete B.oturum[d][key]; } }
+  if(!window.ZK_ONZ) updateDoc(doc(fdb,"students",id), new FieldPath("gunluk", d), increment(-m), new FieldPath("oturum", d, key), deleteField()).catch(()=>toast("Silinemedi")); }
+/* Masa modu: ekran kilitlenmez, karanlık büyük sayaç */
+let MASAMOD = null;
+async function masaAc(){ const s = st(); if(!s || !s.timer) return; MASAMOD = {kilit:null};
+  try{ if(navigator.wakeLock) MASAMOD.kilit = await navigator.wakeLock.request("screen"); }catch(e){}
+  const o = document.createElement("div"); o.id = "masa"; o.innerHTML = `<div class="msust"><button data-act="masakapat">✕ Çık</button><span id="mskilit">${masaKilitYazi()}</span></div><div class="msor" id="msor"></div>
+    <div class="msalt"><button class="msdur" data-act="${s.timer.task?"tgbitir":"tstop"}" data-v="ara" aria-label="Durdur ve kaydet">❚❚</button><small>Durdur ve kaydet</small></div>`; document.body.appendChild(o); masaCiz(); }
+/* Ekranı açık tutma izni alınamazsa: telefona göre yol tarifi + "Tekrar dene" (dokunuşla istenince çoğu telefon izin verir).
+   Web uygulaması telefonun Ayarlar sayfasını doğrudan açamaz. */
+function masaKilitYazi(){ if(MASAMOD && MASAMOD.kilit) return "🔆 Ekran açık kalır";
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), yol = ios
+    ? "Düşük Güç Modu açıksa kapat (Denetim Merkezi'ndeki pil simgesi) ya da Ayarlar → Ekran ve Parlaklık → Otomatik Kilit → Hiçbir Zaman."
+    : "Pil tasarrufu açıksa kapat ya da Ayarlar → Ekran → Ekran zaman aşımı süresini uzat.";
+  return `<span class="msuy"><b>⚠️ Ekran kendiliğinden kararabilir</b> Sayaç yine de çalışmaya devam eder.<small>${yol}</small><button class="mstekrar" data-act="masakilit">Ekranı açık tutmayı tekrar dene</button></span>`; }
+async function masaKilitIste(){ if(!MASAMOD) return; try{ if(navigator.wakeLock) MASAMOD.kilit = await navigator.wakeLock.request("screen"); }catch(e){}
+  const el = $("#mskilit"); if(el) el.innerHTML = masaKilitYazi(); if(!MASAMOD.kilit) toast("Telefon yine izin vermedi; alttaki adımı dene."); }
+function masaCiz(){ const el = $("#msor"), s = st(); if(!el) return; if(!s || !s.timer){ masaKapat(); return; }
+  const sn = timerMin(s)*60, rek = Math.max(odakRekoru(s), 30), L = 2*Math.PI*116, oran = Math.min(1, sn/60/rek), ders = timerDers(s), kay = Math.floor(Date.now()/60000)%7 - 3;
+  el.style.transform = `translate(${kay}px, ${-kay}px)`; /* ekranda iz kalmasın diye hafifçe kayar */
+  el.innerHTML = `<svg viewBox="0 0 260 260" width="270"><circle cx="130" cy="130" r="116" fill="none" stroke="#143222" stroke-width="10"/><circle cx="130" cy="130" r="116" fill="none" stroke="#4ADE80" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(L*oran).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 130 130)"/>
+    <text x="130" y="108" text-anchor="middle" fill="#8fb9a0" font-size="12" font-weight="700" letter-spacing="2">${esc((DERS_AD[ders]||"Çalışma").toLocaleUpperCase("tr-TR"))}</text>
+    <text x="130" y="156" text-anchor="middle" fill="#eafff1" font-size="52" font-weight="200" style="font-variant-numeric:tabular-nums">${clock(sn)}</text>
+    <text x="130" y="184" text-anchor="middle" fill="#6f9a82" font-size="12">${sn/60 >= rek ? "🔥 odak rekorunu geçtin" : `odak rekoru ${fmtMin(Math.round(rek))}`}</text></svg>
+    <div class="mstop">Bugün <b>${fmtMin(Math.round(minutes(s,today())))}</b></div>`; }
+function masaKapat(){ const o = $("#masa"); if(o) o.remove(); try{ MASAMOD && MASAMOD.kilit && MASAMOD.kilit.release(); }catch(e){} MASAMOD = null; }
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && MASAMOD && navigator.wakeLock){ navigator.wakeLock.request("screen").then(k=>{ if(MASAMOD) MASAMOD.kilit = k; }).catch(()=>{}); } });
+/* Sınıfta mola: kronometreyi son 3 saat içinde durdurduysa "Mola · X dk" */
+function molaYazi(x){ if(!calismaYeni(S.me) && !A()) return "Mola"; const son = Number(x.son); if(son > 0 && x.gun===today()){ const dk = Math.round((simdi()-son)/60000); if(dk >= 0 && dk < 180) return `Mola · ${dk<1?"şimdi":fmtMin(dk)}`; } return "Bugün çalıştı"; }
 function pCalisma(s){
   const t = today(), run = !!(s.timer && s.timer.start), bu = curStart(s), w = S.calW && S.calW <= bu ? pStart(s, S.calW) : bu;
   const days = pDays(s,w); const mins = days.map(d=>minutes(s,d)); const mx = Math.max(60,...mins);
@@ -1202,9 +1299,10 @@ function pCalisma(s){
     ${A()?"":`<div class="card timer"><div class="tface ${run?"run":""}"><b class="num" id="tval">${clock(run?timerMin(s)*60:0)}</b><small>${run?(timerDers(s)?esc(dersEt(timerDers(s)))+" · çalışıyorsun":"çalışıyorsun"):"hazır"}</small></div>
       ${run?"":`<div class="kders"><span class="faint small">Hangi derse çalışacaksın?</span><div class="pills">${GDERS.map(k=>`<button class="btn sm ${S.kDers===k?"pri":""}" data-act="kders" data-v="${k}">${GDERS_K[k]}</button>`).join("")}</div></div>`}
       ${run && s.timer.task ? (()=>{ const it = dayTasks(s, s.timer.task.date).find(x=>x.id===s.timer.task.id); return it ? `<div class="tgorev">${icon("target","xs")} ${esc(taskText(it))}</div>` : ""; })() : ""}
-      <div class="tbtns">${run ? (s.timer.task ? `<button class="bigbtn stop" data-act="tgbitir" data-v="ara">${icon("stop","sm")} Durdur ve kaydet</button>` : `<button class="bigbtn stop" data-act="tstop">${icon("stop","sm")} Bitir ve kaydet</button>`) : `<button class="bigbtn" data-act="tstart">${icon("play","sm")} Çalışmaya başla</button>`}</div>
+      ${run && calismaYeni(S.me) ? `<button class="masab" data-act="masaac">🌙 Masa modu</button>` : ""}<div class="tbtns">${run ? (s.timer.task ? `<button class="bigbtn stop" data-act="tgbitir" data-v="ara">${icon("stop","sm")} Durdur ve kaydet</button>` : `<button class="bigbtn stop" data-act="tstop">${icon("stop","sm")} Bitir ve kaydet</button>`) : `<button class="bigbtn" data-act="tstart">${icon("play","sm")} Çalışmaya başla</button>`}</div>
       ${run?"":`<p class="faint small" style="margin:0;text-align:center">İpucu: Ana sayfada bir görevin yanındaki ▶ ile o görev için sayaç başlatırsan süre derse göre de kaydedilir.</p>`}
       <div class="muted small">Bugün toplam: <b class="num" style="color:var(--fg)" id="ttoday">${fmtMin(minutes(s,t))}</b></div></div>`}
+    ${calismaYeni(sid()) ? kadranKart(s) : ""}
     ${A()?"":grupKart(s)}
     <div class="card" id="calisma"><div class="wknav" style="margin:-4px 0 6px"><button class="iconbtn sm" data-act="calw" data-v="${pPrev(s,w)}" aria-label="Önceki hafta">${icon("back","sm")}</button><b style="font-size:14px">${w===bu?"Bu hafta":`${shortDate(w)} – ${shortDate(pEnd(s,w))}`}</b><button class="iconbtn sm" data-act="calw" data-v="${w<bu?pNext(s,w):""}" aria-label="Sonraki hafta" ${w<bu?"":"disabled"}>${icon("chev","sm")}</button></div>
       <div class="sech"><h3>${w===bu?"Bu hafta çalışma":"O hafta çalışma"}</h3><b class="num">${fmtMin(mins.reduce((a,b)=>a+b,0))}</b></div>
@@ -1213,7 +1311,7 @@ function pCalisma(s){
       <button class="btn full" style="margin-top:10px" data-act="sheet" data-v="sure" data-date="${t}">${icon("plus","sm")} Elle süre ekle</button></div>
     <div class="card"><div class="sech"><h3>Son haftalar</h3><span class="faint small">haftalık toplam</span></div>
       <div class="sonh">${son8.map(([x,dk])=>`<button class="sonhs ${x===w?"on":""}" data-act="calw" data-v="${x===bu?"":x}"><span>${x===bu?"Bu hafta":`${shortDate(x)} – ${shortDate(pEnd(s,x))}`}</span><i><b style="width:${dk/mx8*100}%"></b></i><em class="num">${dk?fmtMin(dk):"—"}</em></button>`).join("")}</div></div>
-    ${dersDagilimKart(s, w)}
+    ${calismaYeni(sid()) ? dersDagilimKartYeni(s) : dersDagilimKart(s, w)}
   </div>`;
 }
 /* Bu hafta derslere göre süre (görev sayacıyla kaydedilenler) */
@@ -1423,9 +1521,9 @@ function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli =
   const lg = ligOf(ondort), seriGun = seriSay(ondort, 1);
   return {...c, canli, bugun, hafta, gunler, yedi, lig:lg.lig, sonraki:lg.sonraki, sonrakiSeri:lg.seri, seriGun}; }
 function ogrOzet(id, s){ const t = today(), gunler = {}; for(let i=LIG_GUN;i>=0;i--){ const d = gEkle(t,-i); gunler[d] = Math.round(minutes(s,d,false)); }
-  return uyeOzet({uid:id, ad:s.name, takma:takmaAd(s), av:s.avatar || avVarsayilan(id), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:gunler[t]||0, gunler}); }
+  return uyeOzet({uid:id, ad:s.name, takma:takmaAd(s), av:s.avatar || avVarsayilan(id), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:gunler[t]||0, gunler, son: s.timerSon || null}); }
 function canliBelge(s){ const t = today(), gunler = {}; for(let i=LIG_GUN;i>=1;i--){ const d = gEkle(t,-i), m = Math.round(minutes(s,d,false)); if(m) gunler[d] = m; }
-  return {takma:takmaAd(s) || "", avatar:s.avatar || avVarsayilan(S.me), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:Math.round(minutes(s,t,false)), gunler}; }
+  return {takma:takmaAd(s) || "", avatar:s.avatar || avVarsayilan(S.me), basla:s.timer && s.timer.start || null, ders:timerDers(s), cihaz:s.timer && s.timer.cihaz || "", gun:t, bugunDk:Math.round(minutes(s,t,false)), gunler, son: s.timerSon || null}; }
 /* Öğrenci: kendi kaydı her kaydedildiğinde gruplardaki canlı özetini güncelle (değişmediyse yazma) */
 function canliSenk(){ if(A() || !S.me || !GR.list.size) return; const s = st(); if(!s || !takmaAd(s)) return;
   const b = canliBelge(s), imza = JSON.stringify(b)+[...GR.list.keys()].join(","); if(imza===GR.sonImza) return; GR.sonImza = imza;
@@ -1515,7 +1613,7 @@ function salonKoltuk(x, koc){
   const sahne = `<div class="ksah ${x.canli?"on":""} ${alev?"alev":""} ${x.lig?"l-"+x.lig.k:""}" style="--gc:${avRenk(x.uid)}">${odulRozet(x)}${alev?`<span class="kalev" aria-label="Bugün 7 saati geçti">${ALEV_SVG}</span>`:""}${x.canli?"":`<span class="kzz">z<small>z</small></span>`}<span class="kisik"></span>${ligArka(x)}${karakterSVG(x.av || avOf(x.uid), x.canli)}${masaSVG(x)}</div>`;
   const ac = koc && !x.zek && S.students.has(x.uid); /* koç: öğrenciye dokununca bilgileri açılır */
   return `<div class="kol ${x.canli?"on":""} ${x.ben?"ben":""} ${x.bugun||x.canli?"":"yok"} ${alev?"alev":""} ${x.lig?"lig l-"+x.lig.k:""} ${ac?"kac":""}" ${ac?`data-act="open" data-id="${esc(x.uid)}" role="button" tabindex="0" aria-label="${esc(x.ad)} bilgilerini aç"`:""} title="${esc(koc?x.ad+(x.takma?" · "+x.takma:""):ad)} · bugün ${fmtMin(x.bugun)} · bu hafta ${fmtMin(x.hafta)}">
-    <span class="kcz ${x.canli?"on":x.bugun?"ara":""}"></span><b class="kad">${esc(ad)}${x.ben?` <em>sen</em>`:""}</b><small class="kders">${x.canli ? esc(dersEt(x.ders)) : x.bugun ? "Mola" : "Gelmedi"}</small><span class="ksu">${sure}</span>${ligRozet(x)}<span class="ktop"><small>BUGÜN TOPLAM</small><b class="num" ${x.canli?`data-gt="${x.basla}" data-gb0="${x.bugun - gecenSn(x.basla)/60}"`:""}>${fmtMin(x.bugun)}</b></span>${sahne}</div>`; }
+    <span class="kcz ${x.canli?"on":x.bugun?"ara":""}"></span><b class="kad">${esc(ad)}${x.ben?` <em>sen</em>`:""}</b><small class="kders">${x.canli ? esc(dersEt(x.ders)) : x.bugun ? molaYazi(x) : "Gelmedi"}</small><span class="ksu">${sure}</span>${ligRozet(x)}<span class="ktop"><small>BUGÜN TOPLAM</small><b class="num" ${x.canli?`data-gt="${x.basla}" data-gb0="${x.bugun - gecenSn(x.basla)/60}"`:""}>${fmtMin(x.bugun)}</b></span>${sahne}</div>`; }
 function salon(L, koc){ const F = GR.filtre || "tum", benim = L.find(x=>x.ben), bd = benim && benim.canli ? benim.ders : "";
   let G = L; if(F==="calisan") G = L.filter(x=>x.canli); else if(F==="ayni") G = L.filter(x=>x.canli && x.ders===bd);
   G = G.slice().sort((a,b)=>(b.bugun||0)-(a.bugun||0) || (b.canli?1:0)-(a.canli?1:0) || String(a.takma||a.ad||"").localeCompare(String(b.takma||b.ad||""),"tr")); /* masalar bugünkü çalışma süresine göre: en çok çalışan önde */
@@ -3598,6 +3696,9 @@ function cSettings(){
       <label class="f">Dene: bir satır yaz<input type="text" id="sr-test" data-act="stest" placeholder="ör. AYT Fen Branş x2"></label><div class="small" id="sr-out" style="font-weight:700"></div>`, "sureler")}
     ${sec("Hızlı ekle listesi",`${c.quick.length} satır`,`<div class="f">Program yazarken “+ Hızlı ekle” menüsünde çıkan satırlar <span class="faint" style="font-weight:500">· her satır bir seçenek</span>${ta("st-quick","quick",c.quick,8)}</div>`, "quick")}
     ${sec("Haftalık hedef dersleri",`${c.hedefDers.length} ders`,`<div class="f">“Bitirilecek konu / Takip edilen kitaplar” tablosundaki dersler <span class="faint" style="font-weight:500">· her satır bir ders</span>${ta("st-hd","hedefDers",c.hedefDers,6)}</div>`, "hedefDers")}
+    ${sec("Yeni çalışma ekranı", (m=>m==="kapali"?"Kapalı":m==="pilot"?`Sadece seçtiklerim · ${(S.settings.calismaPilot||[]).length} öğrenci`:"Herkese açık")(S.settings.calismaMod||"herkes"), `<p class="muted small" style="margin:0">Saat kadranı, en uzun odak, elle çalışma ekleme, masa modu, ders dağılımı ve sınıfta mola süresi. Kronometre oturumları her durumda arka planda kaydedilir.</p>
+      <div class="seg">${[["herkes","Herkese açık"],["pilot","Sadece seçtiklerim"],["kapali","Kapalı"]].map(([k,l])=>`<label class="segr"><input type="radio" name="kmod" data-kmod="1" value="${k}" ${(S.settings.calismaMod||"herkes")===k?"checked":""}><span>${l}</span></label>`).join("")}</div>
+      ${(S.settings.calismaMod||"herkes")!=="pilot" ? "" : `<div class="aipil">${sortedStudents().map(([id,x])=>`<label class="inline"><input type="checkbox" data-kpilot="${id}" ${(S.settings.calismaPilot||[]).includes(id)?"checked":""}>${esc(x.name)}</label>`).join("")}</div>`}`)}
     ${sec("Soru Çözüm (yapay zekâ)", (c=>c.acik==="kapali" ? "Kapalı" : c.acik==="pilot" ? `Deneme · ${(c.pilot||[]).length} öğrenci` : `Açık · ${c.sinirsiz ? `sınırsız (adil kullanım ${c.gunlukSoru}/gün)` : `aylık ${c.aylikHak} hak`} · tavan ${c.tavan} $`)(aiC()), aiAyarHTML())}
     ${sec("Bildirimler (koç)", `Bu cihaz: ${typeof Notification==="undefined" ? "desteklemiyor" : Notification.permission==="granted" ? "açık" : Notification.permission==="denied" ? "kapalı" : "izin verilmedi"}`, `
       <p class="muted small" style="margin:0">Yeni kayıt ve başvuru bildirimleri, bildirim izni verdiğin cihazlara gelir. Gelmiyorsa önce bu cihazda bildirimleri yenile, sonra test gönder.</p>
@@ -3659,6 +3760,8 @@ function onSetting(t, isChange){
   if(t.dataset.ainum!=null){ const v = Math.max(0, Number(t.value)||0); aiSet(t.dataset.ainum, v); return true; }
   if(t.dataset.aibool!=null && isChange){ aiSet(t.dataset.aibool, t.checked); if(t.dataset.aibool==="sinirsiz") keepSettingsOpen(); return true; }
   if(t.dataset.aiacik!=null && isChange){ aiSet("acik", t.value); keepSettingsOpen(); return true; }
+  if(t.dataset.kmod && isChange){ S.settings.calismaMod = t.value; saveSettings(300); keepSettingsOpen(); return true; }
+  if(t.dataset.kpilot!=null && isChange){ const L = new Set(S.settings.calismaPilot||[]); if(t.checked) L.add(t.dataset.kpilot); else L.delete(t.dataset.kpilot); S.settings.calismaPilot = [...L]; saveSettings(300); return true; }
   if(t.dataset.aipilot!=null && isChange){ const L = new Set(aiC().pilot||[]); if(t.checked) L.add(t.dataset.aipilot); else L.delete(t.dataset.aipilot); aiSet("pilot", [...L]); return true; }
   if(t.dataset.setb2!=null){ S.settings.bmesaj = {...(S.settings.bmesaj||{}), [t.dataset.setb2]: t.value}; saveSettings(700); return true; }
   if(t.id==="fotoSec"){ if(isChange && t.files && t.files[0]){ const st = $("#fotoDurum"); if(st) st.textContent = "Yükleniyor…"; fotoKaydet(t.files[0]).then(()=>{ keepSettingsOpen(); toast("Fotoğraf kaydedildi"); }).catch(e=>{ if(st) st.textContent = "Yüklenemedi: "+(e.message||e); }); } return true; }
@@ -4169,6 +4272,14 @@ function openSheet(kind, el){
     <label class="inline"><input type="checkbox" name="t" id="m-tah" ${S.settings.tahmini?"checked":""}>ÖSYM henüz açıklamadı (tahmini)</label>
     <div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri">Kaydet</button></div>`,
     fd=>{ Object.assign(S.settings,{examDate:fd.get("d")||S.settings.examDate, tahmini:!!fd.get("t")}); saveSettings(); closeSheet(); render(); });
+  if(kind==="otekle"){ const d = el.dataset.date || today(), simd = new Date(), son = d===today() ? `${String(simd.getHours()).padStart(2,"0")}:${String(Math.floor(simd.getMinutes()/5)*5).padStart(2,"0")}` : "18:00";
+    const [sh, sm] = son.split(":").map(Number), bas = `${String(Math.max(0, sh-1)).padStart(2,"0")}:${String(sm).padStart(2,"0")}`;
+    return sheet(`<h3>Çalışma ekle · ${GUN[dIdx(d)]}, ${shortDate(d)}</h3>
+      <p class="muted small" style="margin:-6px 0 0">Kronometreyi açmayı unuttuysan buradan ekle. Kadranda taralı görünür, günün toplamına eklenir.</p>
+      <div class="f"><span>Ders</span><div class="pills">${GDERS.map(k=>`<button type="button" class="btn sm ${S.otDers===k?"pri":""}" data-act="otders" data-v="${k}"><i class="otnok" style="background:${dRenk(k)}"></i>${GDERS_K[k]}</button>`).join("")}</div></div>
+      <div class="two"><label class="f">Başladım<input type="time" name="bas" value="${bas}" step="300"></label><label class="f">Bitirdim<input type="time" name="bit" value="${son}" step="300"></label></div>
+      <div class="err" id="serr"></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri">Ekle</button></div>`,
+    fd=>{ if(!S.otDers) return sheetErr("Önce dersi seç."); const h = oturumEkle(d, String(fd.get("bas")||""), String(fd.get("bit")||""), S.otDers); if(h) return sheetErr(h); closeSheet(); render(); toast("Çalışma eklendi"); }); }
   if(kind==="sure"){ const d = el.dataset.date, cur = Math.round(minutes(s, d, false)); /* bekleyen kronometre kaydı dahil */
     return sheet(`<h3>Çalışma süresi · ${GUN[dIdx(d)]}, ${shortDate(d)}</h3>
       <p class="muted small" style="margin:-6px 0 0">Bu günün toplam çalışma süresini yaz. Kronometreyle kaydedilen süre de buna dahildir.</p>
@@ -4477,6 +4588,13 @@ document.addEventListener("click", e=>{
     case "cksec": S.ckSec = v; render(); break;
     case "tstart": mutate(s=>{ s.timer={start:Math.round(simdi()), cihaz:cihazTur(), cid:CIHAZ, ...(S.kDers?{ders:S.kDers}:{})}; }); render(); break;
     case "kders": S.kDers = S.kDers===v ? "" : v; render(); break;
+    case "kdgun": S.kdGun = v; render(); break;
+    case "ddmod": S.ddMod = v; render(); break;
+    case "otders": S.otDers = v; document.querySelectorAll('[data-act="otders"]').forEach(x=>x.classList.toggle("pri", x.dataset.v===v)); break;
+    case "otsil": if(confirm("Bu elle eklenen çalışma silinsin mi?")){ oturumSil(b.dataset.date, v); render(); toast("Silindi"); } break;
+    case "masaac": masaAc(); break;
+    case "masakapat": masaKapat(); break;
+    case "masakilit": masaKilitIste(); break;
     case "grsec": GR.sec = v; render(); break;
     case "kockron": kocKronometre(); break;
     case "grsekme": GR.sekme = v; render(); break;
@@ -4593,7 +4711,7 @@ setInterval(()=>{
   if(!S.role) return;
   document.querySelectorAll("[data-gb]").forEach(x=>{ x.textContent = clock(gecenSn(+x.dataset.gb)); });
   document.querySelectorAll("[data-gt]").forEach(x=>{ x.textContent = fmtMin(+x.dataset.gb0 + gecenSn(+x.dataset.gt)/60); });
-  if(A()) return; kronOtoKapat(); const s = st(); if(!s || !s.timer) return;
+  if(A()) return; kronOtoKapat(); if(MASAMOD) masaCiz(); if(S.view==="kronometre" && $("#kadran") && Date.now()%30000 < 1000 && !$("#layer .sheet")) render(true); const s = st(); if(!s || !s.timer) return;
   const tv=$("#tval"); if(tv) tv.textContent = clock(timerMin(s)*60); document.querySelectorAll("[data-tlive]").forEach(x=>x.textContent = clock(timerMin(s)*60));
   const tt=$("#ttoday"); if(tt) tt.textContent = fmtMin(minutes(s,today()));
   const lm=$("#liveMin"); if(lm) lm.textContent = fmtMin(minutes(s,today()));

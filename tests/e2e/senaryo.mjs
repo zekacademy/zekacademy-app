@@ -314,6 +314,64 @@ await sina("Koç: AI panelinde öğrencinin sorusuna dokununca çözümü salt o
   esit(hata, [], "JS hatası"); await ctx.close();
 });
 
+const pilotAc = (pg, ac_ = true) => pg.evaluate(a => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")), u = JSON.parse(localStorage.getItem("mockUser")).uid; db["settings/main"].calismaMod = "pilot"; db["settings/main"].calismaPilot = a ? [u] : []; db["students/" + u].oturum = {}; /* demodaki örnek oturumlar testi karıştırmasın */ localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, ac_);
+
+await sina("Yeni çalışma ekranı yalnız deneme öğrencisinde görünür", async () => {
+  const pg = await ac(); await pilotAc(pg, false); await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
+  esit(await pg.evaluate(() => !!document.querySelector("#kadran")), false, "deneme öğrencisi değilken kadran yok");
+  await pilotAc(pg); await pg.waitForTimeout(500); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
+  esit(await pg.evaluate(() => !!document.querySelector("#kadran svg")), true, "deneme öğrencisinde kadran var");
+
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Kadran: kronometre oturumu dersiyle kaydedilir; en uzun odak ve ders dağılımı görünür", async () => {
+  const pg = await ac(), t = await bugun(pg); await pilotAc(pg); await pg.waitForTimeout(400);
+  await act(pg, "go", { v: "kronometre" }); await act(pg, "kders", { v: "mat" }); await sayacBaslat(pg, 50);
+  await act(pg, "tstop"); await pg.waitForTimeout(1800);
+  const o = Object.values(((await sunucuOku(pg)).oturum || {})[t] || {}); esit([o.length, o[0] && o[0].d, o[0] && Math.round((o[0].s - o[0].b) / 60000)], [1, "mat", 50], "oturum");
+  await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(500);
+  const v = await pg.evaluate(() => ({ yay: document.querySelectorAll("#kadran svg path").length, mini: document.querySelector(".kdmini")?.innerText.replace(/\s+/g, " "), dd: document.querySelector(".ddleg")?.innerText || "" }));
+  if (!v.yay || !/50 ?dk en uzun odak/.test(v.mini) || !/Matematik/.test(v.dd)) throw new Error(JSON.stringify(v));
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Elle çalışma: dün 10:00–11:30 Fizik eklenir (günün toplamına +90), çakışan eklenemez, silinince geri alınır", async () => {
+  const pg = await ac(), t = await bugun(pg), dun = await pg.evaluate(t => { const x = new Date(t + "T12:00:00"); x.setDate(x.getDate() - 1); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); }, t);
+  pg.on("dialog", d => d.accept()); await pilotAc(pg); await pg.waitForTimeout(400);
+  const g0 = ((await sunucuOku(pg)).gunluk || {})[dun] || 0;
+  const ekle = async (bas, bit) => { await act(pg, "sheet", { v: "otekle", date: dun }); await pg.waitForTimeout(300); await act(pg, "otders", { v: "fiz" });
+    await pg.fill('input[name="bas"]', bas); await pg.fill('input[name="bit"]', bit); await pg.click("#layer .sheet button.pri:not([data-act])"); await pg.waitForTimeout(800); };
+  await ekle("10:00", "11:30");
+  let x = await sunucuOku(pg), ot = Object.entries((x.oturum || {})[dun] || {});
+  esit([x.gunluk[dun], ot.length, ot[0][1].elle, ot[0][1].d], [g0 + 90, 1, true, "fiz"], "elle eklendi");
+  await ekle("11:00", "12:00"); const hata = await pg.evaluate(() => document.querySelector("#serr")?.innerText || "");
+  if (!/zaten kayıtlı/.test(hata)) throw new Error("çakışma yakalanmadı: " + hata);
+  await pg.evaluate(() => { const l = document.querySelector("#layer"); if (l) l.innerHTML = ""; });
+  await act(pg, "otsil", { v: ot[0][0], date: dun }); await pg.waitForTimeout(800);
+  x = await sunucuOku(pg); esit([x.gunluk[dun] || 0, Object.keys((x.oturum || {})[dun] || {}).length], [g0, 0], "silindi");
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Masa modu: kronometre çalışırken açılır; durdurunca kapanır ve süre kaydedilir", async () => {
+  const pg = await ac(), t = await bugun(pg); await pilotAc(pg); await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await sayacBaslat(pg, 20);
+  const g0 = ((await sunucuOku(pg)).gunluk || {})[t] || 0;
+  await act(pg, "masaac"); await pg.waitForTimeout(1300);
+  esit(await pg.evaluate(() => /odak rekoru|rekorunu/.test(document.querySelector("#masa")?.innerText || "")), true, "masa modu açık");
+  await pg.click("#masa .msdur"); await pg.waitForTimeout(1800);
+  esit([await pg.evaluate(() => !!document.querySelector("#masa")), (await sunucuOku(pg)).gunluk[t]], [false, g0 + 20], "kapandı, kaydedildi");
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Yeni çalışma ekranı varsayılan olarak herkese açık; koç kapatınca kimse görmez", async () => {
+  const pg = await ac(); await pg.evaluate(() => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); delete db["settings/main"].calismaMod; db["settings/main"].calismaPilot = []; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); });
+  await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
+  esit(await pg.evaluate(() => !!document.querySelector("#kadran svg")), true, "herkese açık");
+  await pg.evaluate(() => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["settings/main"].calismaMod = "kapali"; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); });
+  await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
+  esit(await pg.evaluate(() => !!document.querySelector("#kadran")), false, "kapalı"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);

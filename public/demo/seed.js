@@ -2,7 +2,7 @@
    Açmak: ?demo=1   Kapatmak: ?demo=0
    Koç girişi: zekacademy / demo1234   Öğrenci girişi: demo / 123456 */
 (function(){
-  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "11") return;
+  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "12") return;
   var gun = 864e5, bugun = new Date(); bugun.setHours(12,0,0,0);
   function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
   function ekle(d, n){ return iso(new Date(new Date(d + "T12:00:00").getTime() + n*gun)); }
@@ -64,7 +64,7 @@
     baslangic:{tarih:ekle(t,-40), tyt:tyt, ayt:null, tytYok:false, aytYok:true}, hedef:{tarih:"", tyt:tyt+25, ayt:null}, topics:{}, weeks:w, plan:{}, denemeler:[den("TYT", ekle(t,-10), 25, 10, 12, 6)], gunluk:{},
     timer:null, koctanNot:null, notSeen:"", lastSeen:ekle(t,-gecikme), tanitim:true, yenilik:"2026-11-01", ilkSifre:false}; }
   var db = {
-    "settings/main": {kurum:"Zekacademy"},
+    "settings/main": {kurum:"Zekacademy", ai:{acik:"herkes", avatarHerkes:true}, calismaPilot:["demo1"]}, /* demoda ZEK AI ve yeni çalışma ekranı açık */
     "students/demo1": elif,
     "students/demo2": basit("Mert Örnek", "mertornek", 44, 4),
     "students/demo3": basit("Zeynep Örnek", "zeynepornek", 51, 0),
@@ -115,11 +115,17 @@
     {kim:"ogr", metin:"Tamamdır hocam 👍", at:z(1,"20:40")}
   ], 0, 0);
   db["sohbetler/demo1/mesajlar/demo1duy"] = {kim:"koc", metin:"Cumartesi 10:00'da TYT denemesi var, herkes kronometreyle çözsün 💪", at:z(1,"20:00"), duyuru:true};
+  /* Demo öğrencinin son 7 gününün kronometre oturumları (saat kadranı dolu görünsün); günün toplamı oturumlardan */
+  (function(){ var x = db["students/demo1"], plan = [[[8.2,9.2,"mat"],[9.4,10.7,"mat"],[10.9,12,"fiz"],[13,14.5,"kim",1],[15.1,16.3,"kim"]],[[9,11,"mat"],[11.2,12.4,"geo"],[14,16,"kim"],[20,22,"tr"]],[[8.5,10,"bio"],[10.2,12,"mat"],[13.5,15,"fiz",1],[19,21.5,"mat"]],[[10,12.5,"mat"],[14,15,"tr"],[16,18,"kim"]],[[9,10.5,"geo"],[11,13,"mat"],[21,23,"bio"]],[[10,12,"kim"],[13,15.5,"mat"]],[[9.5,11,"tr"],[11.2,13,"mat"],[15,17,"fiz"],[20,21.5,"bio"]]];
+    x.oturum = {}; x.gunluk = x.gunluk || {};
+    plan.forEach(function(gun, i){ var d = ekle(t, -i), g0 = new Date(d+"T00:00:00").getTime(), top = 0; x.oturum[d] = {};
+      gun.forEach(function(o){ var b = g0 + o[0]*3600e3, e = g0 + o[1]*3600e3; if(e > Date.now()) return; var k = (o[3] ? "e" : "") + b; x.oturum[d][k] = {b:b, s:e, d:o[2], g:null}; if(o[3]) x.oturum[d][k].elle = true; top += (e-b)/60000; });
+      x.gunluk[d] = Math.round(top); }); })();
   localStorage.setItem("mockDb", JSON.stringify(db));
   localStorage.setItem("mockUsers", JSON.stringify({"zekacademy@app.zekacademy.com":{uid:"coach1", p:"demo1234"}, "demo@app.zekacademy.com":{uid:"demo1", p:"123456"},
     "mertornek@app.zekacademy.com":{uid:"demo2", p:"123456"}, "zeynepornek@app.zekacademy.com":{uid:"demo3", p:"123456"}}));
   localStorage.removeItem("mockUser");
-  localStorage.setItem("zk-demo-v", "11");
+  localStorage.setItem("zk-demo-v", "12");
 })();
 document.addEventListener("DOMContentLoaded", function(){
   var b = document.createElement("div");
