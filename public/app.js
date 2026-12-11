@@ -1194,7 +1194,8 @@ function pCetele(s){
 }
 /* ---------- Yeni çalışma ekranı (11 Aralık 2026, koçun pilotu): saat kadranı, en uzun odak, elle oturum, masa modu, ders dağılımı ----------
    Yalnız ayarlardaki deneme öğrencilerine açılır (settings.calismaPilot). Oturumlar: students/{id}.oturum.<gün>.<anahtar> = {b, s, d, g, elle?} */
-const calismaYeni = id => A() ? (S.settings.calismaPilot||[]).includes(id) : (S.settings.calismaPilot||[]).includes(S.me);
+/* Koç 11 Aralık'ta herkese açtı. Ayarlar: calismaMod = "herkes" (varsayılan) | "pilot" (yalnız seçilenler) | "kapali" */
+const calismaYeni = id => { const m = S.settings.calismaMod || "herkes"; if(m==="kapali") return false; if(m==="herkes") return true; return (S.settings.calismaPilot||[]).includes(A() ? id : S.me); };
 const DRENK = {mat:"#3B82F6", geo:"#6366F1", fiz:"#F97316", kim:"#14B8A6", bio:"#22C55E", tr:"#EF4444", ede:"#EC4899", tar:"#A16207", cog:"#06B6D4", fel:"#8B5CF6", din:"#84CC16", den:"#64748B", oku:"#F59E0B", "":"#94A3B8"};
 const dRenk = k => DRENK[k] || DRENK[""];
 /* Bir günün oturumları: sunucunun yazdıkları + henüz işlenmemiş (bekleyen) kayıtlar + şu an çalışan sayaç */
@@ -1223,7 +1224,7 @@ function kadranKart(s){ const t = today(), d = S.kdGun && S.kdGun <= t ? S.kdGun
   const odak = enUzunOdak(L), gercek = L.filter(o=>!o.elle), ilk = L[0], gunler = [...Array(7)].map((_,i)=>addDays(t, i-6));
   return `<div class="card kdk" id="kadran"><div class="kdgun">${gunler.map(g=>`<button data-act="kdgun" data-v="${g}" class="${g===d?"on":""}">${GUNK[dIdx(g)]}<b>${dNum(g)}</b></button>`).join("")}</div>
     ${kadranSVG(s, d)}
-    ${dersler.length ? `<div class="kdlg">${dersler.map(k=>`<span style="--c:${dRenk(k)}">${esc(DERS_AD[k]||k||"Genel")}</span>`).join("")}${L.some(o=>o.elle)?`<span class="el">Elle eklenen</span>`:""}</div>` : `<p class="faint small" style="text-align:center;margin:4px 0 0">${d===t?"Kronometreyi başlattığında çalışmaların burada saat saat görünür.":"Bu gün kayıtlı çalışma yok."}</p>`}
+    ${dersler.length ? `<div class="kdlg">${dersler.map(k=>`<span style="--c:${dRenk(k)}">${esc(DERS_AD[k]||k||"Genel")}</span>`).join("")}${L.some(o=>o.elle)?`<span class="el">Elle eklenen</span>`:""}</div>` : (m0=>`<p class="faint small" style="text-align:center;margin:4px 0 0">${m0 > 0 ? `Bu gün ${fmtMin(m0)} çalışılmış; saat saat kayıt 11 Aralık'tan sonra tutuluyor.` : d===t ? "Kronometreyi başlattığında çalışmaların burada saat saat görünür." : "Bu gün kayıtlı çalışma yok."}</p>`)(Math.round(minutes(s,d,false)))}
     <div class="kdmini"><div><b>${odak?fmtMin(Math.round(odak)):"—"}</b><span>en uzun odak</span></div><div><b>${gercek.length}</b><span>oturum</span></div><div><b>${ilk?saatYaz(ilk.b):"—"}</b><span>ilk başlama</span></div></div>
     ${L.length ? `<details class="kdlist"><summary>Oturumlar (${L.length})</summary>${L.map(o=>`<div class="kdo"><i style="background:${dRenk(o.d||"")}"></i><span>${saatYaz(o.b)} – ${o.canli?"şimdi":saatYaz(o.s)}</span><b>${esc(DERS_AD[o.d||""]||o.d||"Genel")}</b><em>${fmtMin(Math.round((o.s-o.b)/60000))}${o.elle?" · elle":""}${o.canli?" · sürüyor":""}</em>${o.elle && !A() ? `<button class="iconbtn sm" data-act="otsil" data-v="${esc(o.k)}" data-date="${d}" aria-label="Bu elle eklenen çalışmayı sil">${icon("trash","xs")}</button>` : ""}</div>`).join("")}</details>` : ""}
     ${A() ? "" : `<button class="btn pri full" data-act="sheet" data-v="otekle" data-date="${d}" style="margin-top:10px">${icon("plus","sm")} Elle çalışma ekle</button>`}</div>`; }
@@ -3695,8 +3696,9 @@ function cSettings(){
       <label class="f">Dene: bir satır yaz<input type="text" id="sr-test" data-act="stest" placeholder="ör. AYT Fen Branş x2"></label><div class="small" id="sr-out" style="font-weight:700"></div>`, "sureler")}
     ${sec("Hızlı ekle listesi",`${c.quick.length} satır`,`<div class="f">Program yazarken “+ Hızlı ekle” menüsünde çıkan satırlar <span class="faint" style="font-weight:500">· her satır bir seçenek</span>${ta("st-quick","quick",c.quick,8)}</div>`, "quick")}
     ${sec("Haftalık hedef dersleri",`${c.hedefDers.length} ders`,`<div class="f">“Bitirilecek konu / Takip edilen kitaplar” tablosundaki dersler <span class="faint" style="font-weight:500">· her satır bir ders</span>${ta("st-hd","hedefDers",c.hedefDers,6)}</div>`, "hedefDers")}
-    ${sec("Yeni çalışma ekranı (deneme)", `${(S.settings.calismaPilot||[]).length} öğrenci`, `<p class="muted small" style="margin:0">Saat kadranı, en uzun odak, elle çalışma ekleme, masa modu, ders dağılımı ve sınıfta mola süresi. Yalnız seçtiğin öğrencilerde görünür; diğerlerinde hiçbir şey değişmez. Kronometre oturumları herkes için arka planda kaydedilir.</p>
-      <div class="aipil">${sortedStudents().map(([id,x])=>`<label class="inline"><input type="checkbox" data-kpilot="${id}" ${(S.settings.calismaPilot||[]).includes(id)?"checked":""}>${esc(x.name)}</label>`).join("")}</div>`)}
+    ${sec("Yeni çalışma ekranı", (m=>m==="kapali"?"Kapalı":m==="pilot"?`Sadece seçtiklerim · ${(S.settings.calismaPilot||[]).length} öğrenci`:"Herkese açık")(S.settings.calismaMod||"herkes"), `<p class="muted small" style="margin:0">Saat kadranı, en uzun odak, elle çalışma ekleme, masa modu, ders dağılımı ve sınıfta mola süresi. Kronometre oturumları her durumda arka planda kaydedilir.</p>
+      <div class="seg">${[["herkes","Herkese açık"],["pilot","Sadece seçtiklerim"],["kapali","Kapalı"]].map(([k,l])=>`<label class="segr"><input type="radio" name="kmod" data-kmod="1" value="${k}" ${(S.settings.calismaMod||"herkes")===k?"checked":""}><span>${l}</span></label>`).join("")}</div>
+      ${(S.settings.calismaMod||"herkes")!=="pilot" ? "" : `<div class="aipil">${sortedStudents().map(([id,x])=>`<label class="inline"><input type="checkbox" data-kpilot="${id}" ${(S.settings.calismaPilot||[]).includes(id)?"checked":""}>${esc(x.name)}</label>`).join("")}</div>`}`)}
     ${sec("Soru Çözüm (yapay zekâ)", (c=>c.acik==="kapali" ? "Kapalı" : c.acik==="pilot" ? `Deneme · ${(c.pilot||[]).length} öğrenci` : `Açık · ${c.sinirsiz ? `sınırsız (adil kullanım ${c.gunlukSoru}/gün)` : `aylık ${c.aylikHak} hak`} · tavan ${c.tavan} $`)(aiC()), aiAyarHTML())}
     ${sec("Bildirimler (koç)", `Bu cihaz: ${typeof Notification==="undefined" ? "desteklemiyor" : Notification.permission==="granted" ? "açık" : Notification.permission==="denied" ? "kapalı" : "izin verilmedi"}`, `
       <p class="muted small" style="margin:0">Yeni kayıt ve başvuru bildirimleri, bildirim izni verdiğin cihazlara gelir. Gelmiyorsa önce bu cihazda bildirimleri yenile, sonra test gönder.</p>
@@ -3758,6 +3760,7 @@ function onSetting(t, isChange){
   if(t.dataset.ainum!=null){ const v = Math.max(0, Number(t.value)||0); aiSet(t.dataset.ainum, v); return true; }
   if(t.dataset.aibool!=null && isChange){ aiSet(t.dataset.aibool, t.checked); if(t.dataset.aibool==="sinirsiz") keepSettingsOpen(); return true; }
   if(t.dataset.aiacik!=null && isChange){ aiSet("acik", t.value); keepSettingsOpen(); return true; }
+  if(t.dataset.kmod && isChange){ S.settings.calismaMod = t.value; saveSettings(300); keepSettingsOpen(); return true; }
   if(t.dataset.kpilot!=null && isChange){ const L = new Set(S.settings.calismaPilot||[]); if(t.checked) L.add(t.dataset.kpilot); else L.delete(t.dataset.kpilot); S.settings.calismaPilot = [...L]; saveSettings(300); return true; }
   if(t.dataset.aipilot!=null && isChange){ const L = new Set(aiC().pilot||[]); if(t.checked) L.add(t.dataset.aipilot); else L.delete(t.dataset.aipilot); aiSet("pilot", [...L]); return true; }
   if(t.dataset.setb2!=null){ S.settings.bmesaj = {...(S.settings.bmesaj||{}), [t.dataset.setb2]: t.value}; saveSettings(700); return true; }

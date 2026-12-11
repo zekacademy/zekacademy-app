@@ -314,7 +314,7 @@ await sina("Koç: AI panelinde öğrencinin sorusuna dokununca çözümü salt o
   esit(hata, [], "JS hatası"); await ctx.close();
 });
 
-const pilotAc = (pg, ac_ = true) => pg.evaluate(a => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")), u = JSON.parse(localStorage.getItem("mockUser")).uid; db["settings/main"].calismaPilot = a ? [u] : []; db["students/" + u].oturum = {}; /* demodaki örnek oturumlar testi karıştırmasın */ localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, ac_);
+const pilotAc = (pg, ac_ = true) => pg.evaluate(a => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")), u = JSON.parse(localStorage.getItem("mockUser")).uid; db["settings/main"].calismaMod = "pilot"; db["settings/main"].calismaPilot = a ? [u] : []; db["students/" + u].oturum = {}; /* demodaki örnek oturumlar testi karıştırmasın */ localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, ac_);
 
 await sina("Yeni çalışma ekranı yalnız deneme öğrencisinde görünür", async () => {
   const pg = await ac(); await pilotAc(pg, false); await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
@@ -361,6 +361,15 @@ await sina("Masa modu: kronometre çalışırken açılır; durdurunca kapanır 
   await pg.click("#masa .msdur"); await pg.waitForTimeout(1800);
   esit([await pg.evaluate(() => !!document.querySelector("#masa")), (await sunucuOku(pg)).gunluk[t]], [false, g0 + 20], "kapandı, kaydedildi");
   esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Yeni çalışma ekranı varsayılan olarak herkese açık; koç kapatınca kimse görmez", async () => {
+  const pg = await ac(); await pg.evaluate(() => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); delete db["settings/main"].calismaMod; db["settings/main"].calismaPilot = []; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); });
+  await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
+  esit(await pg.evaluate(() => !!document.querySelector("#kadran svg")), true, "herkese açık");
+  await pg.evaluate(() => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["settings/main"].calismaMod = "kapali"; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); });
+  await pg.waitForTimeout(400); await act(pg, "go", { v: "kronometre" }); await pg.waitForTimeout(400);
+  esit(await pg.evaluate(() => !!document.querySelector("#kadran")), false, "kapalı"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
 await b.close(); sunucu.close();
