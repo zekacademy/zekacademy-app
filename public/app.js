@@ -3017,7 +3017,9 @@ let KR = null;
 const KRN_HATA = m => /karne-gunluk/.test(m) ? "Bugünkü karne okuma hakkın doldu (günde 10). Yarın tekrar dene ya da elle gir."
   : /butce/.test(m) ? "Bu ayın yapay zekâ bütçesi doldu; denemeyi elle girebilirsin." : /dosya-buyuk/.test(m) ? "Dosya çok büyük. PDF en fazla 5 MB, en fazla 6 fotoğraf olabilir."
   : /dosya-gecersiz/.test(m) ? "Bu dosya türü okunamıyor. Fotoğraf (JPG/PNG) ya da PDF seç." : /Önizleme/.test(m) ? "Önizlemede karne okunmaz."
-  : /okunamadi/.test(m) ? "Karne okunamadı. Daha net bir fotoğrafla tekrar dene." : /anahtar-yok/.test(m) ? "Karne okuma henüz kurulmadı, koçuna haber ver."
+  : /okunamadi/.test(m) ? "Karne okunamadı. Daha net bir fotoğrafla ya da yalnız sonuç sayfasıyla tekrar dene; bu deneme günlük hakkından düşmedi." : /anahtar-yok/.test(m) ? "Karne okuma henüz kurulmadı, koçuna haber ver."
+  : /yapay-zeka-hata/.test(m) ? "Yapay zekâ şu an çok yoğun. Birkaç dakika sonra tekrar dene; bu deneme günlük hakkından düşmedi."
+  : /deadline|timeout|zaman/i.test(m) ? "Okuma çok uzun sürdü. Uygulamayı açık tutarak tekrar dene ya da yalnız sonuç sayfasını yükle."
   : "Şu an okunamadı, bağlantını kontrol edip tekrar dene.";
 function karneKonular(s){ const o = {TYT:{}, AYT:{}}; CURX().TYT.forEach(x=>{ o.TYT[x.n] = x.t; }); aytSubjects(s, false).forEach(x=>{ o.AYT[x.n] = x.t; }); return o; }
 /* AI'nin seçtiği konu adını uygulamadaki konu anahtarına çevirir (önce dersi tutan alt başlık) */
@@ -3042,7 +3044,7 @@ async function karneOku(files){ const s = st(); if(!s) return;
   }catch(e){ KR = {hata: KRN_HATA(String((e && e.message) || ""))}; }
   if($("#layer .sheet")) openSheet("karne"); }
 function karneSheet(s){
-  if(!KR || KR.yukleniyor) return sheet(`<h3>Karnen okunuyor…</h3><div class="krnload"><span class="spin"></span><p class="muted small">${zkAd()} netlerini ve yanlış konularını çıkarıyor. 10–40 saniye sürebilir; bu ekrandan çıkma.</p></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button></div>`);
+  if(!KR || KR.yukleniyor) return sheet(`<h3>Karnen okunuyor…</h3><div class="krnload"><span class="spin"></span><p class="muted small">${zkAd()} netlerini ve yanlış konularını çıkarıyor. Genelde 20–60 saniye, uzun karnelerde 2–3 dakika sürebilir; bu ekrandan ve uygulamadan çıkma.</p></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button></div>`);
   if(KR.hata) return sheet(`<h3>Karne okunamadı</h3><p class="muted">${esc(KR.hata)}</p><div class="acts"><button type="button" class="btn" data-close>Kapat</button><button type="button" class="btn pri" data-act="sheet" data-v="deneme">Elle gir</button></div>`);
   const L = KR.denemeler || [];
   const kart = (x, i) => { const F = x.tur==="TYT" ? TYTF : AYTF;
@@ -3130,7 +3132,7 @@ const zkAd = () => zkGoster() ? "ZEK AI" : "Zek AI";
 const aiC = () => ({ acik:"kapali", pilot:[], aylikHak:120, tavan:100, uyari:80, takipGunluk:15, bonusAcik:true, bonusUyum:70, sinirsiz:true, gunlukSoru:30, aylikSoru:600, ...(S.settings.ai||{}) });
 const aiAcik = sid => { const c = aiC(); return c.acik==="herkes" || (c.acik==="pilot" && (c.pilot||[]).includes(sid)); };
 const aiAy = () => today().slice(0,7);
-const callAi = (name, data) => window.ZK_ONZ && name!=="denemeOku" ? Promise.reject(new Error("Önizlemede soru çözülmez")) : isTakip(httpsCallable(fns, name, { timeout: 200000 })(data)).then(r => r.data);
+const callAi = (name, data) => window.ZK_ONZ && name!=="denemeOku" ? Promise.reject(new Error("Önizlemede soru çözülmez")) : isTakip(httpsCallable(fns, name, { timeout: name==="denemeOku" ? 560000 : 200000 })(data)).then(r => r.data); /* uzun karneler birkaç dakika sürebilir (sunucu sınırı 540 sn) */
 const SZ_BOS = () => ({ foto:null, onizleme:"", key:"", mod:"coz", metin:"", data:null, shown:0, hints:0, busy:"", aciklama:{}, sohbet:[], benzer:null, benzerSec:"", hata:"", id:"", hak:0, model:"" });
 let SZ = SZ_BOS(); SZ.kalan = null; SZ.toplam = null;
 function szKullanimYukle(){ if(A() || !S.me) return; getDoc(doc(fdb, "aiKullanim", aiAy()+"_"+S.me)).then(d=>{ const k = d.exists() ? d.data() : {}, c = aiC();

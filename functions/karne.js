@@ -36,6 +36,7 @@ export const KARNE_SISTEM = [
   "Sen bir YKS deneme sınavı sonuç belgesi okuyucususun. Görevin, öğrencinin yüklediği fotoğraf ya da PDF'teki deneme sonuçlarını hatasız ve uydurmadan yapılandırılmış JSON'a çevirmek.",
   "Sadece belgede gerçekten yazanı aktar. Okuyamadığın ya da belgede olmayan değer için null yaz; asla tahmin edip sayı uydurma.",
   "Yanıtın yalnızca tek bir JSON nesnesi olsun; açıklama, markdown ya da kod bloğu ekleme.",
+  "JSON'u tek satırda, girintisiz ve boşluksuz yaz. Değeri null olan alanları, boş dizileri ve boş nesneleri HİÇ yazma (uzun belgelerde yanıt kesilmesin diye).",
 ].join("\n");
 
 const ISTEK = `Belgeyi oku ve aşağıdaki JSON biçiminde yanıt ver.
@@ -87,6 +88,23 @@ KURALLAR:
 14. TYT mi AYT mi: başlık, sınav adı ve bölüm adlarından anla ("TYT-TÜRKÇE" → TYT; "TDE-SB1", "AYT MATEMATİK" → AYT).
 15. Belge bir deneme sonucu değilse ya da okunamıyorsa okunabildi:false ve uyarilar'a nedenini yaz.
 16. Eğik, gölgeli, bulanık fotoğraflarda okuduğun her sayıyı soru sayısı ve toplamlarla çapraz kontrol et; tutarsızlık varsa emin:false ve notlar'a ne olduğunu yaz.`;
+
+/* Yanıt uzunluk sınırında kesildiyse: son tam öğeye kadar olan kısmı kapatıp kurtarır (11 Aralık 2026).
+   Ör. '{"denemeler":[{"tur":"TYT",...},{"tur":"AY' → '{"denemeler":[{"tur":"TYT",...}]}'. Kurtarılamazsa null. */
+export function jsonOnar(text){
+  const t = String(text || ""), bas = t.indexOf("{"); if (bas < 0) return null;
+  const yigin = [], kes = []; let ip = false, kac = false;
+  for (let i = bas; i < t.length; i++) { const c = t[i];
+    if (ip) { if (kac) kac = false; else if (c === "\\") kac = true; else if (c === '"') ip = false; continue; }
+    if (c === '"') ip = true;
+    else if (c === "{" || c === "[") yigin.push(c);
+    else if (c === "}" || c === "]") { yigin.pop(); if (!yigin.length) break; kes.push([i + 1, yigin.slice()]); }
+    else if (c === ",") kes.push([i, yigin.slice()]); }
+  for (let j = kes.length - 1, n = 0; j >= 0 && n < 80; j--, n++) { const [p, y] = kes[j];
+    const son = t.slice(bas, p) + y.slice().reverse().map(c => c === "{" ? "}" : "]").join("");
+    try { const o = JSON.parse(son); if (o && typeof o === "object" && !Array.isArray(o)) return o; } catch (e) {} }
+  return null;
+}
 
 /* İstek metni: öğrenci bağlamı + konu listesi */
 export function karneIstegi({ bugun, alan, sinif, konular }){

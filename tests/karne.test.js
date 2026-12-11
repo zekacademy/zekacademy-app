@@ -104,3 +104,28 @@ test("model kademesi: düzenli karne/tablo ucuz modelde kalır; el yazısı, kon
   assert.equal(karneZoraGec(tablo, karneDuzelt(tablo, BUGUN), "max_tokens"), "kesildi");
   assert.equal(karneZoraGec({ okunabildi: false }, karneDuzelt({ okunabildi: false }, BUGUN)), "okunamadi");
 });
+
+test("kesilen yanıt kurtarılır: son tam öğeye kadar okunanlar korunur (11 Aralık 2026)", async () => {
+  const { jsonOnar } = await import("../functions/karne.js");
+  const tam = { okunabildi: true, belgeTuru: "karne", denemeler: [
+    { tur: "TYT", yayin: "3D", tarih: "2026-12-07", kaynak: "ana", bolumler: { turkce: { d: 30, y: 4 }, sosyal: { d: 15, y: 2 }, mat: { d: 25, y: 3 }, fen: { d: 12, y: 2 } },
+      yanlislar: [{ ders: "Türkçe", no: 3, konu: "Paragraf \"ana düşünce\", 1. bölüm", durum: "yanlis" }, { ders: "Matematik", no: 7, konu: "Oran", eslesen: "Oran Orantı", durum: "yanlis" }] },
+    { tur: "TYT", yayin: "Paraf", tarih: "2026-11-20", kaynak: "gecmis", bolumler: { turkce: { net: 28 } } } ] };
+  const metin = JSON.stringify(tam);
+  assert.deepEqual(jsonOnar(metin), tam, "kesilmemiş yanıt aynen");
+  /* her kesim noktasında ya null ya da geçerli bir nesne; ilk deneme tamamlandıktan sonra hep o deneme vardır */
+  const ilkSon = metin.indexOf('{"tur":"TYT","yayin":"Paraf"');
+  for (let i = 1; i < metin.length; i++) { const o = jsonOnar(metin.slice(0, i));
+    if (o !== null) assert.equal(typeof o, "object");
+    if (i > ilkSon) { assert.ok(o && o.denemeler && o.denemeler[0].yayin === "3D", `kesim ${i}`); assert.equal(o.denemeler[0].yanlislar.length, 2); } }
+  const o = karneDuzelt(jsonOnar(metin.slice(0, ilkSon + 30)), BUGUN);
+  assert.equal(o.denemeler.length, 1); assert.equal(o.denemeler[0].toplam, 29 + 14.5 + 24.25 + 11.5);
+  assert.equal(jsonOnar("Belge okunamadı"), null); assert.equal(jsonOnar(""), null);
+});
+
+test("sıkıştırılmış yanıt: null/boş alanlar hiç yazılmasa da okunur", () => {
+  const o = karneDuzelt({ denemeler: [{ tur: "AYT", bolumler: { mat: { d: 20, y: 8 } } }] }, BUGUN);
+  assert.equal(o.okunabildi, true); assert.equal(o.denemeler[0].emin, true); assert.equal(o.denemeler[0].toplam, 18);
+  assert.deepEqual(o.denemeler[0].yanlislar, []); assert.equal(o.denemeler[0].yayin, ""); assert.equal(o.denemeler[0].tarih, null);
+  assert.match(karneIstegi({ bugun: BUGUN }), /UYGULAMA KONU LİSTESİ/);
+});
