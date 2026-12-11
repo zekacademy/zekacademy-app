@@ -1196,17 +1196,19 @@ function pCetele(s){
    Yalnız ayarlardaki deneme öğrencilerine açılır (settings.calismaPilot). Oturumlar: students/{id}.oturum.<gün>.<anahtar> = {b, s, d, g, elle?} */
 /* Koç 11 Aralık'ta herkese açtı. Ayarlar: calismaMod = "herkes" (varsayılan) | "pilot" (yalnız seçilenler) | "kapali" */
 const calismaYeni = id => { const m = S.settings.calismaMod || "herkes"; if(m==="kapali") return false; if(m==="herkes") return true; return (S.settings.calismaPilot||[]).includes(A() ? id : S.me); };
-const DRENK = {mat:"#3B82F6", geo:"#6366F1", fiz:"#F97316", kim:"#14B8A6", bio:"#22C55E", tr:"#EF4444", ede:"#EC4899", tar:"#A16207", cog:"#06B6D4", fel:"#8B5CF6", din:"#84CC16", den:"#64748B", oku:"#F59E0B", "":"#94A3B8"};
+const DRENK = {kar:"#94A3B8", mat:"#3B82F6", geo:"#6366F1", fiz:"#F97316", kim:"#14B8A6", bio:"#22C55E", tr:"#EF4444", ede:"#EC4899", tar:"#A16207", cog:"#06B6D4", fel:"#8B5CF6", din:"#84CC16", den:"#64748B", oku:"#F59E0B", "":"#94A3B8"};
 const dRenk = k => DRENK[k] || DRENK[""];
 /* Bir günün oturumları: sunucunun yazdıkları + henüz işlenmemiş (bekleyen) kayıtlar + şu an çalışan sayaç */
 function gunOturumlari(s, d){ const L = Object.entries((s.oturum||{})[d] || {}).map(([k,o])=>({k, ...o})), var_ = new Set(L.map(o=>o.k));
   Object.entries(s.sayacBekleyen||{}).forEach(([k,r])=>{ if(var_.has(k) || (s.sayacIslenen||{})[k]) return; const m = Number((r.parca||{})[d])||0; if(m>0){ const b = Math.max(Number(k), gunBasi(d)); L.push({k, b, s:b+m*60000, d:r.ders||null, g:(r.gorev||{}).id||null, bek:true}); } });
   if(s.timer && s.timer.start && trGun(s.timer.start)<=d){ const b = Math.max(s.timer.start, gunBasi(d)), son = Math.min(simdi(), s.timer.start + kronTavan()*60000); if(son > b && trGun(b)===d) L.push({k:"canli", b, s:son, d:timerDers(s)||null, canli:true}); }
   return L.filter(o=>o.s > o.b).sort((a,b)=>a.b-b.b); }
+/* Saati girilmeden eklenen elle süreler (yalnız dakika): kadranın halkasına çizilmez, toplamda ve ders dağılımında sayılır */
+const saatsizler = (s, d) => Object.entries((s.oturum||{})[d] || {}).filter(([,o])=>o && o.saatsiz && o.m > 0).map(([k,o])=>({k, ...o}));
 const enUzunOdak = L => L.filter(o=>!o.elle).reduce((a,o)=>Math.max(a, (o.s-o.b)/60000), 0);
 function odakRekoru(s){ let r = 0; Object.keys(s.oturum||{}).forEach(d=>{ r = Math.max(r, enUzunOdak(gunOturumlari(s,d))); }); return r; }
 /* Saat kadranı (SVG): tepede günün başladığı saat; yaylar ders renginde, elle eklenenler taralı */
-function kadranSVG(s, d){ const L = gunOturumlari(s, d), cx = 170, cy = 170, R = 128, W = 30, G0 = gunBasi(d), top = Math.round(L.reduce((a,o)=>a+(o.s-o.b)/60000,0));
+function kadranSVG(s, d){ const L = gunOturumlari(s, d), cx = 170, cy = 170, R = 128, W = 30, G0 = gunBasi(d), top = Math.round(L.reduce((a,o)=>a+(o.s-o.b)/60000,0) + saatsizler(s,d).reduce((a,o)=>a+o.m,0));
   const ang = ms => ((ms - G0)/864e5)*2*Math.PI - Math.PI/2, P = (ms, r) => [cx + r*Math.cos(ang(ms)), cy + r*Math.sin(ang(ms))];
   let h = `<defs>${[...new Set(L.filter(o=>o.elle).map(o=>o.d||""))].map(k=>`<pattern id="tr-${k||"x"}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${dRenk(k)}" opacity=".3"/><rect width="3" height="6" fill="${dRenk(k)}"/></pattern>`).join("")}</defs>
     <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--kdzemin,#EEF1F4)" stroke-width="${W}"/>`;
@@ -1220,17 +1222,18 @@ function kadranSVG(s, d){ const L = gunOturumlari(s, d), cx = 170, cy = 170, R =
     ${GUN_BAS_SAAT ? `<text x="${cx}" y="${cy+40}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ac)">gün ${String(GUN_BAS_SAAT).padStart(2,"0")}.00'te başlar</text>` : ""}`;
   return `<svg viewBox="-14 -4 368 348" width="100%" role="img" aria-label="Günün çalışma kadranı">${h}</svg>`; }
 const saatYaz = ms => new Date(ms).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
-function kadranKart(s){ const t = today(), d = S.kdGun && S.kdGun <= t ? S.kdGun : t, L = gunOturumlari(s, d), dersler = [...new Set(L.map(o=>o.d||""))];
+function kadranKart(s){ const t = today(), d = S.kdGun && S.kdGun <= t ? S.kdGun : t, L = gunOturumlari(s, d), SZ0 = saatsizler(s, d), dersler = [...new Set(L.map(o=>o.d||""))];
   const odak = enUzunOdak(L), gercek = L.filter(o=>!o.elle), ilk = L[0], gunler = [...Array(7)].map((_,i)=>addDays(t, i-6));
   return `<div class="card kdk" id="kadran"><div class="kdgun">${gunler.map(g=>`<button data-act="kdgun" data-v="${g}" class="${g===d?"on":""}">${GUNK[dIdx(g)]}<b>${dNum(g)}</b></button>`).join("")}</div>
     ${kadranSVG(s, d)}
     ${dersler.length ? `<div class="kdlg">${dersler.map(k=>`<span style="--c:${dRenk(k)}">${esc(DERS_AD[k]||k||"Genel")}</span>`).join("")}${L.some(o=>o.elle)?`<span class="el">Elle eklenen</span>`:""}</div>` : (m0=>`<p class="faint small" style="text-align:center;margin:4px 0 0">${m0 > 0 ? `Bu gün ${fmtMin(m0)} çalışılmış; saat saat kayıt 11 Aralık'tan sonra tutuluyor.` : d===t ? "Kronometreyi başlattığında çalışmaların burada saat saat görünür." : "Bu gün kayıtlı çalışma yok."}</p>`)(Math.round(minutes(s,d,false)))}
+    ${SZ0.length ? `<p class="faint small" style="text-align:center;margin:0">+ ${fmtMin(SZ0.reduce((a,o)=>a+o.m,0))} saati girilmeden eklendi</p>` : ""}
     <div class="kdmini"><div><b>${odak?fmtMin(Math.round(odak)):"—"}</b><span>en uzun odak</span></div><div><b>${gercek.length}</b><span>oturum</span></div><div><b>${ilk?saatYaz(ilk.b):"—"}</b><span>ilk başlama</span></div></div>
-    ${L.length ? `<details class="kdlist"><summary>Oturumlar (${L.length})</summary>${L.map(o=>`<div class="kdo"><i style="background:${dRenk(o.d||"")}"></i><span>${saatYaz(o.b)} – ${o.canli?"şimdi":saatYaz(o.s)}</span><b>${esc(DERS_AD[o.d||""]||o.d||"Genel")}</b><em>${fmtMin(Math.round((o.s-o.b)/60000))}${o.elle?" · elle":""}${o.canli?" · sürüyor":""}</em>${o.elle && !A() ? `<button class="iconbtn sm" data-act="otsil" data-v="${esc(o.k)}" data-date="${d}" aria-label="Bu elle eklenen çalışmayı sil">${icon("trash","xs")}</button>` : ""}</div>`).join("")}</details>` : ""}
+    ${L.length || SZ0.length ? `<details class="kdlist"><summary>Oturumlar (${L.length + SZ0.length})</summary>${SZ0.map(o=>`<div class="kdo"><i style="background:${dRenk(o.d||"")}"></i><span>saat girilmedi</span><b>${esc(DERS_AD[o.d||""]||o.d||"Genel")}</b><em>${fmtMin(o.m)} · elle</em>${A() ? "" : `<button class="iconbtn sm" data-act="otsil" data-v="${esc(o.k)}" data-date="${d}" aria-label="Bu elle eklenen çalışmayı sil">${icon("trash","xs")}</button>`}</div>`).join("")}${L.map(o=>`<div class="kdo"><i style="background:${dRenk(o.d||"")}"></i><span>${saatYaz(o.b)} – ${o.canli?"şimdi":saatYaz(o.s)}</span><b>${esc(DERS_AD[o.d||""]||o.d||"Genel")}</b><em>${fmtMin(Math.round((o.s-o.b)/60000))}${o.elle?" · elle":""}${o.canli?" · sürüyor":""}</em>${o.elle && !A() ? `<button class="iconbtn sm" data-act="otsil" data-v="${esc(o.k)}" data-date="${d}" aria-label="Bu elle eklenen çalışmayı sil">${icon("trash","xs")}</button>` : ""}</div>`).join("")}</details>` : ""}
     ${A() ? "" : `<button class="btn pri full" data-act="sheet" data-v="otekle" data-date="${d}" style="margin-top:10px">${icon("plus","sm")} Elle çalışma ekle</button>`}</div>`; }
 /* Ders dağılımı (oturumlardan): halka + gün gün sütunlar */
 function dersDagilimYeni(s, mod){ const t = today(), gunler = mod==="gun" ? [S.kdGun && S.kdGun<=t ? S.kdGun : t] : mod==="ay" ? [...Array(30)].map((_,i)=>addDays(t, i-29)) : [...Array(7)].map((_,i)=>addDays(t, i-6));
-  const top = {}, gg = {}; gunler.forEach(d=>{ gg[d] = {}; gunOturumlari(s,d).forEach(o=>{ const k = o.d||"", m = (o.s-o.b)/60000; top[k] = (top[k]||0)+m; gg[d][k] = (gg[d][k]||0)+m; }); });
+  const top = {}, gg = {}; gunler.forEach(d=>{ gg[d] = {}; [...gunOturumlari(s,d).map(o=>[o.d||"", (o.s-o.b)/60000]), ...saatsizler(s,d).map(o=>[o.d||"", o.m])].forEach(([k,m])=>{ top[k] = (top[k]||0)+m; gg[d][k] = (gg[d][k]||0)+m; }); });
   return {gunler, top: Object.entries(top).sort((a,b)=>b[1]-a[1]), gg}; }
 function dersDagilimKartYeni(s){ const mod = S.ddMod || "hafta", {gunler, top, gg} = dersDagilimYeni(s, mod), T = top.reduce((a,[,v])=>a+v,0);
   const seg = `<div class="seg" style="margin:8px 0 4px">${[["gun","Gün"],["hafta","Son 7 gün"],["ay","Son 30 gün"]].map(([k,l])=>`<button data-act="ddmod" data-v="${k}" aria-pressed="${mod===k}">${l}</button>`).join("")}</div>`;
@@ -1258,7 +1261,14 @@ function oturumEkle(d, bas, bit, ders){ const s = st(); if(!s) return "Kayıt bu
   if(!args.length) return "Süre çok kısa.";
   if(!window.ZK_ONZ) updateDoc(doc(fdb,"students",id), ...args).catch(e=>{ console.error(e); toast("Kaydedilemedi, internet bağlantını kontrol et"); });
   return ""; }
-function oturumSil(d, key){ const s = st(), o = s && ((s.oturum||{})[d]||{})[key]; if(!o || !o.elle) return; const m = Math.round((o.s-o.b)/60000), id = sid();
+function oturumSureEkle(d, dk, ders){ const s = st(); if(!s) return "Kayıt bulunamadı"; dk = Math.round(dk);
+  if(!(dk > 0)) return "Süreyi gir."; if(dk > 16*60) return "Bir günde en fazla 16 saat eklenebilir."; if(d > today()) return "İleri bir güne çalışma eklenemez.";
+  const key = "e"+Date.now(), ob = {m: dk, d: ders||null, elle:true, saatsiz:true}, id = sid();
+  s.gunluk = s.gunluk||{}; s.gunluk[d] = (s.gunluk[d]||0) + dk; s.oturum = s.oturum||{}; s.oturum[d] = {...(s.oturum[d]||{}), [key]: ob};
+  const B = BASE.get("students/"+id); if(B){ B.gunluk = {...(B.gunluk||{}), [d]: s.gunluk[d]}; B.oturum = {...(B.oturum||{}), [d]: {...((B.oturum||{})[d]||{}), [key]: ob}}; }
+  if(!window.ZK_ONZ) updateDoc(doc(fdb,"students",id), new FieldPath("gunluk", d), increment(dk), new FieldPath("oturum", d, key), ob).catch(e=>{ console.error(e); toast("Kaydedilemedi, internet bağlantını kontrol et"); });
+  return ""; }
+function oturumSil(d, key){ const s = st(), o = s && ((s.oturum||{})[d]||{})[key]; if(!o || !o.elle) return; const m = o.saatsiz ? Math.round(o.m||0) : Math.round((o.s-o.b)/60000), id = sid();
   s.gunluk[d] = Math.max(0, (s.gunluk[d]||0) - m); delete s.oturum[d][key];
   const B = BASE.get("students/"+id); if(B){ B.gunluk = {...(B.gunluk||{}), [d]: s.gunluk[d]}; if(B.oturum && B.oturum[d]){ B.oturum = {...B.oturum, [d]: {...B.oturum[d]}}; delete B.oturum[d][key]; } }
   if(!window.ZK_ONZ) updateDoc(doc(fdb,"students",id), new FieldPath("gunluk", d), increment(-m), new FieldPath("oturum", d, key), deleteField()).catch(()=>toast("Silinemedi")); }
@@ -1315,7 +1325,7 @@ function pCalisma(s){
   </div>`;
 }
 /* Bu hafta derslere göre süre (görev sayacıyla kaydedilenler) */
-const DERS_AD = {mat:"Matematik", geo:"Geometri", fiz:"Fizik", kim:"Kimya", bio:"Biyoloji", tr:"Türkçe", ede:"Edebiyat", tar:"Tarih", cog:"Coğrafya", fel:"Felsefe", din:"Din Kültürü", den:"Deneme", oku:"Kitap okuma", "":"Diğer"};
+const DERS_AD = {kar:"Karışık", mat:"Matematik", geo:"Geometri", fiz:"Fizik", kim:"Kimya", bio:"Biyoloji", tr:"Türkçe", ede:"Edebiyat", tar:"Tarih", cog:"Coğrafya", fel:"Felsefe", din:"Din Kültürü", den:"Deneme", oku:"Kitap okuma", "":"Diğer"};
 function dersDagilim(s, w){ const m = {}; pDays(s,w).forEach(d=>dayTasks(s,d).forEach(t=>{ if(t.dk){ const k = /paragraf/i.test(taskText(t)) ? "tr" : dersKodu(taskText(t)); m[k] = (m[k]||0)+t.dk; } })); return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
 function dersDagilimKart(s, w){ const L = dersDagilim(s, w), top = L.reduce((a,[,v])=>a+v,0), tum = pDays(s,w).reduce((a,d)=>a+minutes(s,d,false),0);
   if(!L.length) return `<div class="card"><div class="sech"><h3>Derslere göre süre</h3></div><p class="muted small" style="margin:6px 0 0">${A()?"Öğrenci görev sayacını (▶) kullandıkça bu hafta hangi derse ne kadar çalıştığı burada görünür.":"Bir görevin yanındaki ▶ ile sayacı başlatırsan hangi derse ne kadar çalıştığın burada görünür."}</p></div>`;
@@ -4272,14 +4282,20 @@ function openSheet(kind, el){
     <label class="inline"><input type="checkbox" name="t" id="m-tah" ${S.settings.tahmini?"checked":""}>ÖSYM henüz açıklamadı (tahmini)</label>
     <div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri">Kaydet</button></div>`,
     fd=>{ Object.assign(S.settings,{examDate:fd.get("d")||S.settings.examDate, tahmini:!!fd.get("t")}); saveSettings(); closeSheet(); render(); });
-  if(kind==="otekle"){ const d = el.dataset.date || today(), simd = new Date(), son = d===today() ? `${String(simd.getHours()).padStart(2,"0")}:${String(Math.floor(simd.getMinutes()/5)*5).padStart(2,"0")}` : "18:00";
+  if(kind==="otekle"){ const d = el.dataset.date || today(); if(!el.dataset.mod){ S.otDers = "kar"; S.otMod = "sure"; } S.otGun = d; const simd = new Date(), son = d===today() ? `${String(simd.getHours()).padStart(2,"0")}:${String(Math.floor(simd.getMinutes()/5)*5).padStart(2,"0")}` : "18:00";
     const [sh, sm] = son.split(":").map(Number), bas = `${String(Math.max(0, sh-1)).padStart(2,"0")}:${String(sm).padStart(2,"0")}`;
+    const mod = S.otMod || "sure"; /* koç: "Karışık" önde ve hazır seçili; "Sadece süre" önde */
     return sheet(`<h3>Çalışma ekle · ${GUN[dIdx(d)]}, ${shortDate(d)}</h3>
-      <p class="muted small" style="margin:-6px 0 0">Kronometreyi açmayı unuttuysan buradan ekle. Kadranda taralı görünür, günün toplamına eklenir.</p>
-      <div class="f"><span>Ders</span><div class="pills">${GDERS.map(k=>`<button type="button" class="btn sm ${S.otDers===k?"pri":""}" data-act="otders" data-v="${k}"><i class="otnok" style="background:${dRenk(k)}"></i>${GDERS_K[k]}</button>`).join("")}</div></div>
-      <div class="two"><label class="f">Başladım<input type="time" name="bas" value="${bas}" step="300"></label><label class="f">Bitirdim<input type="time" name="bit" value="${son}" step="300"></label></div>
+      <p class="muted small" style="margin:-6px 0 0">Kronometreyi açmayı unuttuysan buradan ekle; günün toplamına eklenir.</p>
+      <div class="seg">${[["sure","Sadece süre"],["aralik","Saat aralığı"]].map(([k,l])=>`<button type="button" data-act="otmod" data-v="${k}" aria-pressed="${mod===k}">${l}</button>`).join("")}</div>
+      <div class="f"><span>Ders</span><div class="pills">${["kar", ...GDERS].map(k=>`<button type="button" class="btn sm ${S.otDers===k?"pri":""}" data-act="otders" data-v="${k}"><i class="otnok" style="background:${dRenk(k)}"></i>${k==="kar"?"Karışık":GDERS_K[k]}</button>`).join("")}</div></div>
+      ${mod==="sure" ? `<div class="two"><label class="f">Saat<input type="number" name="h" min="0" max="16" inputmode="numeric" placeholder="0"></label><label class="f">Dakika<input type="number" name="m" min="0" max="59" step="5" inputmode="numeric" placeholder="0"></label></div>
+        <div class="pills">${[30,60,90,120].map(x=>`<button type="button" class="btn sm" data-act="otq" data-v="${x}">+${fmtMin(x)}</button>`).join("")}</div>
+        <p class="faint small" style="margin:0">Saatini bilmiyorsan bu yeterli; kadranın halkasında değil, altında görünür.</p>`
+      : `<div class="two"><label class="f">Başladım<input type="time" name="bas" value="${bas}" step="300"></label><label class="f">Bitirdim<input type="time" name="bit" value="${son}" step="300"></label></div><p class="faint small" style="margin:0">Kadranda o saatlere taralı olarak çizilir.</p>`}
       <div class="err" id="serr"></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri">Ekle</button></div>`,
-    fd=>{ if(!S.otDers) return sheetErr("Önce dersi seç."); const h = oturumEkle(d, String(fd.get("bas")||""), String(fd.get("bit")||""), S.otDers); if(h) return sheetErr(h); closeSheet(); render(); toast("Çalışma eklendi"); }); }
+    fd=>{ const h = mod==="sure" ? oturumSureEkle(d, (num(fd.get("h"))||0)*60 + (num(fd.get("m"))||0), S.otDers) : oturumEkle(d, String(fd.get("bas")||""), String(fd.get("bit")||""), S.otDers);
+      if(h) return sheetErr(h); closeSheet(); render(); toast("Çalışma eklendi"); }); }
   if(kind==="sure"){ const d = el.dataset.date, cur = Math.round(minutes(s, d, false)); /* bekleyen kronometre kaydı dahil */
     return sheet(`<h3>Çalışma süresi · ${GUN[dIdx(d)]}, ${shortDate(d)}</h3>
       <p class="muted small" style="margin:-6px 0 0">Bu günün toplam çalışma süresini yaz. Kronometreyle kaydedilen süre de buna dahildir.</p>
@@ -4590,6 +4606,8 @@ document.addEventListener("click", e=>{
     case "kders": S.kDers = S.kDers===v ? "" : v; render(); break;
     case "kdgun": S.kdGun = v; render(); break;
     case "ddmod": S.ddMod = v; render(); break;
+    case "otmod": S.otMod = v; openSheet("otekle", {dataset:{date: S.otGun, mod:"1"}}); break;
+    case "otq": { const H = $('#layer input[name="h"]'), M = $('#layer input[name="m"]'); if(H && M){ const t = ((num(H.value)||0)*60 + (num(M.value)||0)) + (+v); H.value = Math.floor(t/60); M.value = t%60; } break; }
     case "otders": S.otDers = v; document.querySelectorAll('[data-act="otders"]').forEach(x=>x.classList.toggle("pri", x.dataset.v===v)); break;
     case "otsil": if(confirm("Bu elle eklenen çalışma silinsin mi?")){ oturumSil(b.dataset.date, v); render(); toast("Silindi"); } break;
     case "masaac": masaAc(); break;
