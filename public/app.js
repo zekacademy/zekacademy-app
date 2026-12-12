@@ -104,7 +104,7 @@ const IC = {
  more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
  bell:'<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
- check:'<path d="M5 12.5 10 17 19 7"/>',
+ check:'<path d="M5 12.5 10 17 19 7"/>', checkc:'<circle cx="12" cy="12" r="9"/><path d="M8 12.4 10.9 15.3 16.2 9.4"/>',
  flame:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
@@ -733,7 +733,7 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   const ikili = `<div class="dsikili">
     ${son && son.v ? `<button class="card dsk" data-vk="son"><span class="dski koyu">${icon("play","sm")}</span><span><b>${esc(son.baslik||son.v[1])}</b><small>Kaldığın yer${son.v && vIz()[son.v[0]] && vIz()[son.v[0]][1] ? ` · ${Math.max(1, Math.round((vIz()[son.v[0]][1]-vIz()[son.v[0]][0])/60))} dk kaldı` : ""}</small></span></button>`
       : `<button class="card dsk" data-act="go" data-v="videolar"><span class="dski koyu">${icon("play","sm")}</span><span><b>Videoya başla</b><small>Konu anlatımları</small></span></button>`}
-    <button class="card dsk" data-act="go" data-v="sorular"><span class="dski ${KAMP()?"yesil":"sari"}">${icon(KAMP()?"note":"camera","sm")}${bek?`<i class="num">${bek}</i>`:""}</span><span><b>${KAMP()?"Hata Defteri":"Takıldığım sorular"}</b><small>${(n=>n ? `🔁 Bugün ${n} soru tekrar` : bek ? `${bek} soru bekliyor` : "Soru biriktir")([...S.sorular.values()].filter(q=>q.sid===S.me && tekrarGunu(q)).length)}</small></span></button></div>`;
+    <button class="card dsk" data-act="go" data-v="sorular"><span class="dski ${KAMP()?"yesil":"sari"}">${icon(KAMP()?"checkc":"camera","sm")}${bek?`<i class="num">${bek}</i>`:""}</span><span><b>${KAMP()?"Hata Defteri":"Takıldığım sorular"}</b><small>${(n=>n ? `🔁 Bugün ${n} soru tekrar` : bek ? `${bek} soru bekliyor` : "Soru biriktir")([...S.sorular.values()].filter(q=>q.sid===S.me && tekrarGunu(q)).length)}</small></span></button></div>`;
   const om = `<button class="dsom" data-act="go" data-v="videolar"><span class="dsomi">${icon("grad","sm")}</span><span><b>Öğrenme Merkezi</b><small>Konu anlatımları · TYT, AYT, Maarif</small></span>${icon("chev","xs")}</button>`;
   const dersler = subs.length ? `<div class="card dsl"><div class="dslh"><b>Derslerim</b><span class="faint small">%${Math.round(examPct(s, tur)*100)} tamam</span></div>${subs.map(sub=>{ const p = subjPct(s, sub);
       return `<button class="dsr" data-act="dersac" data-v="${esc(sub.k)}"><span class="dsra">${esc(sub.n)}</span><span class="dsrb"><i style="width:${p*100}%"></i></span><span class="num faint small">%${Math.round(p*100)}</span>${icon("chev","xs")}</button>`; }).join("")}</div>`
@@ -978,7 +978,13 @@ function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = 
   const video = !x.url ? "" : /^demo:/.test(x.url) ? `<button type="button" class="kmvid" data-act="kmdemovid">${icon("play","xs")} Aç</button>` /* demo programında gerçek video yok */
     : /^https:\/\//.test(x.url) ? `<a class="kmvid" href="${esc(x.url)}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
   return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${duzenle?"":"disabled"} data-act="kmisle" data-g="${gun}" data-id="${x.id}" aria-label="${ok?"İşareti kaldır":"Bitti olarak işaretle"}"></button>
-    <div class="kmat"><span>${esc(x.metin)}</span>${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${video}</div><em>${fmtMin(x.dk)}</em></div>`; }
+    <div class="kmat"><span>${esc(x.metin)}</span>${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${video}</div><div class="kmsag"><em>${fmtMin(x.dk)}</em>${kmSayacBtn(s, x, gun, ok)}</div></div>`; }
+/* Adımın yanında kronometre: yalnız bugünün bitmemiş adımlarında (koçluktaki görev sayacı gibi) */
+const KM_DERS_KOD = { "Türkçe":"tr", "Matematik":"mat", "Geometri":"geo", "Fizik":"fiz", "Kimya":"kim", "Biyoloji":"bio", "Coğrafya":"cog" };
+function kmSayacBtn(s, x, gun, ok){ if(ok || window.ZK_ONZ || gun !== (kmK(s).gun || 1)) return "";
+  const T = s.timer && s.timer.start ? s.timer : null;
+  if(T && T.km && T.km.gun===gun && T.km.id===x.id) return `<button type="button" class="kmtp on" data-act="go" data-v="kronometre" aria-label="Kronometreye dön"><span class="kmtpd"></span>Çalışıyorsun</button>`;
+  return `<button type="button" class="kmtp" data-act="kmtbasla" data-g="${gun}" data-id="${x.id}" aria-label="Bu adım için kronometreyi başlat" title="Kronometreyi başlat">${icon("play","xs")}</button>`; }
 function kmBolumHTML(s, g, duzenle){ return g.b.map((b, bi) => { const L = b.a.map((a, ai) => ({ id:bi+"-"+ai, metin:a[0], dk:+a[1]||0, url:a[2]||null }));
     const aktif = L.filter(x=>x.dk>0), bit = aktif.filter(x=>kmBitti(s, g.gun, x.id)).length;
     return `<section class="kmbol ${aktif.length && bit===aktif.length?"tam":""}"><div class="kmbh"><b>${esc(b.d)}</b>${b.etiket?`<span class="kmet">⭐ ${esc(b.etiket)}</span>`:""}<span class="spacer"></span><small>${aktif.length?`${bit}/${aktif.length} · `:""}${fmtMin(aktif.reduce((t,x)=>t+x.dk,0))}</small></div>
@@ -997,12 +1003,32 @@ function kmBugun(s){ const K = kmK(s);
     <div class="card kmozet"><div class="kmring" style="--p:${Math.round(u.oran*100)}"><b>%${Math.round(u.oran*100)}</b><small>bugün</small></div>
       <div class="kmoz"><b>${g.tip==="D" ? "Durak günü" : esc(g.baslik)}</b><span class="muted small">${u.biten}/${u.adet} adım · ${fmtMin(u.bit)} / ${fmtMin(u.top)}${g.okul!=null ? ` · okul ${fmtMin(g.okul)}, ev ${fmtMin(g.ev)}` : ""}</span>
         <span class="small">Kamp uyumun <b>%${toplamU}</b></span>${tk > gun ? `<span class="faint small">Kampa başlayalı ${tk} gün oldu, sen ${gun}. gündesin.</span>` : ""}</div></div>
-    <button class="btn full" data-act="go" data-v="kronometre">${icon("timer","sm")} ${s.timer&&s.timer.start ? "Çalışıyorsun · kronometreye dön" : "Kronometreyi başlat"}</button>
+    ${kmBlokKart(s, g, gun)}
+    ${kmIstatistik(s, gun)}
     ${g.giris ? `<p class="kmgiris">${esc(g.giris)}</p>` : ""}
     ${g.tip==="D" ? kmDurakKart(s, g.blok) + kmBlokHataKart(s, g.blok) : ""}
     ${bugunSorularKart()}
     ${kmBolumHTML(s, g, true)}
     ${kmGecisKart(s, g, u)}
+  </div>`; }
+/* Bugün ekranı: bloğun gün gün durumu ve şu anki rengi */
+function kmBlokKart(s, g, gun){ const blok = g.blok, G = (KP.gunler||[]).filter(x=>x.blok===blok), durak = G.find(x=>x.tip==="D");
+  const cal = G.filter(x=>x.tip!=="D" && x.gun<=gun).map(x=>x.gun), o = cal.length ? kmGunlerUyum(s, cal) : 0, R = KM_RENK[kmRenk(o)];
+  const kalan = durak ? durak.gun - gun : 0, blokSay = new Set((KP.gunler||[]).map(x=>x.blok)).size;
+  const kutu = G.map(x => { const cls = x.gun===gun ? "bu" : x.gun>gun ? "ile" : x.tip==="D" ? (kmBlokSonuc(s, blok)?.renk || "") : kmRenk(kmGunUyum(s, x.gun).oran);
+    return `<button type="button" class="kmdk ${cls} ${x.tip==="D"?"d":""}" data-act="kmpgac" data-v="${x.gun}" aria-label="${x.gun}. gün">${x.tip==="D" ? "D" : x.gun}</button>`; }).join("");
+  return `<div class="card kmblk"><div class="kmbkh"><div><small>${blok}. blok · ${blokSay} bloktan</small><b>${g.tip==="D" ? "Bugün durak günü" : kalan===1 ? "Yarın durak günü" : `Durağa ${kalan} gün var`}</b></div>
+      <span class="kmbkr" style="--r:${R.r};--rb:${R.bg}"><i></i>${R.ad} · %${Math.round(o*100)}</span></div>
+    <div class="kmdks">${kutu}</div>
+    <p class="muted small" style="margin:0">${o>=.8 ? "Böyle devam edersen bloğu yeşil kapatırsın." : o>=.5 ? "Bloğu sarı kapatırsan durağın ardından 1 telafi günü gelir. Biraz hızlanırsan yeşile çıkarsın." : "Şu an kırmızıdasın: durakta bloğu bitirmeden yeni bloğa geçilmez. Bugünü tam bitirmeye çalış."}</p></div>`; }
+function kmIstatistik(s, gun){ const bugun = minutes(s, today()), top = Object.values(s.gunluk||{}).reduce((t,m)=>t+(+m||0), 0) + (s.timer && s.timer.start ? (timerGunler(s)[today()]||0) : 0);
+  const hd = [...S.sorular.values()].filter(q=>q.sid===S.me), tk = hd.filter(q=>tekrarGunu(q)).length, run = !!(s.timer && s.timer.start);
+  let seri = 0; for(let d = gun-1; d >= 1; d--){ const v = kmGunVeri(d); if(!v) break; if(v.tip==="D") continue; if(kmGunUyum(s, d).oran >= .999) seri++; else break; }
+  const son = kmSonGun();
+  return `<div class="kmist">
+    <button class="card kmis ${run?"run":""}" data-act="go" data-v="kronometre"><small>${icon("timer","xs")} Bugün çalıştın</small><b class="num">${fmtMin(bugun)}</b><span>${run ? `<i class="kmtpd"></i> Kronometre çalışıyor` : `${icon("play","xs")} Başlat`}</span></button>
+    <button class="card kmis" data-act="go" data-v="kprogram"><small>${icon("cal","xs")} Kamp</small><b class="num">${gun}<em>/${son}</em></b><span>${seri ? `🔥 ${seri} gün üst üste tam` : `Toplam ${fmtMin(top)}`}</span></button>
+    <button class="card kmis" data-act="go" data-v="sorular"><small>${icon("checkc","xs")} Hata defteri</small><b class="num">${hd.length}</b><span>${tk ? `Bugün ${tk} soru tekrar` : hd.length ? "Bugün tekrar yok" : "Yanlışını ekle"}</span></button>
   </div>`; }
 function kmGecisKart(s, g, u){ const kalan = u.adet - u.biten, son = g.gun >= kmSonGun();
   return `<div class="card kmgec ${kalan?"":"tam"}">${kalan ? `<b>${kalan} adım kaldı</b><p class="muted small">Programın ilerlemesi için günü bitirmen gerekiyor. Bitmeyenler durak günündeki “Yetişmeyen dersler” saatine kalır.</p>` : `<b>Bugünü bitirdin 🎉</b><p class="muted small">${son ? "Kampın son gününü tamamladın." : "Hazırsan sonraki güne geçebilirsin."}</p>`}
@@ -1032,9 +1058,11 @@ function kmProgram(s){ const K = kmK(s), gun = K.gun || 1, sec = S.kmPg || gun, 
   if(!KP.gunler) return kmUstBar(s, "Program") + `<div class="page"><div class="card empty">${esc(KP.hata || "Programın açılıyor…")}</div></div>`;
   const bloklar = [...new Set(KP.gunler.map(x=>x.blok))];
   return kmUstBar(s, "Program", "45 günün haritası") + `<div class="page kmpage">
+    <div class="kmlej"><span><i class="kmdk yesil">${icon("check","xs")}</i>Tam</span><span><i class="kmdk yesil"></i>%80+</span><span><i class="kmdk sari"></i>%50–80</span><span><i class="kmdk kirmizi"></i>%50 altı</span><span><i class="kmdk bu"></i>Bugün</span></div>
     ${bloklar.map(b => { const G = KP.gunler.filter(x=>x.blok===b), R = (K.blok||{})[b];
-      return `<div class="kmbls"><div class="kmblh"><b>${b}. blok</b>${R ? `<span class="kmrc" style="--r:${KM_RENK[R.renk].r}">${KM_RENK[R.renk].ad} · %${R.uyum}</span>` : ""}</div><div class="kmgunler">${G.map(x => { const u = x.gun < gun || x.gun===gun ? kmGunUyum(s, x.gun) : null;
-        return `<button class="kmgb ${x.tip==="D"?"d":""} ${x.gun===gun?"bu":""} ${x.gun===sec?"sec":""} ${x.gun>gun?"ile":""}" data-act="kmpg" data-v="${x.gun}" style="--p:${u?Math.round(u.oran*100):0}">${x.tip==="D"?"D":x.gun}</button>`; }).join("")}</div></div>`; }).join("")}
+      return `<div class="kmbls"><div class="kmblh"><b>${b}. blok</b>${R ? `<span class="kmrc" style="--r:${KM_RENK[R.renk].r}">${KM_RENK[R.renk].ad} · %${R.uyum}</span>` : ""}</div><div class="kmdks kmpgd">${G.map(x => { const u = x.gun < gun ? kmGunUyum(s, x.gun) : null, tam = u && u.oran >= .999;
+        const cls = x.gun===gun ? "bu" : x.gun>gun ? "ile" : x.tip==="D" ? (R ? R.renk : "yesil") : kmRenk(u.oran);
+        return `<button type="button" class="kmdk ${cls} ${x.tip==="D"?"d":""} ${x.gun===sec?"sec":""}" data-act="kmpg" data-v="${x.gun}" aria-label="${x.gun}. gün${u?`, %${Math.round(u.oran*100)}`:""}">${tam ? icon("check","xs") : x.tip==="D" ? "D" : x.gun}</button>`; }).join("")}</div></div>`; }).join("")}
     ${g ? `<h2 class="kmpgh">${sec}. Gün · ${esc(g.tip==="D" ? g.baslik : g.baslik)}<small>${g.tip==="D" ? "Durak" : g.tip+" günü"} · ${g.saat ? fmtMin(Math.round(g.saat*60)) : ""}${kmTarih(s, sec) && sec>=gun ? "" : ""}</small></h2>
       ${sec > gun ? `<p class="muted small">Bu gün henüz açılmadı; neler olduğunu görebilirsin, işaretlemeyi o gün yaparsın.</p>` : ""}${kmBolumHTML(s, g, sec <= gun)}` : ""}
   </div>`; }
@@ -1044,7 +1072,7 @@ function kmDaha(s){ const K = kmK(s);
     <div class="card">
       ${aiAcik(S.me) ? `<button class="row" data-act="go" data-v="socoz"><span class="ri zkav"><img src="/zekai.webp" alt="" width="36" height="36"></span><div><div class="rt">ZEK AI soru çözüm</div><div class="rs">Takıldığın sorunun fotoğrafını çek</div></div><span class="rx">${icon("chev","sm")}</span></button>` : ""}
       <button class="row" data-act="go" data-v="kronometre"><span class="ri">${icon("timer","sm")}</span><div><div class="rt">Kronometre</div><div class="rs">Çalışma süreni tut, haftalık grafiğini gör</div></div><span class="rx">${icon("chev","sm")}</span></button>
-      <button class="row" data-act="go" data-v="sorular"><span class="ri">${icon("note","sm")}</span><div><div class="rt">Hata defteri</div><div class="rs">Yanlışların zor, orta, kolay diye birikir ve zamanı gelince geri gelir</div></div><span class="rx">${icon("chev","sm")}</span></button>
+      <button class="row" data-act="go" data-v="sorular"><span class="ri" style="background:var(--goods);color:var(--good)">${icon("checkc","sm")}</span><div><div class="rt">Hata defteri</div><div class="rs">Yanlışların zor, orta, kolay diye birikir ve zamanı gelince geri gelir</div></div><span class="rx">${icon("chev","sm")}</span></button>
       <button class="row" data-act="go" data-v="kitap"><span class="ri" style="background:#E8F0FD;color:#1F6FD8">${icon("book","sm")}</span><div><div class="rt">Kitaplığım</div><div class="rs">Hediye e-kitapların</div></div><span class="rx">${icon("chev","sm")}</span></button>
       <button class="row" data-act="go" data-v="havuz"><span class="ri" style="background:var(--acs);color:var(--ac)">${icon("note","sm")}</span><div><div class="rt">Soru havuzu</div><div class="rs">Durak günlerindeki karışık sorular için</div></div><span class="rx">${icon("chev","sm")}</span></button>
       <button class="row" data-act="go" data-v="grup"><span class="ri" style="background:var(--goods);color:var(--good)">${icon("user","sm")}</span><div><div class="rt">Sanal sınıf</div><div class="rs">Birlikte çalış, haftanın ilk 5'i</div></div><span class="rx">${icon("chev","sm")}</span></button>
@@ -1062,12 +1090,18 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmbasla": { const d = S.kmTd || kmK(s).durum, k = S.kmTk || kmK(s).kitap; if(!d || !k) return true; const ilk = !kmK(s).bas;
       kmYaz(K => { K.durum = d; K.kitap = k; K.surum = KM_SURUM[d+"|"+k]; if(ilk){ K.bas = today(); K.gun = 1; } }); KP.surum = null; S.view = "home"; window.scrollTo(0,0); if(ilk) toast("1. Gün başladı. Kolay gelsin!"); return true; }
     case "kmsurum": S.kmTd = kmK(s).durum; S.kmTk = kmK(s).kitap; kmYaz(K => { K.surum = null; }); return true;
+    case "kmtbasla": { const gun = +b.dataset.g, id = b.dataset.id, x = kmAdimlar(kmGunVeri(gun)).find(y => y.id===id); if(!x) return true;
+      const s0 = st(); if(s0 && s0.timer){ const r = sayacDurdur(false); if(r.added>0) toast(`Önceki sayaç durdu · +${fmtMin(r.added)}`); }
+      const kod = KM_DERS_KOD[x.ders] || "";
+      mutate(s=>{ s.timer = {start:Math.round(simdi()), cihaz:cihazTur(), cid:CIHAZ, ...(kod?{ders:kod}:{}), km:{gun, id}}; }); render(); toast("Kronometre başladı · bitince adımı işaretlemeyi unutma"); return true; }
     case "kmisle": { const gun = +b.dataset.g, id = b.dataset.id, x = kmAdimlar(kmGunVeri(gun)).find(y => y.id===id); if(!x) return true;
       if(kmBitti(s, gun, id)){ kmIsle(gun, id, null); return true; }
+      if(s.timer && s.timer.km && s.timer.km.gun===gun && s.timer.km.id===id){ const r = sayacDurdur(false); if(r.added>0) toast(`+${fmtMin(r.added)} kaydedildi`); }
       if(x.tur==="test"){ openSheet("kmtest", b); return true; }
       kmIsle(gun, id, 1); return true; }
     case "kmtestatla": closeSheet(); kmIsle(+b.dataset.g, b.dataset.id, 1); return true;
     case "kmpg": S.kmPg = +v; render(); return true;
+    case "kmpgac": S.kmPg = +v; S.view = "kprogram"; render(); window.scrollTo(0,0); return true;
     case "kmekstum": S.kmEksTum = true; render(); return true;
     case "kmdemovid": sheet(`<h3>Demo program</h3><p class="muted">Bu demodaki program örnek. Gerçek kampta bu buton, o adımın YouTube videosunu (programda yazan hoca ve süreyle) doğrudan açar.</p><div class="acts"><button type="button" class="btn pri" data-close>Tamam</button></div>`); return true;
     case "kmgec": { const K = kmK(s), gun = K.gun || 1, g = kmGunVeri(gun), u = kmGunUyum(s, gun);
