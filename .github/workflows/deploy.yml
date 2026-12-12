@@ -87,6 +87,11 @@ jobs:
       - name: Sürüm dosyası (eski sürümde kalan telefonlar kendini yenilesin)
         run: echo "{\"v\":\"${GITHUB_SHA}\"}" > public/surum.json
 
+      - name: Teşhis (salt okuma)
+        if: github.event_name == 'pull_request'
+        run: |
+          npm --prefix functions install --no-audit --no-fund > /dev/null
+          node tools/teshis-t.mjs || true
       - name: Deneme adresi (pull request)
         if: github.event_name == 'pull_request'
         env:
