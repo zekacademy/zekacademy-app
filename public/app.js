@@ -1058,11 +1058,18 @@ function kmProgram(s){ const K = kmK(s), gun = K.gun || 1, sec = S.kmPg || gun, 
   if(!KP.gunler) return kmUstBar(s, "Program") + `<div class="page"><div class="card empty">${esc(KP.hata || "Programın açılıyor…")}</div></div>`;
   const bloklar = [...new Set(KP.gunler.map(x=>x.blok))];
   return kmUstBar(s, "Program", "45 günün haritası") + `<div class="page kmpage">
-    <div class="kmlej"><span><i class="kmdk yesil">${icon("check","xs")}</i>Tam</span><span><i class="kmdk yesil"></i>%80+</span><span><i class="kmdk sari"></i>%50–80</span><span><i class="kmdk kirmizi"></i>%50 altı</span><span><i class="kmdk bu"></i>Bugün</span></div>
-    ${bloklar.map(b => { const G = KP.gunler.filter(x=>x.blok===b), R = (K.blok||{})[b];
-      return `<div class="kmbls"><div class="kmblh"><b>${b}. blok</b>${R ? `<span class="kmrc" style="--r:${KM_RENK[R.renk].r}">${KM_RENK[R.renk].ad} · %${R.uyum}</span>` : ""}</div><div class="kmdks kmpgd">${G.map(x => { const u = x.gun < gun ? kmGunUyum(s, x.gun) : null, tam = u && u.oran >= .999;
-        const cls = x.gun===gun ? "bu" : x.gun>gun ? "ile" : x.tip==="D" ? (R ? R.renk : "yesil") : kmRenk(u.oran);
-        return `<button type="button" class="kmdk ${cls} ${x.tip==="D"?"d":""} ${x.gun===sec?"sec":""}" data-act="kmpg" data-v="${x.gun}" aria-label="${x.gun}. gün${u?`, %${Math.round(u.oran*100)}`:""}">${tam ? icon("check","xs") : x.tip==="D" ? "D" : x.gun}</button>`; }).join("")}</div></div>`; }).join("")}
+    <div class="card kmyol">${bloklar.map((b, bi) => { const G = KP.gunler.filter(x=>x.blok===b), R = (K.blok||{})[b], ilk = G[0].gun, son = G[G.length-1].gun;
+      const aktif = gun >= ilk && gun <= son, gecti = gun > son, acik = S.kmBl != null ? S.kmBl === b : (g ? g.blok === b : aktif);
+      const cal = G.filter(x=>x.tip!=="D" && x.gun<=gun).map(x=>x.gun), o = cal.length ? kmGunlerUyum(s, cal) : 0;
+      const renk = R ? R.renk : (aktif || gecti) && cal.length ? kmRenk(o) : "", yuzde = R ? R.uyum : Math.round(o*100);
+      const etiket = renk ? `<span class="kmbkr" style="--r:${KM_RENK[renk].r};--rb:${KM_RENK[renk].bg}"><i></i>${KM_RENK[renk].ad} · %${yuzde}</span>` : "";
+      const alt = aktif ? (gun===son ? "Bugün durak günü" : `Durağa ${son-gun} gün · bugün ${gun}. gün`) : gecti ? `${ilk}–${son}. gün · tamamlandı` : `${ilk}–${son}. gün${bi===bloklar.length-1 ? " · 🏆 Final" : ` · ${bi}. durak sonrası açılır`}`;
+      const gunler = acik ? `<div class="kmych">${G.map(x => { const u = x.gun < gun ? kmGunUyum(s, x.gun) : null, tam = u && u.oran >= .999;
+          const cls = x.gun===gun ? "bu" : x.gun>gun ? "ile" : x.tip==="D" ? (R ? R.renk : "yesil") : kmRenk(u.oran);
+          return `<button type="button" class="kmyg ${cls} ${x.tip==="D"?"d":""} ${x.gun===sec?"sec":""}" data-act="kmpg" data-v="${x.gun}" aria-label="${x.gun}. gün${u?`, %${Math.round(u.oran*100)}`:""}">${tam ? icon("check","xs") : x.tip==="D" ? "🏁" : x.gun}</button>`; }).join("")}</div>` : "";
+      return `<div class="kmyb ${aktif?"aktif":""} ${gecti?"gecti":""}"><span class="kmyn" style="${renk?`--r:${KM_RENK[renk].r}`:""}">${gecti && renk==="yesil" ? icon("check","xs") : b}</span>
+        <button type="button" class="kmyh" data-act="kmbl" data-v="${b}" aria-expanded="${acik}"><b>${b}. blok</b>${etiket}<span class="spacer"></span>${icon("chev","xs")}</button><div class="muted small">${alt}</div>${gunler}</div>`; }).join("")}</div>
+    <div class="kmlej"><span><i class="kmyg yesil">${icon("check","xs")}</i>Tam</span><span><i class="kmyg yesil"></i>%80+</span><span><i class="kmyg sari"></i>%50–80</span><span><i class="kmyg kirmizi"></i>%50 altı</span><span><i class="kmyg bu"></i>Bugün</span></div>
     ${g ? `<h2 class="kmpgh">${sec}. Gün · ${esc(g.tip==="D" ? g.baslik : g.baslik)}<small>${g.tip==="D" ? "Durak" : g.tip+" günü"} · ${g.saat ? fmtMin(Math.round(g.saat*60)) : ""}${kmTarih(s, sec) && sec>=gun ? "" : ""}</small></h2>
       ${sec > gun ? `<p class="muted small">Bu gün henüz açılmadı; neler olduğunu görebilirsin, işaretlemeyi o gün yaparsın.</p>` : ""}${kmBolumHTML(s, g, sec <= gun)}` : ""}
   </div>`; }
@@ -1100,8 +1107,9 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
       if(x.tur==="test"){ openSheet("kmtest", b); return true; }
       kmIsle(gun, id, 1); return true; }
     case "kmtestatla": closeSheet(); kmIsle(+b.dataset.g, b.dataset.id, 1); return true;
-    case "kmpg": S.kmPg = +v; render(); return true;
-    case "kmpgac": S.kmPg = +v; S.view = "kprogram"; render(); window.scrollTo(0,0); return true;
+    case "kmpg": S.kmPg = +v; S.kmBl = null; render(); return true;
+    case "kmbl": { const su = S.kmBl != null ? S.kmBl : (kmGunVeri(S.kmPg || kmK(s).gun || 1) || {}).blok; S.kmBl = su === +v ? -1 : +v; render(); return true; }
+    case "kmpgac": S.kmPg = +v; S.kmBl = null; S.view = "kprogram"; render(); window.scrollTo(0,0); return true;
     case "kmekstum": S.kmEksTum = true; render(); return true;
     case "kmdemovid": sheet(`<h3>Demo program</h3><p class="muted">Bu demodaki program örnek. Gerçek kampta bu buton, o adımın YouTube videosunu (programda yazan hoca ve süreyle) doğrudan açar.</p><div class="acts"><button type="button" class="btn pri" data-close>Tamam</button></div>`); return true;
     case "kmgec": { const K = kmK(s), gun = K.gun || 1, g = kmGunVeri(gun), u = kmGunUyum(s, gun);
