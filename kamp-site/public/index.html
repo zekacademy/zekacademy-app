@@ -958,6 +958,35 @@ footer.f a{display:inline-block;padding:11px 0}
 .once b{display:block;font-size:20px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
 .once small{display:block;font-size:13px;color:#D9F7E3;font-weight:600}
 </style>
+<style id="anim">
+/* Hafif geçiş animasyonları (13 Aralık 2026): bölümler kaydırdıkça yumuşakça belirir, kartlar sırayla gelir */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--rvi,0)*80ms)}
+.rv.in{opacity:1;transform:none}
+.hx>*{animation:hxIn .8s cubic-bezier(.2,.7,.2,1) both}.hx>*:nth-child(2){animation-delay:.08s}.hx>*:nth-child(3){animation-delay:.16s}.hx>*:nth-child(4){animation-delay:.24s}.hx>*:nth-child(5){animation-delay:.32s}.hx>*:nth-child(n+6){animation-delay:.4s}
+@keyframes hxIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.rv.in.kart{transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .3s ease,box-shadow .3s ease}.rv.in.kart:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.08)}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.hx>*{animation:none}a.pill:hover,.rv.in.kart:hover{transform:none}}
+</style>
+<script>
+(function(){ if(!('IntersectionObserver' in window)) return;
+  var az = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; if(az) return;
+  function kur(){
+    var L = [];
+    document.querySelectorAll('section.band .wrap').forEach(function(w){
+      [].forEach.call(w.children, function(el){ if(el.closest('[style*="sticky"]')) return; L.push([el,0]);
+        var cs = getComputedStyle(el), n = el.children.length;
+        if((cs.display==='grid' || cs.display==='flex') && n >= 2 && n <= 9 && !/auto|scroll/.test(cs.overflowX)){ var i = 0; L.pop(); [].forEach.call(el.children, function(c){ L.push([c, i++, 1]); }); }
+      });
+    });
+    var ob = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); ob.unobserve(e.target); } }); }, {rootMargin:'0px 0px -6% 0px', threshold:0.01});
+    addEventListener('scroll', function(){ if(innerHeight + scrollY >= document.documentElement.scrollHeight - 40) document.querySelectorAll('.rv:not(.in)').forEach(function(e){ e.classList.add('in'); }); }, {passive:true});
+    L.forEach(function(x){ var el = x[0], r = el.getBoundingClientRect(); if(r.top < innerHeight*0.92) return; /* ilk ekrandakiler hemen görünür */
+      el.classList.add('rv'); if(x[2]) el.classList.add('kart'); el.style.setProperty('--rvi', Math.min(x[1], 6)); ob.observe(el); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', kur); else kur();
+})();
+</script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -1017,7 +1046,7 @@ footer.f a{display:inline-block;padding:11px 0}
 <div class="head cps"><span class="live"><i></i>Canlı</span><h2 class="cpt">Canlı Program Sistemi</h2><p class="cps2">Program sana uyar, sen programa yetişmeye çalışmazsın.</p><p class="lead">Her blok sonunda o bloktaki görevlerini ne kadar bitirdiğine bakarım ve uyumun renkle çıkar. Sonraki bloğu bu renge göre yazarım. Kağıttaki program donar, bu program yaşar.</p></div>
 <div class="rk"><div class="rgp"><div class="rgl"><div class="rring"><b>%74</b><small>uyum</small></div><div><small>Blok 2 sonu raporu</small><b>Rengin: Sarı</b><span>Bloğun görevlerinin %74’ünü bitirdin</span></div></div><div class="rgb"><div class="bar"><span class="pt" style="left:74%"><i>%74</i></span></div><div class="lb"><span>%0</span><span style="left:50%">%50</span><span style="left:80%">%80</span><span style="right:0;left:auto">%100</span></div></div></div>
 <div class="rcs"><div class="rc gr"><div class="rh"><span class="rr">%80 ve üstü</span><b>Yeşil</b></div><div class="rb"><p>Görevlerinin neredeyse hepsini bitirdin. Program aynı tempoda devam eder, kalan eksikleri durak gününde tamamlarsın.</p><div class="ld"><small>Sonraki blok yükü</small><div class="sg3"><i class="on"></i><i class="on"></i><i class="on"></i></div><em>Aynı tempo</em></div><div class="nt"><img src="img/zekeriya2.jpg" alt=""><div><small>Zekeriya Hoca · blok sonu notu</small>“Bu blok istediğimiz gibi gitti, şimdi sıradaki bloğa geçiyoruz. Durakta küçük eksiklerini kapat, yeni blokta da sağlam bir çalışma bekliyorum senden.”</div></div></div></div><div class="rc ye"><div class="rh"><span class="rr">%50 – %80</span><b>Sarı</b></div><div class="rb"><p>Bazı dersler yetişmedi. Testlerin azalmaz. Duraktan sonra 1 telafi günü gelir, o gün yalnız bu bloğun bitmeyenlerini tamamlarsın.</p><div class="ld"><small>Sonraki blok yükü</small><div class="sg3"><i class="on"></i><i class="on"></i><i class=""></i></div><em>1 telafi günü</em></div><div class="nt"><img src="img/zekeriya2.jpg" alt=""><div><small>Zekeriya Hoca · blok sonu notu</small>“Bu blokta eksiklerimiz var. Duraktan sonraki telafi gününde onları mutlaka kapatalım, sonra yeni bloğa tam gaz devam.”</div></div></div></div><div class="rc re"><div class="rh"><span class="rr">%50’nin altı</span><b>Kırmızı</b></div><div class="rb"><p>Ciddi geride kaldın. Blok tekrar edilir, yalnız yapamadığın konuları ve testleri bitirirsin. Kamp birkaç gün uzar, hiçbir konu yarım kalmaz.</p><div class="ld"><small>Sonraki blok yükü</small><div class="sg3"><i class="on"></i><i class=""></i><i class=""></i></div><em>Blok tekrarı</em></div><div class="nt"><img src="img/zekeriya2.jpg" alt=""><div><small>Zekeriya Hoca · blok sonu notu</small>“Maalesef bu blok istediğimiz gibi gitmedi. Eksiğimiz çok olduğu için yeni bloğa geçmeden önce bu bloğun bitmeyenlerini tamamlayacağız.”</div></div></div></div></div>
-<p style="font-size:13px;color:var(--mut);margin-top:12px">Blok sonu notunu her blokta ben yazarım. Yukarıdaki cümleler nasıl bir not alacağını gösteriyor.</p></div>
+</div>
 </div></section>
 
 
