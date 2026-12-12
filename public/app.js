@@ -895,6 +895,7 @@ function kmProgramYukle(surum){ if(!surum || (KP.surum===surum && (KP.gunler || 
   KP.surum = surum; KP.gunler = null; KP.notlar = null; KP.yuk = true; KP.hata = "";
   const ck = "zk-kp-"+surum; let c = null; try{ c = JSON.parse(localStorage.getItem(ck)||"null"); }catch(e){}
   if(c && Array.isArray(c.gunler)){ KP.gunler = c.gunler; KP.notlar = c.notlar || null; KP.yuk = false; }
+  getDoc(doc(fdb,"kampProgram","foy")).then(f => { if(f.exists()){ try{ KP.foy = JSON.parse(f.data().harita); if(KAMP()) render(true); }catch(e){} } }).catch(()=>{});
   Promise.all([getDoc(doc(fdb,"kampProgram",surum)), getDoc(doc(fdb,"kampProgram","notlar")).catch(()=>null)]).then(([d, n])=>{
     if(!d.exists()){ if(!KP.gunler) KP.hata = "Programın henüz yüklenmedi. Koçun yükleyince burada görünecek."; return; }
     const x = d.data(), nv = n && n.exists() ? n.data() : null, v = (x.v||"") + "|" + ((nv && nv.v) || "");
@@ -975,11 +976,22 @@ function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", k = S.kmTk
     <p class="faint small" style="text-align:center">Bugün 1. Gün olur. Seçimini sonra Daha Fazla bölümünden değiştirebilirsin.</p></div>`; }
 function kmUstBar(s, baslik, alt){ return `<header class="kmhead"><div class="kmhin"><div><small>${esc(alt||"45 Günde TYT")}</small><h1>${baslik}</h1></div><span class="spacer"></span>${temaBtn()}${bellBtn(studentNotices(s).length)}</div></header>`; }
 function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = !!i, dyb = i && typeof i === "object" ? i : null;
-  const video = !x.url ? "" : /^demo:/.test(x.url) ? `<button type="button" class="kmvid" data-act="kmdemovid">${icon("play","xs")} Aç</button>` /* demo programında gerçek video yok */
-    : /^https:\/\//.test(x.url) ? `<a class="kmvid" href="${esc(x.url)}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
+  const yt = kmYtId(x.url), href = x.url && /^https:\/\//.test(x.url) ? esc(x.url) : "";
+  const kapak = yt && !href ? `<button type="button" class="kmkapak" data-act="kmdemovid" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></button>`
+    : yt ? `<a class="kmkapak" href="${href}" target="_blank" rel="noopener" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></a>` : "";
+  const foy = kmFoyDosyalar(x.metin);
+  const video = !x.url || yt ? "" : /^demo:/.test(x.url) ? `<button type="button" class="kmvid" data-act="kmdemovid">${icon("play","xs")} Aç</button>` /* demo programında gerçek video yok */
+    : href ? `<a class="kmvid" href="${href}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
+  const foyBtn = foy.map((f, i) => `<button type="button" class="kmvid kmfoy" data-act="kmfoyac" data-v="${esc(f)}" data-t="${esc(x.metin)}">${icon("book","xs")} ${foy.length > 1 ? `${i+1}. kısım` : "Föyü aç"}</button>`).join("");
+  const metin = yt && !href ? `<button type="button" class="kmmt" data-act="kmdemovid">${esc(x.metin)}</button>` : href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener">${esc(x.metin)}</a>` : foy.length ? `<button type="button" class="kmmt" data-act="kmfoyac" data-v="${esc(foy[0])}" data-t="${esc(x.metin)}">${esc(x.metin)}</button>` : `<span>${esc(x.metin)}</span>`;
   return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${duzenle?"":"disabled"} data-act="kmisle" data-g="${gun}" data-id="${x.id}" aria-label="${ok?"İşareti kaldır":"Bitti olarak işaretle"}"></button>
-    <div class="kmat"><span>${esc(x.metin)}</span>${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${video}</div><div class="kmsag"><em>${fmtMin(x.dk)}</em>${kmSayacBtn(s, x, gun, ok)}</div></div>`; }
+    <div class="kmat">${metin}${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${kapak}${video}${foyBtn ? `<div class="kmfoyl">${foyBtn}</div>` : ""}</div><div class="kmsag"><em>${fmtMin(x.dk)}</em>${kmSayacBtn(s, x, gun, ok)}</div></div>`; }
 /* Adımın yanında kronometre: yalnız bugünün bitmemiş adımlarında (koçluktaki görev sayacı gibi) */
+/* YouTube kapak görseli: youtu.be/ID ya da watch?v=ID */
+function kmYtId(u){ const d = String(u||"").match(/^demo:video:([A-Za-z0-9_-]{11})$/); if(d) return d[1];
+  const m = String(u||"").match(/^https:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([A-Za-z0-9_-]{11})/); return m ? m[1] : ""; }
+/* Föy adımının PDF'leri: koçun yüklediği eşleme (kampProgram/foy), "Föy: <ad>" → ["foy-fiz/01-1-....pdf"] */
+function kmFoyDosyalar(m){ if(!KP.foy || !/^Föy: /.test(m||"")) return []; return (KP.foy[m.slice(5)] || []).filter(f => /^foy-[a-z]+\/[A-Za-z0-9][A-Za-z0-9-]*\.pdf$/.test(f)); }
 const KM_DERS_KOD = { "Türkçe":"tr", "Matematik":"mat", "Geometri":"geo", "Fizik":"fiz", "Kimya":"kim", "Biyoloji":"bio", "Coğrafya":"cog" };
 function kmSayacBtn(s, x, gun, ok){ if(ok || window.ZK_ONZ || gun !== (kmK(s).gun || 1)) return "";
   const T = s.timer && s.timer.start ? s.timer : null;
@@ -1097,6 +1109,7 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmbasla": { const d = S.kmTd || kmK(s).durum, k = S.kmTk || kmK(s).kitap; if(!d || !k) return true; const ilk = !kmK(s).bas;
       kmYaz(K => { K.durum = d; K.kitap = k; K.surum = KM_SURUM[d+"|"+k]; if(ilk){ K.bas = today(); K.gun = 1; } }); KP.surum = null; S.view = "home"; window.scrollTo(0,0); if(ilk) toast("1. Gün başladı. Kolay gelsin!"); return true; }
     case "kmsurum": S.kmTd = kmK(s).durum; S.kmTk = kmK(s).kitap; kmYaz(K => { K.surum = null; }); return true;
+    case "kmfoyac": { const [kod, dosya] = String(v||"").split("/"); if(kod && dosya){ toast("Föyün hazırlanıyor…"); kitapIndir(kod, dosya, String(b.dataset.t||"").replace(/^Föy: /, "")); } return true; }
     case "kmtbasla": { const gun = +b.dataset.g, id = b.dataset.id, x = kmAdimlar(kmGunVeri(gun)).find(y => y.id===id); if(!x) return true;
       const s0 = st(); if(s0 && s0.timer){ const r = sayacDurdur(false); if(r.added>0) toast(`Önceki sayaç durdu · +${fmtMin(r.added)}`); }
       const kod = KM_DERS_KOD[x.ders] || "";
@@ -1139,20 +1152,24 @@ function kmTestSheet(el){ const gun = +el.dataset.g, id = el.dataset.id, x = kmA
 const KMK = { prog:null, ogr:null, yuk:false, q:"" };
 const KM_DOSYA = ["mezun_acil","mezun_bs","12_acil","12_bs"];
 function kmkYukle(){ if(KMK.yuk) return; KMK.yuk = true;
-  Promise.all([Promise.all([...KM_DOSYA, "notlar"].map(k => getDoc(doc(fdb,"kampProgram",k)).then(d => [k, d.exists() ? d.data() : null]))), getDocs(collection(fdb,"kamp"))])
-    .then(([P, Q]) => { KMK.prog = Object.fromEntries(P.map(([k,d]) => [k, d ? {gun:d.gun||0, at:d.at||"", v:d.v||""} : null])); KMK.ogr = Q.docs.map(d => ({id:d.id, ...d.data()})); })
+  Promise.all([Promise.all([...KM_DOSYA, "notlar", "foy"].map(k => getDoc(doc(fdb,"kampProgram",k)).then(d => [k, d.exists() ? d.data() : null]))), getDocs(collection(fdb,"kamp"))])
+    .then(([P, Q]) => { KMK.prog = Object.fromEntries(P.map(([k,d]) => [k, d ? {gun:d.gun||0, adim:d.adim||0, at:d.at||"", v:d.v||""} : null])); KMK.ogr = Q.docs.map(d => ({id:d.id, ...d.data()})); })
     .catch(e => { console.warn("kamp paneli", e); KMK.prog = KMK.prog || {}; KMK.ogr = KMK.ogr || []; toast("Kamp verileri okunamadı"); })
     .finally(() => { KMK.yuk = false; if(S.view==="kamp") render(true); }); }
 function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
   const P = KMK.prog || {}, O = (KMK.ogr || []).filter(x => !KMK.q || trLow((x.name||"")+" "+(x.kullanici||"")).includes(trLow(KMK.q))).sort((a,b) => (a.name||"").localeCompare(b.name||"","tr"));
-  const surumAd = {mezun_acil:"Mezun · Acil", mezun_bs:"Mezun · Bilgi Sarmal", "12_acil":"12. sınıf · Acil", "12_bs":"12. sınıf · Bilgi Sarmal", notlar:"Blok notu havuzu"};
+  const surumAd = {mezun_acil:"Mezun · Acil", mezun_bs:"Mezun · Bilgi Sarmal", "12_acil":"12. sınıf · Acil", "12_bs":"12. sınıf · Bilgi Sarmal", notlar:"Blok notu havuzu", foy:"Föy eşlemesi"};
   const renk = r => r ? `<i class="kmkr" style="background:${KM_RENK[r.renk].r}" title="${KM_RENK[r.renk].ad} · %${r.uyum}"></i>` : `<i class="kmkr"></i>`;
   return `${topbar(`<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button><h1 class="ttl">45 Günde TYT</h1>`, `<button class="iconbtn" data-act="kmkyenile" aria-label="Yenile">${icon("trend")}</button>`)}
   <div class="page wide">
     <h3 class="msec">Program</h3><div class="card kmkprog">
-      ${[...KM_DOSYA, "notlar"].map(k => `<div class="kmkpr"><span class="dot ${P[k]?"ok":""}"></span><b>${surumAd[k]}</b><span class="spacer"></span><small class="muted">${P[k] ? (k==="notlar" ? "yüklü" : `${P[k].gun} gün`) + ` · ${esc(String(P[k].at||"").slice(0,10))}` : KMK.prog ? "yüklenmedi" : "…"}</small></div>`).join("")}
-      <p class="muted small">Kamp klasöründeki <b>onay/surum</b> içindeki 4 json dosyasını ve <b>BLOK_NOTU_HAVUZU.md</b>'yi birlikte seç. Yeniden yüklersen öğrencilerin işaretleri korunur, kartları yenisiyle değişir.</p>
+      ${[...KM_DOSYA, "notlar", "foy"].map(k => `<div class="kmkpr"><span class="dot ${P[k]?"ok":""}"></span><b>${surumAd[k]}</b><span class="spacer"></span><small class="muted">${P[k] ? (k==="notlar" ? "yüklü" : k==="foy" ? `${P[k].adim} föy adımı` : `${P[k].gun} gün`) + ` · ${esc(String(P[k].at||"").slice(0,10))}` : KMK.prog ? "yüklenmedi" : "…"}</small></div>`).join("")}
+      <p class="muted small">Kamp klasöründeki <b>onay/surum</b> içindeki 4 json dosyasını, <b>BLOK_NOTU_HAVUZU.md</b>'yi ve <b>app_foy/kamp_foy.json</b>'u seç. Yeniden yüklersen öğrencilerin işaretleri korunur, kartları yenisiyle değişir.</p>
       <label class="btn pri">${icon("plus","xs")} Dosyaları seç ve yükle<input type="file" accept=".json,.md,application/json,text/markdown,text/plain" multiple data-km="yukle" hidden></label>
+    </div>
+    <h3 class="msec">Föy PDF'leri</h3><div class="card kmkprog">
+      <p class="muted small" style="margin-top:0">İndirilenler içindeki <b>YKS FÖYLERİ</b> klasörünü seç. Konular klasörlerindeki PDF'ler yüklenir, öğrenci açarken adıyla damgalanır. Yüklü olanlar atlanır.${KMK.foyIlerle ? `<br><b>${esc(KMK.foyIlerle)}</b>` : ""}</p>
+      <label class="btn ${KMK.foyIlerle?"":"pri"}">${icon("plus","xs")} YKS FÖYLERİ klasörünü seç<input type="file" webkitdirectory multiple data-km="foyklasor" hidden ${KMK.foyIlerle?"disabled":""}></label>
     </div>
     <h3 class="msec">Kamp öğrencileri${KMK.ogr ? ` · ${KMK.ogr.length}` : ""}</h3>
     <div class="card"><div class="kmkara"><input type="search" placeholder="Ara: ad ya da kullanıcı adı" value="${esc(KMK.q)}" data-km="ara"><button class="btn pri" data-act="kmkekle">${icon("plus","xs")} Öğrenci ekle</button></div>
@@ -1170,12 +1187,28 @@ function kmNotHavuzu(md){ const H = {renk:{}, ders:{}}; let ders = null, renk = 
     if(li && renk){ H.renk[renk] = li[1]; return; }
     if(li && ders) (H.ders[ders] = H.ders[ders] || []).push(li[1]); });
   return H; }
+/* Föy PDF'leri: "YKS FÖYLERİ/NN Ders/Konular/dosya.pdf" → depoda kitaplar/foy-<ders>/dosya.pdf (kitapYukle ile, koç) */
+const KM_FOY_KOD = {"01":"foy-mat","02":"foy-geo","03":"foy-fiz","04":"foy-kim","05":"foy-bio","06":"foy-tar","07":"foy-cog","08":"foy-fel","09":"foy-din","10":"foy-dil"};
+function kmkFoyYukle(files){ return isTakip(kmkFoyYukle_(files)); }
+async function kmkFoyYukle_(files){ const L = [...files].map(f => { const p = String(f.webkitRelativePath || f.name).split("/"), n = p.length;
+    const kod = n >= 3 && p[n-2] === "Konular" ? KM_FOY_KOD[(p[n-3].match(/^(\d{2}) /)||[])[1]] : null;
+    return kod && /^[A-Za-z0-9][A-Za-z0-9-]*\.pdf$/.test(f.name) ? {f, kod} : null; }).filter(Boolean);
+  if(!L.length){ toast("Klasörde föy PDF'i bulunamadı (…/NN Ders/Konular/*.pdf)"); return; }
+  let var_ = new Set(); try{ var_ = new Set((await callFn("kitapDurum", {})).dosyalar || []); }catch(e){}
+  const yeni = L.filter(x => !var_.has(`${x.kod}/${x.f.name}`)); let ok = 0; const hata = [];
+  for(const [i, x] of yeni.entries()){ KMK.foyIlerle = `Yükleniyor: ${i+1} / ${yeni.length}`; if(S.view==="kamp") render(true);
+    try{ const b = new Uint8Array(await x.f.arrayBuffer()); let s = ""; for(let j=0;j<b.length;j+=0x8000) s += String.fromCharCode.apply(null, b.subarray(j, j+0x8000));
+      await callFn("kitapYukle", {kod:x.kod, dosya:x.f.name, veri:btoa(s)}); ok++; }catch(e){ hata.push(x.f.name); } }
+  KMK.foyIlerle = ""; render(true);
+  toast(`${ok} föy yüklendi${L.length - yeni.length ? ` · ${L.length - yeni.length} zaten vardı` : ""}${hata.length ? ` · ${hata.length} hata` : ""}`); }
 async function kmkDosyalar(files){ const sonuc = [], hata = [];
   for(const f of files){ const ad = f.name.replace(/\.[^.]+$/, ""), metin = await f.text();
     try{
       if(/\.md$/i.test(f.name) || /NOTU/i.test(ad)){ const H = kmNotHavuzu(metin); if(!Object.keys(H.ders).length) throw new Error("ders cümlesi bulunamadı");
         await setDoc(doc(fdb,"kampProgram","notlar"), { havuz:JSON.stringify(H), v:nowISO(), at:nowISO() }); sonuc.push("blok notları"); continue; }
-      const k = KM_DOSYA.find(x => ad.toLowerCase() === x); if(!k) throw new Error("dosya adı tanınmadı (mezun_acil, mezun_bs, 12_acil, 12_bs olmalı)");
+      if(ad.toLowerCase()==="kamp_foy"){ const F = JSON.parse(metin), H = F && F.harita; if(!H || typeof H !== "object" || !Object.keys(H).length) throw new Error("föy eşlemesi boş");
+        await setDoc(doc(fdb,"kampProgram","foy"), { harita:JSON.stringify(H), adim:Object.keys(H).length, v:String(F.v||nowISO()), at:nowISO() }); sonuc.push("föy eşlemesi"); continue; }
+      const k = KM_DOSYA.find(x => ad.toLowerCase() === x); if(!k) throw new Error("dosya adı tanınmadı (mezun_acil, mezun_bs, 12_acil, 12_bs, kamp_foy olmalı)");
       const G = JSON.parse(metin); if(!Array.isArray(G) || !G.length || !G.every(g => g && g.gun && Array.isArray(g.b) && g.b.every(b => Array.isArray(b.a)))) throw new Error("program biçimi beklenen gibi değil");
       const ham = JSON.stringify(G); if(ham.length > 900000) throw new Error("dosya çok büyük");
       await setDoc(doc(fdb,"kampProgram",k), { gunler:ham, gun:G.length, v:nowISO(), at:nowISO() }); sonuc.push(k);
@@ -2434,10 +2467,10 @@ function pKitap(){ const kod = S.kitapKod, k = KITAPLAR.find(x=>x.kod===kod);
 /* Kitap uygulama içinde açılır (indirme yok): sunucu öğrencinin adıyla damgalar, sayfalar pdf.js ile çizilir */
 let PDFJS = null; const pdfjsYukle = () => PDFJS || (PDFJS = import("/vendor/pdfjs/pdf.min.mjs").then(m=>{ m.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs"; return m; }).catch(e=>{ PDFJS = null; throw e; }));
 KT.pdf = {};
-async function kitapIndir(kod, dosya){ if(KT.ilerle) return; const key = kod+"/"+dosya; KT.ilerle = key; render();
+async function kitapIndir(kod, dosya, baslik){ if(KT.ilerle) return; const key = kod+"/"+dosya; KT.ilerle = key; render();
   try{ const lib = pdfjsYukle(); let u = KT.pdf[key];
     if(!u){ const r = await callFn("kitapIndir", {kod, dosya}), bin = atob(r.pdf); u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); KT.pdf[key] = u; }
-    const m = KT.man[kod], t = m && m.konular.find(x=>x.dosya===dosya); await kitapGoster(await lib, u.slice(), t ? t.konu : dosya, (KITAPLAR.find(x=>x.kod===kod)||{}).ad || "Kitap", `${S.me||"koc"}|${key}`);
+    const m = KT.man[kod], t = m && m.konular.find(x=>x.dosya===dosya); await kitapGoster(await lib, u.slice(), baslik || (t ? t.konu : dosya), (KITAPLAR.find(x=>x.kod===kod)||{}).ad || (/^foy-/.test(kod) ? "45 Günde TYT · Föy" : "Kitap"), `${S.me||"koc"}|${key}`);
     try{ localStorage.setItem(`zk-kt-${key}`, nowISO()); }catch(e){}
   }catch(e){ toast(e && /^functions\//.test(e.code||"") && !/internal/i.test(e.code) && e.message ? e.message : "Kitap açılamadı, biraz sonra tekrar dene"); }
   KT.ilerle = ""; render(); }
@@ -4992,6 +5025,7 @@ document.addEventListener("input", e=>{ const t = e.target; if(!(t.dataset && (t
 document.addEventListener("change", e=>{
   if(e.target && e.target.matches && e.target.matches("[data-hky-ogr]")){ S.hkyOgr = e.target.value; openSheet("hky"); return; }
   if(e.target && e.target.matches && e.target.matches("[data-set-hky]")){ S.settings.hikayeHatirlat = e.target.checked; saveSettings(); toast(e.target.checked ? "Her akşam 23.00'te hatırlatılacak" : "Hikaye hatırlatması kapatıldı"); return; }
+  if(e.target && e.target.matches && e.target.matches('input[data-km="foyklasor"]') && A()){ const f = [...(e.target.files||[])]; e.target.value = ""; if(f.length) kmkFoyYukle(f); return; }
   if(e.target && e.target.matches && e.target.matches('input[data-km="yukle"]') && A()){ const f = [...(e.target.files||[])]; e.target.value = ""; if(f.length){ toast("Yükleniyor…"); kmkDosyalar(f); } return; }
   if(e.target && e.target.matches && e.target.matches('input[data-kt="yukle"]')){ const f = e.target.files; if(f && f.length) kitapYukle(f); e.target.value = ""; return; }
   const t = e.target;
