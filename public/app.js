@@ -733,7 +733,7 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   const ikili = `<div class="dsikili">
     ${son && son.v ? `<button class="card dsk" data-vk="son"><span class="dski koyu">${icon("play","sm")}</span><span><b>${esc(son.baslik||son.v[1])}</b><small>Kaldığın yer${son.v && vIz()[son.v[0]] && vIz()[son.v[0]][1] ? ` · ${Math.max(1, Math.round((vIz()[son.v[0]][1]-vIz()[son.v[0]][0])/60))} dk kaldı` : ""}</small></span></button>`
       : `<button class="card dsk" data-act="go" data-v="videolar"><span class="dski koyu">${icon("play","sm")}</span><span><b>Videoya başla</b><small>Konu anlatımları</small></span></button>`}
-    <button class="card dsk" data-act="go" data-v="sorular"><span class="dski sari">${icon("camera","sm")}${bek?`<i class="num">${bek}</i>`:""}</span><span><b>Takıldığım sorular</b><small>${(n=>n ? `🔁 Bugün ${n} soru tekrar` : bek ? `${bek} soru bekliyor` : "Soru biriktir")([...S.sorular.values()].filter(q=>q.sid===S.me && tekrarGunu(q)).length)}</small></span></button></div>`;
+    <button class="card dsk" data-act="go" data-v="sorular"><span class="dski ${KAMP()?"yesil":"sari"}">${icon(KAMP()?"note":"camera","sm")}${bek?`<i class="num">${bek}</i>`:""}</span><span><b>${KAMP()?"Hata Defteri":"Takıldığım sorular"}</b><small>${(n=>n ? `🔁 Bugün ${n} soru tekrar` : bek ? `${bek} soru bekliyor` : "Soru biriktir")([...S.sorular.values()].filter(q=>q.sid===S.me && tekrarGunu(q)).length)}</small></span></button></div>`;
   const om = `<button class="dsom" data-act="go" data-v="videolar"><span class="dsomi">${icon("grad","sm")}</span><span><b>Öğrenme Merkezi</b><small>Konu anlatımları · TYT, AYT, Maarif</small></span>${icon("chev","xs")}</button>`;
   const dersler = subs.length ? `<div class="card dsl"><div class="dslh"><b>Derslerim</b><span class="faint small">%${Math.round(examPct(s, tur)*100)} tamam</span></div>${subs.map(sub=>{ const p = subjPct(s, sub);
       return `<button class="dsr" data-act="dersac" data-v="${esc(sub.k)}"><span class="dsra">${esc(sub.n)}</span><span class="dsrb"><i style="width:${p*100}%"></i></span><span class="num faint small">%${Math.round(p*100)}</span>${icon("chev","xs")}</button>`; }).join("")}</div>`
@@ -742,8 +742,8 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   const zkBtn = aiAcik(S.me) && zkGoster() ? `<button class="zkders" data-act="go" data-v="socoz"><img src="/zekai-cozuyor.webp" alt="" width="84" height="84"><span><b>ZEK AI <i>(Türkiye 1.si)</i></b><em>SORU ÇÖZÜM ASİSTANI</em></span>${icon("chev")}</button>` : "";
   const hvBtn = `<button class="zkders hvbtn" data-act="go" data-v="havuz"><img src="/soru-havuzu.webp" alt="" width="84" height="84"><span><b>SORU HAVUZU</b><em>TYT · AYT · KONU KONU ÇÖZ</em></span>${icon("chev")}</button>`;
   const htBtn = `<button class="zkders htbtn" data-act="go" data-v="hizli"><img src="/hizli-tekrar.svg" alt="" width="84" height="84"><span><b>HIZLI TEKRAR</b><em>SAYISAL VE SÖZEL · TYT · AYT GEOMETRİ</em></span>${icon("chev")}</button>`;
-  return `${head}<div class="page dsana">${deneme}<div class="dsust">${zkBtn}${hvBtn}${htBtn}</div>${kitapKart()}${ikili}${om}${dersler}
-    <div class="dslink"><button class="link small" data-act="go" data-v="cetele">${icon("list","xs")} Yanlış çetelesi</button><button class="link small" data-act="go" data-v="konular">${icon("book","xs")} Tüm konular</button></div></div>`; }
+  return `${head}<div class="page dsana">${deneme}<div class="dsust">${zkBtn}${hvBtn}${htBtn}</div>${kitapKart()}${ikili}${KAMP()?"":om+dersler}
+    ${KAMP()?"":`<div class="dslink"><button class="link small" data-act="go" data-v="cetele">${icon("list","xs")} Yanlış çetelesi</button><button class="link small" data-act="go" data-v="konular">${icon("book","xs")} Tüm konular</button></div>`}</div>`; }
 /* Ders sayfası: konular, durum noktası, ▶ video; konuya dokununca alt pencere */
 function dersBul(s, k){ return [...CURX().TYT, ...CURX().AYT].find(x=>x.k===k) || null; }
 const konuDurum = t => topicScore(t) >= 1 ? "bitti" : ((t.r||0) || t.s1 || t.s2) ? "devam" : "yok";
@@ -962,7 +962,7 @@ function kampShell(){ const s = st(); if(!s) return ""; const K = kmK(s);
     ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), cetele:()=>dersSayfa(s,"cetele"), videolar:()=>dersSayfa(s,"videolar"), hizli:pHizli };
   if(!K.surum) return `<div class="shell">${kmTanisma(s)}</div>`;
   const calisiyor = !!(s.timer && s.timer.start);
-  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([["kprogram", calisiyor?"timer":"cal", calisiyor?"Çalışıyorsun":"Program", true, 0, calisiyor],["home","home","Bugün"],["grup","user","Sanal Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
+  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([["kprogram", calisiyor?"timer":"cal", calisiyor?"Çalışıyorsun":"Program", true, 0, calisiyor],["home","home","Bugün"],["grup","user","Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
 }
 function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", k = S.kmTk || K.kitap || "";
   const sec = (ad, deger, secili, baslik, alt) => `<button type="button" class="kmsec ${secili===deger?"on":""}" data-act="kmtsec" data-k="${ad}" data-v="${deger}"><b>${baslik}</b><small>${alt}</small></button>`;
