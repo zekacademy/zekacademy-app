@@ -12,10 +12,7 @@ service cloud.firestore {
 
     match /students/{uid} {
       allow read: if isCoach() || isSelf(uid);
-      allow create: if isCoach()
-        || (isSelf(uid) && request.resource.data.get('ilkSifre', false) == false
-            && request.resource.data.get('koctanNot', null) == null
-            && !request.resource.data.keys().hasAny(['donem', 'programYeni']));
+      allow create: if isCoach(); // 12 Aralık 2026: kendi kendine kayıt kapalı (hesabı koç ya da ödeme sonrası sunucu açar)
       allow update: if isCoach()
         || (isSelf(uid)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(coachOnlyKeys())

@@ -61,10 +61,10 @@ test("öğrenci ayarları okur, değiştiremez", async () => {
   await assertFails(setDoc(doc(ali(), "settings/main"), { kurum: "x" }));
 });
 
-test("kayıt: öğrenci kendi kaydını oluşturur, başkasınınkini oluşturamaz", async () => {
+test("kayıt: öğrenci kendi kaydını da başkasınınkini de oluşturamaz (hesabı koç açar)", async () => {
   const yeni = () => env.authenticatedContext("yeni", { email: "yeni@app.zekacademy.com" }).firestore();
   await assertFails(setDoc(doc(yeni(), "students/yeni"), { ...base, kullanici: "yeni", donem: ["2026-10-28"] }));
-  await assertSucceeds(setDoc(doc(yeni(), "students/yeni"), { ...base, kullanici: "yeni" }));
+  await assertFails(setDoc(doc(yeni(), "students/yeni"), { ...base, kullanici: "yeni" })); /* 12 Aralık 2026: kendi kendine kayıt kapalı */
   await assertFails(setDoc(doc(yeni(), "students/baska"), { ...base }));
 });
 

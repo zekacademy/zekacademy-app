@@ -2803,7 +2803,6 @@ function cList(){
     <div class="search">${icon("search","sm")}<input type="text" id="q" data-act="q" value="${esc(S.q)}" placeholder="Öğrenci ara"></div>
     <div class="pills"><button class="btn sm" data-act="sheet" data-v="girisler">🔑 Giriş bilgilerini WhatsApp’tan gönder</button></div>
     <div class="card">${all.length? all.map(studentRow).join("") : `<div class="empty">Öğrenci bulunamadı.</div>`}</div>
-    <div class="card"><h3>Kayıt linki</h3><p class="muted small" style="margin:6px 0 0">Öğrencilerin bu uygulamanın linkinden “Kayıt ol” ile kendileri kaydolur. Her yeni kayıt Bildirimler’e düşer. Link: <b>${esc(location.origin)}</b></p></div>
   </div>`;
 }
 function cDetail(){
@@ -4230,7 +4229,7 @@ async function doInstall(){
 
 /* ---------- Giriş ---------- */
 function renderAuth(){
-  const mode = S.auth==="admin" ? "login" : S.auth, rd = true, roleSeg = ""; /* tek giriş: koç da aynı formdan kendi kullanıcı adıyla girer */
+  const mode = (S.auth==="admin" || S.auth==="signup") ? "login" : S.auth, rd = true, /* 12 Aralık 2026: kendi kendine kayıt kapalı; hesabı koç ya da kamp ödemesi açar */ roleSeg = ""; /* tek giriş: koç da aynı formdan kendi kullanıcı adıyla girer */
   const keep = id => `<label class="inline"><input type="checkbox" id="${id}" name="keep" checked>Beni hatırla</label>`;
   const submit = l => `<button class="btn pri full" style="padding:14px" data-label="${l}" ${rd?"":"disabled"}>${rd?l:"Yükleniyor…"}</button>`;
   let f = "";
@@ -4263,7 +4262,7 @@ function renderAuth(){
     <label class="f">Kullanıcı adı<input type="text" id="l-u" name="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label class="f">Şifre<input type="password" id="l-p" name="p" autocomplete="current-password"></label>
     ${keep("l-keep")}<div class="err" id="aerr"></div>${submit("Giriş yap")}
-    ${adm?"":`<p class="swap"><button type="button" class="link" data-act="amode" data-v="forgot">Şifremi unuttum</button></p><p class="swap">Hesabın yok mu? <button type="button" class="link" data-act="amode" data-v="signup">Kayıt ol</button></p>`}</form>`; }
+    ${adm?"":`<p class="swap"><button type="button" class="link" data-act="amode" data-v="forgot">Şifremi unuttum</button></p><p class="swap muted small">Hesabın yok mu? Koçluk öğrencisinin hesabını koçu açar; kampa katılanın hesabı ödemeden sonra kendiliğinden açılır.</p>`}</form>`; }
   $("#root").innerHTML = `<div class="auth">${f}</div>`;
 }
 function authErr(t){ const e=$("#aerr"); if(e) e.textContent=t; }
