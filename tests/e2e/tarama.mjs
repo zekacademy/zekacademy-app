@@ -19,9 +19,10 @@ await new Promise(ok => sunucu.listen(0, ok));
 const ADRES = `http://localhost:${sunucu.address().port}/?demo=1`;
 
 const OGRENCI = ["home", "program", "ders", "dersd", "analiz", "konular", "cetele", "sorular", "videolar", "kronometre", "grup", "mesaj", "socoz", "bildirim", "daha", "havuz", "kitap", "hizli"];
-const KOC = ["ozet", "sinif", "gruplar", "ogrenciler", "program", "gorusme", "gmod", "mesajlar", "socoz", "aipanel", "bildirim", "daha", "ayarlar", "odeme", "gelir", "basvuru", "giris", "havuz", "kitap", "hikaye"];
+const KAMP = ["home", "kprogram", "kronometre", "grup", "daha", "socoz", "sorular", "kitap", "bildirim"]; /* 45 Günde TYT kampı öğrencisi (12 Aralık 2026) */
+const KOC = ["ozet", "sinif", "gruplar", "ogrenciler", "program", "gorusme", "gmod", "mesajlar", "socoz", "aipanel", "bildirim", "daha", "ayarlar", "odeme", "gelir", "basvuru", "giris", "havuz", "kitap", "hikaye", "kamp"];
 /* Gezinme ve görünüm düğmeleri: veriyi değiştirmeyenler */
-const GEZ = new Set(["go", "open", "dtab", "sheet", "pmode", "wk", "gwk", "btab", "day", "gday", "mode", "amode", "ex", "mx", "dersac", "dsf", "dtur", "grsekme", "grgor", "grsec", "grfiltre", "hkyac", "hktarih", "hkytema", "hktema", "hkduzen", "hkmod", "htg", "htk", "htd", "htgit", "calw", "sb", "msgsohbet", "msgogr", "odulgor", "cksec", "kders", "yan", "hgun", "kitapac", "szmod", "q", "hvb", "hvk", "hvs", "ileri", "geri", "dyk", "avsek", "avcins"]);
+const GEZ = new Set(["kmpg", "kmekstum", "go", "open", "dtab", "sheet", "pmode", "wk", "gwk", "btab", "day", "gday", "mode", "amode", "ex", "mx", "dersac", "dsf", "dtur", "grsekme", "grgor", "grsec", "grfiltre", "hkyac", "hktarih", "hkytema", "hktema", "hkduzen", "hkmod", "htg", "htk", "htd", "htgit", "calw", "sb", "msgsohbet", "msgogr", "odulgor", "cksec", "kders", "yan", "hgun", "kitapac", "szmod", "q", "hvb", "hvk", "hvs", "ileri", "geri", "dyk", "avsek", "avcins"]);
 
 const bulgular = new Map(), sayac = { ekran: 0, tik: 0 };
 const ekle = (tur, yer, ayrinti) => { const k = `${tur}|${yer}|${ayrinti}`.slice(0, 400); if (!bulgular.has(k)) bulgular.set(k, { tur, yer, ayrinti }); };
@@ -36,7 +37,7 @@ async function oturum(b, { rol, en, boy, koyu }) {
   pg.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|favicon/i.test(m.text())) ekle("Konsol hatası", `${etiket} · ${yer}`, m.text().slice(0, 200)); });
   pg.on("dialog", d => d.dismiss().catch(() => {}));
   await pg.goto(ADRES); await pg.waitForTimeout(800);
-  const g = await pg.$$("input"); await g[0].fill(rol === "koc" ? "zekacademy" : "demo"); await g[1].fill(rol === "koc" ? "demo1234" : "123456"); await pg.keyboard.press("Enter");
+  const g = await pg.$$("input"); await g[0].fill(rol === "koc" ? "zekacademy" : rol === "kamp" ? "kamp" : "demo"); await g[1].fill(rol === "koc" ? "demo1234" : "123456"); await pg.keyboard.press("Enter");
   await pg.waitForTimeout(1500);
   if (!(await pg.$(".nb"))) ekle("Giriş olmadı", etiket, (await pg.evaluate(() => document.body.innerText.slice(0, 120))).replace(/\s+/g, " "));
   const sakin = async () => { await pg.evaluate(() => { document.querySelectorAll(".turov").forEach(e => e.remove()); }); };
@@ -53,7 +54,7 @@ async function oturum(b, { rol, en, boy, koyu }) {
 }
 
 async function gez(b, ayar) {
-  const o = await oturum(b, ayar), { pg } = o, liste = ayar.rol === "koc" ? KOC : OGRENCI;
+  const o = await oturum(b, ayar), { pg } = o, liste = ayar.rol === "koc" ? KOC : ayar.rol === "kamp" ? [...KAMP] : OGRENCI;
   if (ayar.rol === "koc") { // önce bir öğrencinin detayına gir (detay sekmeleri de taransın)
     await o.git("ogrenciler"); await pg.waitForTimeout(400);
     await pg.evaluate(() => document.querySelector('[data-act="open"]')?.click()); await pg.waitForTimeout(600);
@@ -82,6 +83,9 @@ for (const ayar of [
   { rol: "koc", en: 390, boy: 844, koyu: true },
   { rol: "ogrenci", en: 1440, boy: 900, koyu: false },
   { rol: "koc", en: 1440, boy: 900, koyu: false },
+  { rol: "kamp", en: 390, boy: 844, koyu: false, derin: true },
+  { rol: "kamp", en: 390, boy: 844, koyu: true },
+  { rol: "kamp", en: 1440, boy: 900, koyu: false },
 ]) await gez(b, ayar);
 await b.close(); sunucu.close();
 

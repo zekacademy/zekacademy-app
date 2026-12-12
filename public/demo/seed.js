@@ -2,7 +2,7 @@
    Açmak: ?demo=1   Kapatmak: ?demo=0
    Koç girişi: zekacademy / demo1234   Öğrenci girişi: demo / 123456 */
 (function(){
-  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "12") return;
+  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "13") return;
   var gun = 864e5, bugun = new Date(); bugun.setHours(12,0,0,0);
   function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
   function ekle(d, n){ return iso(new Date(new Date(d + "T12:00:00").getTime() + n*gun)); }
@@ -121,11 +121,48 @@
     plan.forEach(function(gun, i){ var d = ekle(t, -i), g0 = new Date(d+"T00:00:00").getTime(), top = 0; x.oturum[d] = {};
       gun.forEach(function(o){ var b = g0 + o[0]*3600e3, e = g0 + o[1]*3600e3; if(e > Date.now()) return; var k = (o[3] ? "e" : "") + b; x.oturum[d][k] = {b:b, s:e, d:o[2], g:null}; if(o[3]) x.oturum[d][k].elle = true; top += (e-b)/60000; });
       x.gunluk[d] = Math.round(top); }); })();
+  /* 45 Günde TYT kampı demosu (12 Aralık 2026): kurgu program; gerçek program koç panelinden yüklenir, repoda durmaz.
+     Kamp öğrencisi girişi: kamp / 123456 (6. gündedir) */
+  (function(){
+    var M = ["Temel Kavramlar","Sayı Basamakları","Bölünebilme","EBOB-EKOK","Rasyonel Sayılar","Denklemler","Eşitsizlik","Mutlak Değer"],
+        FZ = ["Fizik Bilimine Giriş","Madde ve Özkütle","Hareket","Kuvvet"], KM = ["Kimya Bilimi","Atom","Periyodik Sistem","Etkileşimler"],
+        TR = ["Ses Bilgisi","Yazım Kuralları","Noktalama","Sözcükte Yapı"], BY = ["Ortak Özellikler","Bileşikler","Enzimler","Hücre"],
+        CG = ["Doğa ve İnsan","İklim","Harita Bilgisi","Nüfus"], GE = ["Doğruda Açılar","Üçgende Açılar","Dik Üçgen","İkizkenar Üçgen"];
+    function konu(ders, ad, k){ return {d:ders+" · "+ad, s:1.5, n:"Bu konudan sınavda düzenli soru geliyor. Videoyu izlerken kendi notunu al, testte takıldığın soruyu işaretle.",
+      a:[["Video: "+ad+" konu anlatımı ("+ders+" Hocası, 45:00)", 40, "https://www.youtube.com/@zekacademy"], ["Föy: "+ad+" föyü", 10, null], ["Soru Bankası · "+ad+": 30 dakika tarama, ortalama 2 test", 30, null], ["Ek Kitap · "+ad+": 15 dakika tarama, ortalama 1 test", 15, null]]}; }
+    var ortak = function(g){ return [
+      {d:"Periyodik Günlük Tekrar", s:.5, n:"Önce dünkü konuya bak, sonra hata defterinde günü gelen soruları çözüme bakmadan yeniden çöz.", a:[["Dünkü konuların kısa tekrarı: föyünü oku, sonra dün yapamadığın sorulara bak", 15, null], ["Hata defteri: tekrar zamanı gelen soruları çözüme bakmadan yeniden çöz", 15, null]]},
+      {d:"Paragraf", s:.5, n:"Süre tut, 20 sorunun hepsini görüp bitirdiğin süreyi yaz.", a:[["Paragraf Kitabı: sıradaki 20 soru. Süre tut, çözdüğün süreyi ve doğru sayını yaz", 30, null]]}]; };
+    var son = [{d:"Gün sonu", s:.17, n:"Bugünün hata defterini mutlaka doldur.", a:[["Gün sonu çetele: biten görevleri işaretle, paragraf süreni ve doğru sayını yaz, kronometre süreni gir", 5, null], ["Hata defteri: bugünün yanlışlarını ve önemli boşlarını deftere ekle", 5, null]]},
+      {d:"Gece okuması", s:.25, n:"Yatmadan önce 15 dakika föyden oku, senden isteğim bu.", a:[["Sosyal: Hızlı Tekrar kitabından sıradaki bölüm. Oku", 15, null]]}];
+    var gunler = [], ia = 0, ib = 0;
+    for (var gn = 1; gn <= 45; gn++) {
+      var blok = Math.ceil(gn / 9), durak = gn % 9 === 0, tip = durak ? "D" : (((gn - 1) % 9) % 2 === 0 ? "A" : "B"), b;
+      if (durak) b = ortak(gn).concat([{d:"Yetişmeyen dersler", s:1, n:"Yarım kalan dersi baştan alma, kaldığın yerden devam et.", a:[["Bu blokta bitiremediğin adım varsa önce onu bitir. Hepsi bittiyse bu saati matematik taramasına ekle", 60, null]]},
+        {d:"Matematik taraması", s:1.5, n:"Tarama testinde soru başına bir buçuk dakika ver.", a:[["Uygulamadaki soru havuzundan bu bloğun konularından karışık 20 soru çöz", 30, null], ["Seviye kitabı · bu bloğun konuları: 60 dakika tarama, ortalama 4 test", 60, null]]},
+        {d:"Fen taraması", s:1, n:"Bu bölümde bu bloğun fen konularını tarıyoruz.", a:[["Föy tekrarı: bu bloğun fizik, kimya ve biyoloji föylerini gözden geçir", 20, null], ["Fizik Soru Bankası · bu bloğun konuları: 30 dakika tarama, ortalama 2 test", 30, null]]}]).concat(son);
+      else if (tip === "A") { b = ortak(gn).concat([konu("Matematik", M[ia % M.length]), konu("Fizik", FZ[ia % FZ.length]), konu("Kimya", KM[ia % KM.length]), {d:"Türkçe · " + TR[ia % TR.length], s:1, n:"Kuralın adını ezberlemek yerine örneğini bil.", a:[["Video: " + TR[ia % TR.length] + " (Türkçe Hocası, 50:00)", 40, null], ["Dil Bilgisi Kitabı · " + TR[ia % TR.length] + ": 30 dakika tarama, ortalama 2 test", 30, null]]}]).concat(son); ia++; }
+      else { b = ortak(gn).concat([konu("Matematik", M[(ib+1) % M.length]), konu("Biyoloji", BY[ib % BY.length]), konu("Coğrafya", CG[ib % CG.length]), konu("Geometri", GE[ib % GE.length])]).concat(son); ib++; }
+      if (gn === 4) b[2].etiket = "Kolay net";
+      var top = 0; b.forEach(function(x){ x.a.forEach(function(a){ top += a[1]; }); });
+      gunler.push({gun:gn, tip:tip, blok:blok, durum:"kart", baslik: durak ? blok + ". Durak" : b[2].d.split(" · ")[1] + ", " + b[3].d.split(" · ")[1], giris: gn === 1 ? "Kampın ilk günü. 45 gün sürecek düzeni bugün kuruyoruz. Sırayla git, bir dersi bitirmeden ötekine geçme." : durak ? "Bugün yeni konu yok. Bu bloğun konularını tarayıp eksikleri kapatıyoruz." : "", saat: Math.round(top / 60 * 100) / 100, ozet: [], b:b});
+    }
+    db["kampProgram/mezun_acil"] = {gunler: JSON.stringify(gunler), v: "demo1", gun: 45, at: new Date().toISOString()};
+    db["kampProgram/notlar"] = {v:"demo1", at: new Date().toISOString(), havuz: JSON.stringify({renk:{yesil:"Demo: bu blok iyi geçti, aynen devam.", sari:"Demo: eksiklerin var, telafi gününde tamamlayalım.", kirmizi:"Demo: bu bloğun eksiklerini bitirmeden yeni bloğa geçmiyoruz."}, ders:{Matematik:["Matematikte bir soruya 3 dakikadan fazla takılma, işaretle ve sonra dön."], Fizik:["Fizikte birimlere dikkat et."], Kimya:["Kimyada karıştırdığın kavramları küçük bir listeye yaz."], Biyoloji:["Biyolojide föyü sesli tekrar et."], Geometri:["Geometride verilenleri şeklin üzerine yaz."], "Türkçe":["Paragrafta takıldığın soruyu işaretle, testin sonunda yeniden dön."], "Coğrafya":["Coğrafyada her testten önce haritaya 2 dakika bak."]}})};
+    var adim = {};
+    for (var gg = 1; gg <= 5; gg++) { adim[gg] = {}; var G = gunler[gg-1]; G.b.forEach(function(x, bi){ x.a.forEach(function(a, ai){ if ((bi + ai + gg) % 5 !== 0) adim[gg][bi + "-" + ai] = /tarama/.test(a[0]) ? {t:2, d:16 + gg, y:6, b:2} : 1; }); }); }
+    adim[6] = {"0-0":1, "0-1":1, "1-0":{d:15, y:4, b:1}, "2-0":1};
+    db["kamp/kamp1"] = {name:"Kemal Demo", kullanici:"kamp", ilkSifre:false, tanitim:true, aiHak:300,
+      kamp:{durum:"mezun", kitap:"acil", surum:"mezun_acil", bas:ekle(t, -6), gun:6, adim:adim, gecis:{}}, gunluk:{}, oturum:{}};
+    db["kamp/kamp1"].oda = "oda1";
+    var oda = ["kamp1"]; ["dg1","dg2","dg4","dg6","dg7","dg8"].forEach(function(u){ var c = db["gruplar/g1/canli/" + u]; if (c) { db["kampOdalar/oda1/canli/" + u] = JSON.parse(JSON.stringify(c)); oda.push(u); } });
+    db["kampOdalar/oda1"] = {ad:"Kamp Salonu 1", uyeler: oda, at: Date.now(), kamp: true};
+  })();
   localStorage.setItem("mockDb", JSON.stringify(db));
   localStorage.setItem("mockUsers", JSON.stringify({"zekacademy@app.zekacademy.com":{uid:"coach1", p:"demo1234"}, "demo@app.zekacademy.com":{uid:"demo1", p:"123456"},
-    "mertornek@app.zekacademy.com":{uid:"demo2", p:"123456"}, "zeynepornek@app.zekacademy.com":{uid:"demo3", p:"123456"}}));
+    "mertornek@app.zekacademy.com":{uid:"demo2", p:"123456"}, "zeynepornek@app.zekacademy.com":{uid:"demo3", p:"123456"}, "kamp@app.zekacademy.com":{uid:"kamp1", p:"123456"}}));
   localStorage.removeItem("mockUser");
-  localStorage.setItem("zk-demo-v", "12");
+  localStorage.setItem("zk-demo-v", "13");
 })();
 document.addEventListener("DOMContentLoaded", function(){
   var b = document.createElement("div");
