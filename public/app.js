@@ -962,7 +962,7 @@ function kampShell(){ const s = st(); if(!s) return ""; const K = kmK(s);
     ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), cetele:()=>dersSayfa(s,"cetele"), videolar:()=>dersSayfa(s,"videolar"), hizli:pHizli };
   if(!K.surum) return `<div class="shell">${kmTanisma(s)}</div>`;
   const calisiyor = !!(s.timer && s.timer.start);
-  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([["kprogram","cal","Program"],["home","home","Bugün"],["kronometre", calisiyor?"timer":"clock", calisiyor?"Çalışıyorsun":"Kronometre", true, 0, calisiyor],["grup","user","Sanal Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
+  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([["kprogram", calisiyor?"timer":"cal", calisiyor?"Çalışıyorsun":"Program", true, 0, calisiyor],["home","home","Bugün"],["grup","user","Sanal Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
 }
 function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", k = S.kmTk || K.kitap || "";
   const sec = (ad, deger, secili, baslik, alt) => `<button type="button" class="kmsec ${secili===deger?"on":""}" data-act="kmtsec" data-k="${ad}" data-v="${deger}"><b>${baslik}</b><small>${alt}</small></button>`;
@@ -997,6 +997,7 @@ function kmBugun(s){ const K = kmK(s);
     <div class="card kmozet"><div class="kmring" style="--p:${Math.round(u.oran*100)}"><b>%${Math.round(u.oran*100)}</b><small>bugün</small></div>
       <div class="kmoz"><b>${g.tip==="D" ? "Durak günü" : esc(g.baslik)}</b><span class="muted small">${u.biten}/${u.adet} adım · ${fmtMin(u.bit)} / ${fmtMin(u.top)}${g.okul!=null ? ` · okul ${fmtMin(g.okul)}, ev ${fmtMin(g.ev)}` : ""}</span>
         <span class="small">Kamp uyumun <b>%${toplamU}</b></span>${tk > gun ? `<span class="faint small">Kampa başlayalı ${tk} gün oldu, sen ${gun}. gündesin.</span>` : ""}</div></div>
+    <button class="btn full" data-act="go" data-v="kronometre">${icon("timer","sm")} ${s.timer&&s.timer.start ? "Çalışıyorsun · kronometreye dön" : "Kronometreyi başlat"}</button>
     ${g.giris ? `<p class="kmgiris">${esc(g.giris)}</p>` : ""}
     ${g.tip==="D" ? kmDurakKart(s, g.blok) + kmBlokHataKart(s, g.blok) : ""}
     ${bugunSorularKart()}
@@ -1042,6 +1043,7 @@ function kmDaha(s){ const K = kmK(s);
     <div class="card note"><span class="av">${esc(initials(s.name||"?"))}</span><div><b>${esc(s.name||"")}</b><div class="muted small">45 Günde TYT · ${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"Bilgi Sarmal":"Acil Matematiğin İlacı"}</div><div class="faint small">@${esc(s.kullanici||"")}</div></div></div>
     <div class="card">
       ${aiAcik(S.me) ? `<button class="row" data-act="go" data-v="socoz"><span class="ri zkav"><img src="/zekai.webp" alt="" width="36" height="36"></span><div><div class="rt">ZEK AI soru çözüm</div><div class="rs">Takıldığın sorunun fotoğrafını çek</div></div><span class="rx">${icon("chev","sm")}</span></button>` : ""}
+      <button class="row" data-act="go" data-v="kronometre"><span class="ri">${icon("timer","sm")}</span><div><div class="rt">Kronometre</div><div class="rs">Çalışma süreni tut, haftalık grafiğini gör</div></div><span class="rx">${icon("chev","sm")}</span></button>
       <button class="row" data-act="go" data-v="sorular"><span class="ri">${icon("note","sm")}</span><div><div class="rt">Hata defteri</div><div class="rs">Yanlışların zor, orta, kolay diye birikir ve zamanı gelince geri gelir</div></div><span class="rx">${icon("chev","sm")}</span></button>
       <button class="row" data-act="go" data-v="kitap"><span class="ri" style="background:#E8F0FD;color:#1F6FD8">${icon("book","sm")}</span><div><div class="rt">Kitaplığım</div><div class="rs">Hediye e-kitapların</div></div><span class="rx">${icon("chev","sm")}</span></button>
       <button class="row" data-act="go" data-v="havuz"><span class="ri" style="background:var(--acs);color:var(--ac)">${icon("note","sm")}</span><div><div class="rt">Soru havuzu</div><div class="rs">Durak günlerindeki karışık sorular için</div></div><span class="rx">${icon("chev","sm")}</span></button>
