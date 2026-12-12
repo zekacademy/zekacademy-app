@@ -954,11 +954,15 @@ function kmTakvimGun(s){ const b = kmK(s).bas; return b ? Math.max(1, dDiff(b, t
 
 /* ---------- Ekranlar ---------- */
 function kampShell(){ const s = st(); if(!s) return ""; const K = kmK(s);
+  /* Ders sekmesi koçluk ekranlarını kullanır; kamp kaydında olmayan alanları yalnız bellekte boş değerle tamamla */
+  const bos = { topics:{}, denemeler:[], gunluk:{}, weeks:{}, hedef:{tarih:"", tyt:null, ayt:null}, baslangic:{tarih:K.bas||today(), tyt:null, ayt:null} };
+  for(const k in bos) if(s[k]==null) s[k] = bos[k];
   if(K.surum) kmProgramYukle(K.surum);
-  const pages = { home:kmBugun, kprogram:kmProgram, kronometre:()=>pCalisma(s), grup:()=>pGrup(s), daha:kmDaha, socoz:pSoruCoz, sorular:()=>pSorular(s, S.me), kitap:pKitap, havuz:cHavuz, bildirim:sBell };
+  const pages = { home:kmBugun, kprogram:kmProgram, kronometre:()=>pCalisma(s), grup:()=>pGrup(s), daha:kmDaha, socoz:pSoruCoz, sorular:()=>pSorular(s, S.me), kitap:pKitap, havuz:cHavuz, bildirim:sBell,
+    ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), cetele:()=>dersSayfa(s,"cetele"), videolar:()=>dersSayfa(s,"videolar"), hizli:pHizli };
   if(!K.surum) return `<div class="shell">${kmTanisma(s)}</div>`;
   const calisiyor = !!(s.timer && s.timer.start);
-  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([["home","home","Bugün"],["kprogram","cal","Program"],["kronometre", calisiyor?"timer":"clock", calisiyor?"Çalışıyorsun":"Kronometre", true, 0, calisiyor],["grup","user","Sınıf"],["daha","more","Daha Fazla"]]);
+  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([["kprogram","cal","Program"],["home","home","Bugün"],["kronometre", calisiyor?"timer":"clock", calisiyor?"Çalışıyorsun":"Kronometre", true, 0, calisiyor],["grup","user","Sanal Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
 }
 function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", k = S.kmTk || K.kitap || "";
   const sec = (ad, deger, secili, baslik, alt) => `<button type="button" class="kmsec ${secili===deger?"on":""}" data-act="kmtsec" data-k="${ad}" data-v="${deger}"><b>${baslik}</b><small>${alt}</small></button>`;

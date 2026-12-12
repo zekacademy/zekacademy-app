@@ -19,7 +19,7 @@ await new Promise(ok => sunucu.listen(0, ok));
 const ADRES = `http://localhost:${sunucu.address().port}/?demo=1`;
 
 const OGRENCI = ["home", "program", "ders", "dersd", "analiz", "konular", "cetele", "sorular", "videolar", "kronometre", "grup", "mesaj", "socoz", "bildirim", "daha", "havuz", "kitap", "hizli"];
-const KAMP = ["home", "kprogram", "kronometre", "grup", "daha", "socoz", "sorular", "kitap", "bildirim"]; /* 45 Günde TYT kampı öğrencisi (12 Aralık 2026) */
+const KAMP = ["home", "kprogram", "kronometre", "grup", "daha", "socoz", "sorular", "kitap", "bildirim", "ders", "analiz", "konular", "cetele", "videolar", "hizli", "havuz"]; /* 45 Günde TYT kampı öğrencisi (12 Aralık 2026) */
 const KOC = ["ozet", "sinif", "gruplar", "ogrenciler", "program", "gorusme", "gmod", "mesajlar", "socoz", "aipanel", "bildirim", "daha", "ayarlar", "odeme", "gelir", "basvuru", "giris", "havuz", "kitap", "hikaye", "kamp"];
 /* Gezinme ve görünüm düğmeleri: veriyi değiştirmeyenler */
 const GEZ = new Set(["kmpg", "kmekstum", "go", "open", "dtab", "sheet", "pmode", "wk", "gwk", "btab", "day", "gday", "mode", "amode", "ex", "mx", "dersac", "dsf", "dtur", "grsekme", "grgor", "grsec", "grfiltre", "hkyac", "hktarih", "hkytema", "hktema", "hkduzen", "hkmod", "htg", "htk", "htd", "htgit", "calw", "sb", "msgsohbet", "msgogr", "odulgor", "cksec", "kders", "yan", "hgun", "kitapac", "szmod", "q", "hvb", "hvk", "hvs", "ileri", "geri", "dyk", "avsek", "avcins"]);
