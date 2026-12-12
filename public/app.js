@@ -2776,6 +2776,7 @@ function cOzet(){
       ${tile("t-w","clock",fmtMin(gunOrt),"Ortalama günlük saat")}
       ${tile("t-r","alert",att.length,"İlgilenmen gereken")}
     </div>
+    <button class="card kmkev" data-act="go" data-v="kamp"><span class="kmkevi">45</span><div><b>45 Günde TYT kampı</b><small>${KMK.ogr ? `${KMK.ogr.length} kamp öğrencisi · ` : ""}Program yükleme, öğrenci ekleme, blok renkleri</small></div>${icon("chev","sm")}</button>
     ${gununOzeti()}
     ${att.length?`<div class="card"><div class="sech"><h3>Dikkat gerektirenler</h3></div><div style="margin-top:4px">${att.slice(0,6).map(x=>`<button class="srow" data-act="open" data-id="${x.id}"><span class="av">${esc(initials(x.s.name))}</span><div style="min-width:0"><b>${esc(x.s.name)}</b><div class="pills" style="margin-top:4px">${x.m.flags.map(f=>`<span class="pill ${f[0]}">${esc(f[1])}</span>`).join("")}</div></div><span class="rx faint">${icon("chev","sm")}</span></button>`).join("")}</div></div>`:""}
     <div class="card"><div class="sech"><h3>Tüm öğrenciler</h3><button class="btn sm pri" data-act="sheet" data-v="ogrenci">${icon("plus","xs")} Ekle</button></div>
