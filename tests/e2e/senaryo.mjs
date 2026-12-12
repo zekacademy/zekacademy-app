@@ -419,9 +419,11 @@ await sina("Kamp: gün bitmeden geçerken uyarı çıkar, onaylanınca sonraki g
   const k = (await kampOku(pg)).kamp; esit([k.gun, !!(k.gecis || {})[6]], [7, true], "7. güne geçti"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
-await sina("Kamp: durakta renk sabitlenir; sarı telafi günü, kırmızı 'Bitirdim'e kadar yeni blok açılmaz", async () => {
+await sina("Kamp: durakta renk sabitlenir, bloğun hata defteri açılır; sarı telafi günü, kırmızı 'Bitirdim'e kadar yeni blok açılmaz", async () => {
   const pg = await kampAc();
+  await pg.evaluate(() => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["sorular/hb1"] = { sid: "kamp1", ders: "Kimya", at: new Date().toISOString(), durum: "bekliyor", zorluk: "orta", tekrarGunler: [3, 14], tekrarAsama: 0, tekrarTarih: "2099-01-01" }; localStorage.setItem("mockDb", JSON.stringify(db)); });
   await kampYaz(pg, `x.kamp.gun = 9; x.kamp.blok = {};`); await pg.waitForTimeout(600);
+  if (!/Bu bloğun hata defteri/.test(await pg.evaluate(() => document.body.innerText))) throw new Error("durakta hata defteri açılmadı");
   const r = (await kampOku(pg)).kamp.blok[1]; if (!r || r.renk !== "sari") throw new Error("sarı bekleniyordu: " + JSON.stringify(r));
   if (!/Rengin: Sarı/.test(await pg.evaluate(() => document.querySelector(".kmrenk")?.innerText || ""))) throw new Error("renk kartı yok");
   await act(pg, "kmgec"); await pg.waitForTimeout(300); await pg.click("#sheetForm button[type=submit]").catch(() => {}); await pg.waitForTimeout(600);

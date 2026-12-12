@@ -993,7 +993,7 @@ function kmBugun(s){ const K = kmK(s);
       <div class="kmoz"><b>${g.tip==="D" ? "Durak günü" : esc(g.baslik)}</b><span class="muted small">${u.biten}/${u.adet} adım · ${fmtMin(u.bit)} / ${fmtMin(u.top)}${g.okul!=null ? ` · okul ${fmtMin(g.okul)}, ev ${fmtMin(g.ev)}` : ""}</span>
         <span class="small">Kamp uyumun <b>%${toplamU}</b></span>${tk > gun ? `<span class="faint small">Kampa başlayalı ${tk} gün oldu, sen ${gun}. gündesin.</span>` : ""}</div></div>
     ${g.giris ? `<p class="kmgiris">${esc(g.giris)}</p>` : ""}
-    ${g.tip==="D" ? kmDurakKart(s, g.blok) : ""}
+    ${g.tip==="D" ? kmDurakKart(s, g.blok) + kmBlokHataKart(s, g.blok) : ""}
     ${bugunSorularKart()}
     ${kmBolumHTML(s, g, true)}
     ${kmGecisKart(s, g, u)}
@@ -1010,6 +1010,12 @@ function kmDurakKart(s, blok){ const r = kmBlokSonuc(s, blok); if(!r) return "";
       ${eks.slice(0, S.kmEksTum ? 999 : 6).map(x => kmEksikSatir(s, x)).join("")}${eks.length > 6 && !S.kmEksTum ? `<button class="btn sm" data-act="kmekstum">Hepsini göster (${eks.length})</button>` : ""}</div>` : `<p class="kmtamam">${icon("check","xs")} Bu bloğun bütün adımlarını bitirdin.</p>`}
   </div>`; }
 const kmEksikSatir = (s, x) => `<div class="kmeks">${kmAdimHTML(s, x, x.gun, true).replace('<div class="kmat">', `<div class="kmat"><small class="faint">${x.gun}. gün · ${esc(kmBlokAdi(x.blok))}</small>`)}</div>`;
+/* Durakta bloğun hata defteri yeniden açılır (koç, 12 Ara): bu blokta eklenen bütün sorular, zorluk tekrarından bağımsız */
+function kmBlokHataKart(s, blok){ const K = kmK(s), oncekiDurak = (KP.gunler || []).filter(g => g.tip==="D" && g.blok < blok).map(g => g.gun).pop();
+  const bas = (oncekiDurak && (K.gecis || {})[oncekiDurak]) || (K.bas ? K.bas + "T00:00:00" : "");
+  const L = soruList(S.me).filter(([,q]) => q.tekrarGunler && String(q.at||"") >= bas); if(!L.length) return "";
+  return `<section class="bsk" aria-label="Bu bloğun hata defteri"><div class="bskh"><span class="bski" aria-hidden="true">📒</span><div class="bskt"><b>Bu bloğun hata defteri</b><small>Durakta hepsini çözüme bakmadan yeniden çöz</small></div><span class="bskn num">${L.length}</span></div>
+    <div class="bsks">${L.map(([id,q])=>`<button class="bskq" data-act="sheet" data-v="soru" data-id="${id}"><span class="bskimg">${q.thumb?`<img src="${q.thumb}" alt="" loading="lazy">`:`<span class="sqph">${icon("note")}</span>`}</span><span class="bskm"><b data-c="${dersKodu(q.ders||"")}">${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}<i>${KM_ZOR_AD[q.zorluk]||""}${q.durum==="cozuldu"?" · çözüldü":""}</i></span></button>`).join("")}</div></section>`; }
 function kmEksikEkran(s, blok, renk){ const eks = kmEksikler(s, blok), R = KM_RENK[renk], dk = eks.reduce((t,x)=>t+x.dk, 0);
   return `<div class="card kmrenk" style="--r:${R.r};--rb:${R.bg}"><p>${renk==="kirmizi" ? "Yeni bloğa geçmeden önce bu bloğun bitmeyenlerini tamamlıyoruz. Hepsi bitince ya da hazır olduğunda “Bitirdim” de." : "Bugün yeni konu yok. Geçen bloğun bitmeyen adımlarını tamamlıyoruz; yarın yeni bloğa devam."}</p>
     ${eks.length ? `<b>${eks.length} adım · ${fmtMin(dk)}</b>${eks.map(x => kmEksikSatir(s, x)).join("")}` : `<p class="kmtamam">${icon("check","xs")} Hepsini bitirdin, yeni bloğa geçebilirsin.</p>`}
