@@ -15,6 +15,8 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
+import { DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, destekBaglam, destekMesajlar } from "./destek.js";
+import * as functionsV1 from "firebase-functions/v1";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -340,7 +342,7 @@ async function claude(model, content, maxTokens, sistem = SISTEM, tekrar = 0, si
 async function claude1(key, model, content, maxTokens, sistem, signal){
   const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal,
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: maxTokens, system: sistem, messages: [{ role: "user", content }] }) });
+    body: JSON.stringify({ model, max_tokens: maxTokens, system: sistem, messages: Array.isArray(content) && content.length && content[0] && content[0].role ? content : [{ role: "user", content }] }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { logger.error("claude hata", r.status, j && j.error); const h = new HttpsError("unavailable", "yapay-zeka-hata"); h.gecici = r.status === 429 || r.status >= 500; h.durum = r.status; throw h; }
   const text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
@@ -761,3 +763,91 @@ async function sayacIsleOlay(e){
     tx.update(ref, ...args);
   });
 }
+
+
+/* ===================== 45 Günde TYT kampı · destek, koç yönetimi, kaçak kayıt (13 Aralık 2026) ===================== */
+const KP_ONBELLEK = new Map(); /* sürüm → {v, gunler, at}: program her çağrıda yeniden çözülmesin */
+async function kampProgramOku(surum){
+  if (!/^(mezun|12)_(acil|bs)$/.test(surum || "")) return [];
+  const c = KP_ONBELLEK.get(surum); if (c && Date.now() - c.at < 10 * 60e3) return c.gunler;
+  const d = (await db.doc(`kampProgram/${surum}`).get()).data(); let G = [];
+  try { G = d ? JSON.parse(d.gunler) : []; } catch (e) { G = []; }
+  KP_ONBELLEK.set(surum, { gunler: G, at: Date.now() }); return G;
+}
+
+/* Öğrenci destek asistanı: uygulama ve program soruları (günde DESTEK_GUNLUK soru); "ilet" ile koça bildirim */
+export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInstances: 10 }, async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "giris");
+  const uid = req.auth.uid, kd = await db.doc(`kamp/${uid}`).get();
+  if (!kd.exists) throw new HttpsError("permission-denied", "Destek şimdilik kamp öğrencilerine açık.");
+  const k = kd.data() || {}; if (k.aktif === false) throw new HttpsError("permission-denied", "Hesabın şu an kapalı. Zekeriya Hoca'ya yaz.");
+  const { date } = istanbulNow(), ref = db.doc(`destek/${uid}`), d = (await ref.get()).data() || {};
+  const mesajlar = destekMesajlar((req.data || {}).mesajlar);
+  if ((req.data || {}).ilet) {
+    const son = mesajlar.filter(m => m.role === "user").slice(-1)[0]; if (!son) throw new HttpsError("invalid-argument", "İletilecek mesaj yok.");
+    if (((d.iletGun || {})[date] || 0) >= 5) throw new HttpsError("resource-exhausted", "Bugün koça yeterince mesaj ilettin; yarın tekrar deneyebilirsin.");
+    await db.collection("notifs").add({ type: "destek", sid: uid, name: k.name || "", metin: son.content.slice(0, 600), at: new Date().toISOString(), read: false });
+    await ref.set({ iletGun: { [date]: FieldValue.increment(1) } }, { merge: true });
+    const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, `💬 Kamp destek · ${String(k.name || "Öğrenci")}`, son.content.slice(0, 140), "/?ac=bildirim", mid);
+    await kocBildirimDurum("Kamp destek", tokens, r, mid);
+    return { ok: true };
+  }
+  if (!mesajlar.length) throw new HttpsError("invalid-argument", "Mesaj boş.");
+  if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Acil bir şeyse "Koçuma ilet"i kullan.`);
+  const program = await kampProgramOku((k.kamp || {}).surum);
+  const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) }];
+  const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
+  const cevap = String(c.text || "").trim().slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+  const kayit = [...(d.son || []), { s: mesajlar[mesajlar.length - 1].content.slice(0, 600), c: cevap.slice(0, 1500), at: new Date().toISOString() }].slice(-30);
+  await ref.set({ gun: { [date]: FieldValue.increment(1) }, son: kayit, name: k.name || "", at: new Date().toISOString(),
+    giris: FieldValue.increment(c.usage.input_tokens || 0), cikis: FieldValue.increment(c.usage.output_tokens || 0) }, { merge: true });
+  return { cevap, kalan: Math.max(0, DESTEK_GUNLUK - ((d.gun || {})[date] || 0) - 1) };
+});
+
+/* Koç: kamp öğrencisini yönet (şifre sıfırla, kapat/aç, ZEK AI hakkı, sil) */
+export const kampYonet = onCall(async (req) => {
+  requireCoach(req);
+  const { uid, islem, deger } = req.data || {};
+  if (typeof uid !== "string" || !uid) throw new HttpsError("invalid-argument", "Öğrenci seçilmedi.");
+  const ref = db.doc(`kamp/${uid}`), snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Kamp öğrencisi bulunamadı.");
+  const user = await getAuth().getUser(uid).catch(() => null);
+  if (user && user.email === COACH_EMAIL) throw new HttpsError("permission-denied", "Koç hesabı değiştirilemez.");
+  if (islem === "sifre") {
+    if (!user) throw new HttpsError("not-found", "Giriş hesabı bulunamadı.");
+    await getAuth().updateUser(uid, { password: "123456" }); await getAuth().revokeRefreshTokens(uid);
+    await ref.set({ ilkSifre: true }, { merge: true }); return { ok: true };
+  }
+  if (islem === "aktif") {
+    const ac = !!deger; await ref.set({ aktif: ac }, { merge: true });
+    if (user) { await getAuth().updateUser(uid, { disabled: !ac }); if (!ac) await getAuth().revokeRefreshTokens(uid); }
+    return { ok: true, aktif: ac };
+  }
+  if (islem === "hak") {
+    const n = Math.round(+deger); if (!(n >= -300 && n <= 1000) || !n) throw new HttpsError("invalid-argument", "Geçersiz hak sayısı.");
+    await ref.update({ aiHak: FieldValue.increment(n) }); return { ok: true };
+  }
+  if (islem === "sil") {
+    const oda = (snap.data() || {}).oda;
+    if (oda) await db.doc(`kampOdalar/${oda}`).update({ uyeler: FieldValue.arrayRemove(uid) }).catch(e => logger.warn("oda çıkarma", e.message));
+    if (user) await getAuth().deleteUser(uid);
+    await Promise.all([ref.delete(), db.doc(`destek/${uid}`).delete().catch(() => {}), db.doc(`coachNotes/${uid}`).delete().catch(() => {})]);
+    return { ok: true, hesapSilindi: !!user };
+  }
+  throw new HttpsError("invalid-argument", "Bilinmeyen işlem.");
+});
+
+/* Kaçak kayıt alarmı: Firebase'de koçun açmadığı bir hesap oluşursa (2 dk içinde öğrenci/kamp kaydı yoksa) koça bildirim */
+export const kacakKayit = functionsV1.runWith({ timeoutSeconds: 200, memory: "256MB" }).region("europe-west3").auth.user().onCreate(async (user) => {
+  if (!user || user.email === COACH_EMAIL) return;
+  await new Promise(ok => setTimeout(ok, 120e3));
+  const [o, k] = await Promise.all([db.doc(`students/${user.uid}`).get(), db.doc(`kamp/${user.uid}`).get()]);
+  if (o.exists || k.exists) return;
+  const ad = String(user.email || user.uid).replace(/@app\.zekacademy\.com$/, "");
+  logger.warn("Kaçak kayıt", { uid: user.uid });
+  await db.collection("notifs").add({ type: "kacak", sid: user.uid, name: ad, at: new Date().toISOString(), read: false });
+  const tokens = await coachTokens(), mid = yeniMid();
+  const r = await pushTo(tokens, "⚠️ Kaçak kayıt", `Senin açmadığın bir hesap oluşturuldu: ${ad}. Bildirimler'den bakabilirsin.`, "/?ac=bildirim", mid);
+  await kocBildirimDurum("Kaçak kayıt", tokens, r, mid);
+});
