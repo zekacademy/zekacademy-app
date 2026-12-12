@@ -971,7 +971,8 @@ function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", k = S.kmTk
     <p class="faint small" style="text-align:center">Bugün 1. Gün olur. Seçimini sonra Daha Fazla bölümünden değiştirebilirsin.</p></div>`; }
 function kmUstBar(s, baslik, alt){ return `<header class="kmhead"><div class="kmhin"><div><small>${esc(alt||"45 Günde TYT")}</small><h1>${baslik}</h1></div><span class="spacer"></span>${temaBtn()}${bellBtn(studentNotices(s).length)}</div></header>`; }
 function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = !!i, dyb = i && typeof i === "object" ? i : null;
-  const video = x.url ? `<a class="kmvid" href="${esc(x.url)}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
+  const video = !x.url ? "" : /^demo:/.test(x.url) ? `<button type="button" class="kmvid" data-act="kmdemovid">${icon("play","xs")} Aç</button>` /* demo programında gerçek video yok */
+    : /^https:\/\//.test(x.url) ? `<a class="kmvid" href="${esc(x.url)}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
   return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${duzenle?"":"disabled"} data-act="kmisle" data-g="${gun}" data-id="${x.id}" aria-label="${ok?"İşareti kaldır":"Bitti olarak işaretle"}"></button>
     <div class="kmat"><span>${esc(x.metin)}</span>${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${video}</div><em>${fmtMin(x.dk)}</em></div>`; }
 function kmBolumHTML(s, g, duzenle){ return g.b.map((b, bi) => { const L = b.a.map((a, ai) => ({ id:bi+"-"+ai, metin:a[0], dk:+a[1]||0, url:a[2]||null }));
@@ -1062,6 +1063,7 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmtestatla": closeSheet(); kmIsle(+b.dataset.g, b.dataset.id, 1); return true;
     case "kmpg": S.kmPg = +v; render(); return true;
     case "kmekstum": S.kmEksTum = true; render(); return true;
+    case "kmdemovid": sheet(`<h3>Demo program</h3><p class="muted">Bu demodaki program örnek. Gerçek kampta bu buton, o adımın YouTube videosunu (programda yazan hoca ve süreyle) doğrudan açar.</p><div class="acts"><button type="button" class="btn pri" data-close>Tamam</button></div>`); return true;
     case "kmgec": { const K = kmK(s), gun = K.gun || 1, g = kmGunVeri(gun), u = kmGunUyum(s, gun);
       const gec = () => { const sonraki = gun + 1, r = g && g.tip==="D" ? kmBlokSonuc(s, g.blok) : null, eks = r ? kmEksikler(s, g.blok).length : 0;
         kmYaz(X => { X.gecis = {...(X.gecis||{}), [gun]: nowISO()}; X.gun = sonraki; if(r && eks && r.renk==="kirmizi") X.kirmizi = g.blok; else if(r && eks && r.renk==="sari") X.telafi = g.blok; });

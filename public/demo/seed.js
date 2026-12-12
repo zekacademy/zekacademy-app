@@ -2,7 +2,7 @@
    Açmak: ?demo=1   Kapatmak: ?demo=0
    Koç girişi: zekacademy / demo1234   Öğrenci girişi: demo / 123456 */
 (function(){
-  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "13") return;
+  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "14") return;
   var gun = 864e5, bugun = new Date(); bugun.setHours(12,0,0,0);
   function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
   function ekle(d, n){ return iso(new Date(new Date(d + "T12:00:00").getTime() + n*gun)); }
@@ -129,7 +129,7 @@
         TR = ["Ses Bilgisi","Yazım Kuralları","Noktalama","Sözcükte Yapı"], BY = ["Ortak Özellikler","Bileşikler","Enzimler","Hücre"],
         CG = ["Doğa ve İnsan","İklim","Harita Bilgisi","Nüfus"], GE = ["Doğruda Açılar","Üçgende Açılar","Dik Üçgen","İkizkenar Üçgen"];
     function konu(ders, ad, k){ return {d:ders+" · "+ad, s:1.5, n:"Bu konudan sınavda düzenli soru geliyor. Videoyu izlerken kendi notunu al, testte takıldığın soruyu işaretle.",
-      a:[["Video: "+ad+" konu anlatımı ("+ders+" Hocası, 45:00)", 40, "https://www.youtube.com/@zekacademy"], ["Föy: "+ad+" föyü", 10, null], ["Soru Bankası · "+ad+": 30 dakika tarama, ortalama 2 test", 30, null], ["Ek Kitap · "+ad+": 15 dakika tarama, ortalama 1 test", 15, null]]}; }
+      a:[["Video: "+ad+" konu anlatımı ("+ders+" Hocası, 45:00)", 40, "demo:video"], ["Föy: "+ad+" föyü", 10, null], ["Soru Bankası · "+ad+": 30 dakika tarama, ortalama 2 test", 30, null], ["Ek Kitap · "+ad+": 15 dakika tarama, ortalama 1 test", 15, null]]}; }
     var ortak = function(g){ return [
       {d:"Periyodik Günlük Tekrar", s:.5, n:"Önce dünkü konuya bak, sonra hata defterinde günü gelen soruları çözüme bakmadan yeniden çöz.", a:[["Dünkü konuların kısa tekrarı: föyünü oku, sonra dün yapamadığın sorulara bak", 15, null], ["Hata defteri: tekrar zamanı gelen soruları çözüme bakmadan yeniden çöz", 15, null]]},
       {d:"Paragraf", s:.5, n:"Süre tut, 20 sorunun hepsini görüp bitirdiğin süreyi yaz.", a:[["Paragraf Kitabı: sıradaki 20 soru. Süre tut, çözdüğün süreyi ve doğru sayını yaz", 30, null]]}]; };
@@ -162,7 +162,7 @@
   localStorage.setItem("mockUsers", JSON.stringify({"zekacademy@app.zekacademy.com":{uid:"coach1", p:"demo1234"}, "demo@app.zekacademy.com":{uid:"demo1", p:"123456"},
     "mertornek@app.zekacademy.com":{uid:"demo2", p:"123456"}, "zeynepornek@app.zekacademy.com":{uid:"demo3", p:"123456"}, "kamp@app.zekacademy.com":{uid:"kamp1", p:"123456"}}));
   localStorage.removeItem("mockUser");
-  localStorage.setItem("zk-demo-v", "13");
+  localStorage.setItem("zk-demo-v", "14");
 })();
 document.addEventListener("DOMContentLoaded", function(){
   var b = document.createElement("div");
