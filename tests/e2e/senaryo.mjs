@@ -413,7 +413,7 @@ await sina("Kamp: öğrenci kendi kamp ekranını görür, koçluk kaydı oluşm
 
 await sina("Kamp: gün bitmeden geçerken uyarı çıkar, onaylanınca sonraki gün açılır; program kendiliğinden ilerlemez", async () => {
   const pg = await kampAc(); await act(pg, "kmgec"); await pg.waitForTimeout(400);
-  if (!/günü bitirmen gerekiyor/.test(await pg.evaluate(() => document.querySelector("#layer")?.innerText || ""))) throw new Error("uyarı yok");
+  if (!/adım bitmedi/.test(await pg.evaluate(() => document.querySelector("#layer")?.innerText || ""))) throw new Error("uyarı yok");
   esit((await kampOku(pg)).kamp.gun, 6, "onaysız geçmedi");
   await pg.click("#sheetForm button[type=submit]"); await pg.waitForTimeout(700);
   const k = (await kampOku(pg)).kamp; esit([k.gun, !!(k.gecis || {})[6]], [7, true], "7. güne geçti"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
@@ -458,6 +458,18 @@ await sina("Kamp: koç panelinde kamp öğrencisi görünür, koçluk listesine 
   await act(pg, "go", { v: "kamp" }); await pg.waitForTimeout(800);
   if (!/Kemal Demo/.test(await pg.evaluate(() => document.body.innerText))) throw new Error("kamp panelinde yok");
   esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Kamp: son gün eksikli bitirilince telafi/kırmızı açılmaz; kırmızı kilitte Program'dan yeni gün işaretlenemez", async () => {
+  const pg = await kampAc();
+  await kampYaz(pg, "x.kamp.gun = 45; x.kamp.adim = {};"); await pg.waitForTimeout(500);
+  await act(pg, "kmgec"); await pg.waitForTimeout(400); await pg.click("#sheetForm button[type=submit]"); await pg.waitForTimeout(700);
+  let k = (await kampOku(pg)).kamp; esit([k.gun, k.kirmizi || null, k.telafi || null], [46, null, null], "kamp bitti, kilit yok");
+  if (!/45 günü tamamladın/.test(await pg.evaluate(() => document.body.innerText))) throw new Error("bitiş ekranı yok");
+  await kampYaz(pg, "x.kamp.gun = 10; x.kamp.kirmizi = 1; x.kamp.adim = {};"); await pg.waitForTimeout(500);
+  await act(pg, "go", { v: "kprogram" }); await pg.waitForTimeout(500);
+  const acik = await pg.evaluate(() => [...document.querySelectorAll('.kmck')].filter(b => !b.disabled && b.dataset.g === "10").length);
+  esit(acik, 0, "10. gün kilitli"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
 await b.close(); sunucu.close();

@@ -231,6 +231,10 @@ test("kamp: öğrenci kendi kamp kaydını okur/günceller, ödeme ve hak alanla
   await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { aiHak: 900 }));
   await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { odeme: null }));
   await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { oda: "o9" }));
+  /* damgadaki ad ve numara öğrencinin değiştiremeyeceği alanlar (föy/kitap sızdırılırsa kim olduğu belli olsun) */
+  await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { name: "Başkası" }));
+  await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { kitapNo: 1 }));
+  await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { silindi: false }));
   await assertFails(setDoc(doc(kemal(), "kamp/yeni"), { name: "x" }));
   await assertFails(deleteDoc(doc(kemal(), "kamp/kemal")));
   /* koçluk öğrencisi kamp kayıtlarını göremez, koç hepsini görür */
