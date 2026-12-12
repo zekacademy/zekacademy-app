@@ -1011,7 +1011,6 @@ footer.f a{display:inline-block;padding:11px 0}
 </div>
 </div>
 
-<p class="ft" style="margin-top:16px">Bu sayılar 45 günlük program simülasyonundan. Hesap unutmayı ve deneme dalgalanmasını içermiyor, gerçek denemelerde netler bir miktar daha düşük çıkabilir. 90 net bir hedeftir, vaat değildir.</p>
 </div></section>
 
 <section class="band" id="renk"><div class="wrap">
@@ -1134,7 +1133,7 @@ const DM={"ref": "<div class=\"dm dref\"><div class=\"dh\"><b>Blok 2 sonu</b><sp
 $('sys').innerHTML=sys.map(x=>`<div class="card sys ${x[0]=='cal'?'big':x[0]=='ai'?'wide':''}">${DM[x[0]]||''}<div class="ico"><svg viewBox="0 0 24 24">${I[x[0]]}</svg></div><h3>${x[1]}</h3><p>${x[2]}</p></div>`).join('');
 const vids=[['1. Gün','Kampa başlarken'],['9. Gün · 1. Durak','Blok 2’ye geçmeden önce'],['18. Gün · 2. Durak','Problemlere hazırlık'],['27. Gün · 3. Durak','Yarıyı geçtin, şimdi ne?'],['36. Gün · 4. Durak','Son blok stratejisi'],['45. Gün · 5. Durak','Kamp biterken']];
 $('vids').innerHTML=vids.map(v=>`<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg)"><span class="ico" style="width:38px;height:38px;border-radius:12px"><svg viewBox="0 0 24 24" style="width:18px;height:18px">${I.vid}</svg></span><div><b style="font-size:15px">${v[1]}</b><div style="font-size:13px;color:var(--mut)">${v[0]}</div></div></div>`).join('');
-const shots=[['tel-ana','Ana Sayfa','Günün mesajım, bugünkü programın ve serin tek ekranda.'],['tel-program','Program','Günün görevleri sırayla. Bitirdikçe işaretlersin, süren birikir.'],['tel-ders','Ders','Soru havuzu, Hızlı Tekrar ve kitapların tek yerde.'],['tel-sinif','Sanal sınıf','Arkadaşlarınla aynı salonda çalış, kim ne çalışıyor gör.'],['tel-tekrar','Hızlı Tekrar','Konu özetleri cebinde. Gece okuman buradan.'],['tel-kitap','Kitaplığım','Hediye e-kitapların burada açılır.']];
+const shots=[['tel-ana','Ana Sayfa','Günün mesajım, bugünkü programın ve serin tek ekranda.'],['tel-kamp','Bugün','Kampın gerçek programı, günün bölümleri sırayla. Bitirdikçe işaretlersin, uyumun birikir.'],['tel-ders','Ders','Soru havuzu, Hızlı Tekrar ve kitapların tek yerde.'],['tel-sinif','Sanal sınıf','Arkadaşlarınla aynı salonda çalış, kim ne çalışıyor gör.'],['tel-tekrar','Hızlı Tekrar','Konu özetleri cebinde. Gece okuman buradan.'],['tel-kitap','Kitaplığım','Hediye e-kitapların burada açılır.']];
 const g=$('gal');g.innerHTML=shots.map(x=>`<figure class="card shot" style="margin:0"><div class="tf"><img src="img/${x[0]}.jpg" alt="${x[1]} ekranı" loading="lazy"></div><h3>${x[1]}</h3><p>${x[2]}</p></figure>`).join('');
 const step=d=>{const w=g.firstElementChild.getBoundingClientRect().width+18;g.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
 $('gp').onclick=()=>step(-1);$('gn').onclick=()=>step(1);g.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}};
