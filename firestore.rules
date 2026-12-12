@@ -12,15 +12,30 @@ service cloud.firestore {
 
     match /students/{uid} {
       allow read: if isCoach() || isSelf(uid);
-      allow create: if isCoach()
-        || (isSelf(uid) && request.resource.data.get('ilkSifre', false) == false
-            && request.resource.data.get('koctanNot', null) == null
-            && !request.resource.data.keys().hasAny(['donem', 'programYeni']));
+      allow create: if isCoach(); // 12 Aralık 2026: kendi kendine kayıt kapalı (hesabı koç ya da ödeme sonrası sunucu açar)
       allow update: if isCoach()
         || (isSelf(uid)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(coachOnlyKeys())
             && (request.resource.data.get('ilkSifre', false) == false || resource.data.get('ilkSifre', false) == true));
       allow delete: if isCoach();
+    }
+
+    // 45 Günde TYT kampı (12 Aralık 2026): kamp öğrencisinin kaydı koçluktan ayrı durur.
+    // Öğrenci kendi kaydını okur/günceller; ödeme, hak ve hesap alanlarını yalnız koç (ya da sunucu) yazar.
+    function kampKocKeys() { return ['odeme', 'aiHak', 'kullanici', 'aktif', 'koctanNot', 'oda']; }
+    function kampOgrencisi() { return signedIn() && exists(/databases/$(database)/documents/kamp/$(request.auth.uid)); }
+    match /kamp/{uid} {
+      allow read: if isCoach() || isSelf(uid);
+      allow create, delete: if isCoach();
+      allow update: if isCoach()
+        || (isSelf(uid)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(kampKocKeys())
+            && (request.resource.data.get('ilkSifre', false) == false || resource.data.get('ilkSifre', false) == true));
+    }
+    // Kamp programı (4 sürüm): koç yükler, yalnız kamp öğrencileri okur. İçerik repoda durmaz.
+    match /kampProgram/{surum} {
+      allow read: if isCoach() || kampOgrencisi();
+      allow write: if isCoach();
     }
 
     match /coachDevices/{id} {
@@ -122,6 +137,24 @@ service cloud.firestore {
         allow read: if isCoach() || grupUyesi(gid);
         allow delete: if isCoach();
         allow create, update: if isCoach() || (isSelf(uid) && grupUyesi(gid)
+          && request.resource.data.keys().hasOnly(['takma', 'avatar', 'basla', 'ders', 'cihaz', 'gun', 'bugunDk', 'gunler', 'at', 'son'])
+          && (!('son' in request.resource.data) || request.resource.data.son == null || request.resource.data.son is number)
+          && request.resource.data.takma is string && request.resource.data.takma.size() <= 16);
+      }
+    }
+    // Kamp sanal sınıfı (12 Aralık 2026): 40 kişilik odalar, sunucu kurar ve yerleştirir; kurallar gruplarla aynı.
+    function odaUyesi(gid) { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/kampOdalar/$(gid)).data.uyeler; }
+    match /kampOdalar/{gid} {
+      allow read: if isCoach() || (signedIn() && request.auth.uid in resource.data.uyeler);
+      allow write: if isCoach();
+      match /odul/{id} {
+        allow read: if isCoach() || odaUyesi(gid);
+        allow write: if false;
+      }
+      match /canli/{uid} {
+        allow read: if isCoach() || odaUyesi(gid);
+        allow delete: if isCoach();
+        allow create, update: if isCoach() || (isSelf(uid) && odaUyesi(gid)
           && request.resource.data.keys().hasOnly(['takma', 'avatar', 'basla', 'ders', 'cihaz', 'gun', 'bugunDk', 'gunler', 'at', 'son'])
           && (!('son' in request.resource.data) || request.resource.data.son == null || request.resource.data.son is number)
           && request.resource.data.takma is string && request.resource.data.takma.size() <= 16);

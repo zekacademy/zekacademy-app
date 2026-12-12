@@ -61,10 +61,10 @@ test("öğrenci ayarları okur, değiştiremez", async () => {
   await assertFails(setDoc(doc(ali(), "settings/main"), { kurum: "x" }));
 });
 
-test("kayıt: öğrenci kendi kaydını oluşturur, başkasınınkini oluşturamaz", async () => {
+test("kayıt: öğrenci kendi kaydını da başkasınınkini de oluşturamaz (hesabı koç açar)", async () => {
   const yeni = () => env.authenticatedContext("yeni", { email: "yeni@app.zekacademy.com" }).firestore();
   await assertFails(setDoc(doc(yeni(), "students/yeni"), { ...base, kullanici: "yeni", donem: ["2026-10-28"] }));
-  await assertSucceeds(setDoc(doc(yeni(), "students/yeni"), { ...base, kullanici: "yeni" }));
+  await assertFails(setDoc(doc(yeni(), "students/yeni"), { ...base, kullanici: "yeni" })); /* 12 Aralık 2026: kendi kendine kayıt kapalı */
   await assertFails(setDoc(doc(yeni(), "students/baska"), { ...base }));
 });
 
@@ -215,4 +215,59 @@ test("ZEK AI çözümü: öğrenci yalnız kendi çözümünü okur, kimse yazam
   await assertFails(setDoc(doc(ali(), "aiCozumler/c1"), { sid: "ali", takip: [1] }));
   await assertFails(setDoc(doc(ali(), "aiCozumler/c3"), { sid: "ali" }));
   await assertSucceeds(getDoc(doc(coach(), "aiCozumler/c2")));
+});
+
+test("kamp: öğrenci kendi kamp kaydını okur/günceller, ödeme ve hak alanlarına dokunamaz", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "kamp/kemal"), { name: "Kemal", kullanici: "kemal", aiHak: 300, odeme: { tutar: 2490 }, kamp: { gun: 1 } });
+    await setDoc(doc(db, "kamp/ali2"), { name: "Ali 2", kullanici: "ali2", aiHak: 300 });
+  });
+  const kemal = () => env.authenticatedContext("kemal", { email: "kemal@app.zekacademy.com" }).firestore();
+  await assertSucceeds(getDoc(doc(kemal(), "kamp/kemal")));
+  await assertFails(getDoc(doc(kemal(), "kamp/ali2")));
+  await assertFails(getDocs(collection(kemal(), "kamp")));
+  await assertSucceeds(updateDoc(doc(kemal(), "kamp/kemal"), { "kamp.gun": 2, "kamp.adim.1.0-0": 1 }));
+  await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { aiHak: 900 }));
+  await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { odeme: null }));
+  await assertFails(updateDoc(doc(kemal(), "kamp/kemal"), { oda: "o9" }));
+  await assertFails(setDoc(doc(kemal(), "kamp/yeni"), { name: "x" }));
+  await assertFails(deleteDoc(doc(kemal(), "kamp/kemal")));
+  /* koçluk öğrencisi kamp kayıtlarını göremez, koç hepsini görür */
+  await assertFails(getDoc(doc(ali(), "kamp/kemal")));
+  await assertSucceeds(getDoc(doc(ali(), "kamp/ali"))); /* kendi (olmayan) kaydına bakabilir: uygulama açılışta kontrol eder */
+  await assertSucceeds(getDocs(collection(coach(), "kamp")));
+  await assertSucceeds(updateDoc(doc(coach(), "kamp/kemal"), { aiHak: 320 }));
+});
+
+test("kamp programı: yalnız kamp öğrencisi okur, yalnız koç yazar", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "kamp/kemal"), { name: "Kemal", kullanici: "kemal" });
+    await setDoc(doc(db, "kampProgram/mezun_acil"), { gunler: "[]" });
+  });
+  const kemal = () => env.authenticatedContext("kemal", { email: "kemal@app.zekacademy.com" }).firestore();
+  await assertSucceeds(getDoc(doc(kemal(), "kampProgram/mezun_acil")));
+  await assertFails(getDoc(doc(ali(), "kampProgram/mezun_acil")));
+  await assertFails(getDoc(doc(anon(), "kampProgram/mezun_acil")));
+  await assertFails(setDoc(doc(kemal(), "kampProgram/mezun_acil"), { gunler: "x" }));
+  await assertSucceeds(setDoc(doc(coach(), "kampProgram/mezun_acil"), { gunler: "[]" }));
+});
+
+test("kamp odası: üye okur, kendi canlı özetini yazar; dışarıdan erişilemez", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "kampOdalar/o1"), { ad: "Oda 1", uyeler: ["kemal", "ayse"] });
+    await setDoc(doc(db, "kampOdalar/o1/canli/ayse"), { takma: "Papatya", gun: "2026-12-12", bugunDk: 30 });
+  });
+  const kemal = () => env.authenticatedContext("kemal", { email: "kemal@app.zekacademy.com" }).firestore();
+  const ozet = { takma: "Kartal", gun: "2026-12-12", bugunDk: 10, at: 1 };
+  await assertSucceeds(getDoc(doc(kemal(), "kampOdalar/o1")));
+  await assertSucceeds(getDocs(collection(kemal(), "kampOdalar/o1/canli")));
+  await assertSucceeds(setDoc(doc(kemal(), "kampOdalar/o1/canli/kemal"), ozet));
+  await assertFails(setDoc(doc(kemal(), "kampOdalar/o1/canli/ayse"), ozet));
+  await assertFails(setDoc(doc(kemal(), "kampOdalar/o1/canli/kemal"), { ...ozet, name: "Kemal Gerçek" }));
+  await assertFails(setDoc(doc(kemal(), "kampOdalar/o1"), { ad: "x", uyeler: ["kemal"] }));
+  await assertFails(getDoc(doc(ali(), "kampOdalar/o1")));
+  await assertFails(getDocs(collection(ali(), "kampOdalar/o1/canli")));
 });

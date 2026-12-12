@@ -347,9 +347,19 @@ async function claude1(key, model, content, maxTokens, sistem, signal){
 async function aiBaglam(req){
   if (!req.auth) throw new HttpsError("unauthenticated", "giris");
   const sid = req.auth.uid, koc = req.auth.token.email === COACH_EMAIL;
-  const settings = (await db.doc("settings/main").get()).data() || {}, c = aiCfg(settings);
-  if (!koc && !aiAcikMi(c, sid)) throw new HttpsError("failed-precondition", "kapali");
+  const settings = (await db.doc("settings/main").get()).data() || {}, c0 = aiCfg(settings);
   const date = istanbulNow().date, ay = ayOf(date);
+  /* 45 Günde TYT kampı (12 Aralık 2026): kamp öğrencisinin hakkı kamp boyunca toplam (varsayılan 300, her soru 1 hak),
+     harcaması koçluk bütçesinden ayrı izlenir (kamp tavanı dolarsa koçluk öğrencileri etkilenmez). */
+  if (!koc && req.data && req.data.kamp) {
+    const kd = await db.doc(`kamp/${sid}`).get();
+    if (kd.exists) {
+      const c = { ...c0, sinirsiz: false, tavan: c0.kampTavan ?? 400, uyari: c0.kampUyari ?? 300, kampHak: (kd.data() || {}).aiHak ?? 300 };
+      return { sid, koc, c, date, ay, kamp: true, kRef: db.doc(`aiKullanim/kamp_${sid}`), gRef: db.doc(`aiKullanim/${ay}_kamp`) };
+    }
+  }
+  const c = c0;
+  if (!koc && !aiAcikMi(c, sid)) throw new HttpsError("failed-precondition", "kapali");
   return { sid, koc, c, date, ay, kRef: db.doc(`aiKullanim/${kullanimId(ay, sid)}`), gRef: db.doc(`aiKullanim/${ay}_genel`) };
 }
 async function aiKaydet(x, { hak = 0, dolar = 0, soru = 0, zor = 0, takip = 0 }){
@@ -361,7 +371,7 @@ async function aiKaydet(x, { hak = 0, dolar = 0, soru = 0, zor = 0, takip = 0 })
   if (g.dolar >= c.uyari && !g.uyarildi) {
     await gRef.set({ uyarildi: true }, { merge: true });
     const tokens = await coachTokens(), mid = yeniMid();
-    const r = await pushTo(tokens, "⚠️ Soru Çözüm bütçesi", `Bu ay ${g.dolar.toFixed(2)} $ harcandı (tavan ${c.tavan} $). ${c.tavan} $'a gelince sistem duracak.`, "/?ac=ayarlar", mid);
+    const r = await pushTo(tokens, x.kamp ? "⚠️ Kamp ZEK AI bütçesi" : "⚠️ Soru Çözüm bütçesi", `${x.kamp ? "Kampta bu ay" : "Bu ay"} ${g.dolar.toFixed(2)} $ harcandı (tavan ${c.tavan} $). ${c.tavan} $'a gelince sistem duracak.`, "/?ac=ayarlar", mid);
     await kocBildirimDurum("Soru Çözüm bütçe uyarısı", tokens, r, mid);
   }
   return g;
@@ -375,7 +385,8 @@ export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstan
   if (!resim && !metin) throw new HttpsError("invalid-argument", "soru-yok");
   if (resim.length > 800000) throw new HttpsError("invalid-argument", "resim-buyuk");
   const [kS, gS] = await Promise.all([kRef.get(), gRef.get()]); const k = kS.data() || {}, g = gS.data() || {};
-  if (!x.koc && c.sinirsiz) { const a = adilKalan(c, k, x.date); if (a.gun <= 0) throw new HttpsError("resource-exhausted", "adil-gunluk"); if (a.ay <= 0) throw new HttpsError("resource-exhausted", "adil-aylik"); }
+  if (x.kamp) { if (c.kampHak + (k.ekHak || 0) - (k.kullanilan || 0) <= 0) throw new HttpsError("resource-exhausted", "hak"); }
+  else if (!x.koc && c.sinirsiz) { const a = adilKalan(c, k, x.date); if (a.gun <= 0) throw new HttpsError("resource-exhausted", "adil-gunluk"); if (a.ay <= 0) throw new HttpsError("resource-exhausted", "adil-aylik"); }
   else if (!x.koc && kalanHak(c, k) <= 0) throw new HttpsError("resource-exhausted", "hak");
   if ((g.dolar || 0) >= c.tavan) throw new HttpsError("resource-exhausted", "butce");
   /* Talimat önbellekte: sabit kısım (şema + kurallar + beceriler) system'de cache_control ile; soruya özgü kısım mesajda */
@@ -415,7 +426,7 @@ export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstan
   }
   if (!r) { await aiKaydet(x, { dolar }); throw new HttpsError("unavailable", "cozum-okunamadi"); }
   delete r.kontrol; r.anahtar = anahtarDurumu(r, anahtar); if (r.anahtar === "uyumsuz") r.emin = false;
-  const hak = r.okunabildi === false ? 0 : tekrar ? c.hakTekrar : model === "zor" ? c.hakZor : c.hakKolay;
+  const hak = r.okunabildi === false ? 0 : x.kamp ? (tekrar ? 0 : 1) : tekrar ? c.hakTekrar : model === "zor" ? c.hakZor : c.hakKolay;
   await aiKaydet(x, { hak, dolar, soru: 1, zor: model === "zor" ? 1 : 0 });
   const kucuk = typeof d.kucuk === "string" && d.kucuk.startsWith("data:image/jpeg;base64,") && d.kucuk.length < 60000 ? d.kucuk : null;
   const ref = await db.collection("aiSorular").add({ sid: x.sid, ay: x.ay, at: new Date().toISOString(), ders: r.ders || "", konu: r.konu || "", zorluk: r.zorluk || "", soru: String(r.soru || "").slice(0, 400),
@@ -582,8 +593,12 @@ export const tekrarHatirlat = onSchedule({ schedule: "0 9 * * *", timeZone: TZ, 
   const { date } = istanbulNow(), q = await db.collection("sorular").where("tekrarTarih", "<=", date).get(), say = new Map();
   q.docs.forEach(d => { const v = d.data(); if (v.durum !== "cozuldu" && v.sid) say.set(v.sid, (say.get(v.sid) || 0) + 1); });
   let giden = 0;
-  for (const [sid, n] of say) { try { const s = (await db.doc(`students/${sid}`).get()).data(); const tk = s ? studentTokens(s) : []; if (!tk.length) continue;
-    const r = await pushTo(tk, "🔁 Bugün bakılacak sorular", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/"); await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
+  for (const [sid, n] of say) { try { let s = (await db.doc(`students/${sid}`).get()).data(), kamp = false;
+    if (!s) { s = (await db.doc(`kamp/${sid}`).get()).data(); kamp = !!s; } /* kamp öğrencisinin hata defteri (12 Aralık 2026) */
+    const tk = s ? studentTokens(s) : []; if (!tk.length) continue;
+    const r = kamp ? await pushTo(tk, "🔁 Hata defterin seni bekliyor", `Bugün tekrar zamanı gelen ${n} soru var. Periyodik Günlük Tekrar'da çözüme bakmadan çöz 💪`, "/?ac=sorular")
+      : await pushTo(tk, "🔁 Bugün bakılacak sorular", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/");
+    if (!kamp) await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
     catch (e) { logger.error("tekrar bildirimi", e); } }
   logger.info("tekrar hatırlatma", { ogrenci: say.size, soru: q.size, giden });
 });
@@ -607,18 +622,22 @@ export const yeniMesaj = onDocumentCreated("sohbetler/{sid}/mesajlar/{mid}", asy
 
 /* Her sabah 08:00: her sınıfta dünün 1.'si; pazartesi ayrıca geçen haftanın ilk 5'i. Sonuç gruplar/{gid}/odul altına yazılır,
    gerçek kazananlara ekstra soru hakkı + koçtan tebrik bildirimi, diğer üyelere duyuru gider. Aynı gün ikinci kez çalışırsa tekrar vermez. */
-export const sinifOdul = onSchedule({ schedule: "0 8 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+export const sinifOdul = onSchedule({ schedule: "0 8 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 540 }, async () => {
+  await odulDagit("gruplar", "students");
+  await odulDagit("kampOdalar", "kamp"); /* 45 Günde TYT kampı odaları (12 Aralık 2026) */
+});
+async function odulDagit(kolGrup, kolOgr){
   const settings = (await db.doc("settings/main").get()).data() || {}, c = aiCfg(settings);
   const { date } = istanbulNow(), dun = gunEkle(date, -1), ay = ayOf(date), pzt = haftaGunu(date) === 1;
-  const ogrCache = new Map(), ogr = async sid => { if (!ogrCache.has(sid)) ogrCache.set(sid, (await db.doc(`students/${sid}`).get()).data() || null); return ogrCache.get(sid); };
+  const ogrCache = new Map(), ogr = async sid => { if (!ogrCache.has(sid)) ogrCache.set(sid, (await db.doc(`${kolOgr}/${sid}`).get()).data() || null); return ogrCache.get(sid); };
   async function odul(sid, hak, metin){ const s = await ogr(sid); if (!s) return;
     const ver = false; /* koçun kararı (16 Kasım): sınıf ödülünde soru hakkı yok; ödül taç, madalya, yıldız ve tebrik */
     if (ver){ await db.doc(`aiKullanim/${kullanimId(ay, sid)}`).set({ sid, ay, bonus: FieldValue.increment(hak) }, { merge: true });
       await db.doc(`students/${sid}`).update({ aiBonus: { hak, mesaj: metin, at: new Date().toISOString() } }).catch(() => {}); }
-    const r = await pushTo(studentTokens(s), "Zekeriya Hoca'dan tebrik 🎉", ver ? metin : metin.replace(/ \+\d+ soru hakkı kazandın\./, ""), "/?ac=grup"); await dropBadStudentTokens(sid, r.bad); }
+    const r = await pushTo(studentTokens(s), "Zekeriya Hoca'dan tebrik 🎉", ver ? metin : metin.replace(/ \+\d+ soru hakkı kazandın\./, ""), "/?ac=grup"); if (kolOgr === "students") await dropBadStudentTokens(sid, r.bad); }
   async function duyur(uyeler, haric, metin){ for (const sid of uyeler){ if (haric.has(sid)) continue; const s = await ogr(sid); if (!s) continue;
-    const r = await pushTo(studentTokens(s), "Sınıf", metin, "/?ac=grup"); await dropBadStudentTokens(sid, r.bad); } }
-  const gruplar = await db.collection("gruplar").get();
+    const r = await pushTo(studentTokens(s), "Sınıf", metin, "/?ac=grup"); if (kolOgr === "students") await dropBadStudentTokens(sid, r.bad); } }
+  const gruplar = await db.collection(kolGrup).get();
   for (const gd of gruplar.docs){ const g = gd.data(); if (!(g.uyeler || []).length) continue;
     try {
       const canli = new Map((await gd.ref.collection("canli").get()).docs.map(d => [d.id, d.data()])), L = yarisanlar(g, canli);
@@ -634,7 +653,7 @@ export const sinifOdul = onSchedule({ schedule: "0 8 * * *", timeZone: TZ, retry
         await duyur(g.uyeler || [], kazanan, duyuruMetni(tur, liste));
         logger.info("sınıf ödülü", { gid: gd.id, tur, id, ilk: liste[0].takma }); }
     } catch (e) { logger.error("sınıf ödülü", gd.id, e); } }
-});
+}
 
 /* Kitaplığım: konu PDF'ini öğrencinin adı ve numarasıyla damgalayıp döndürür. Öğrenci numarası ilk indirmede bir kez verilir. */
 const KITAP_GUN_SINIR = 60;
@@ -643,7 +662,9 @@ export const kitapIndir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInst
   const { kod, dosya } = req.data || {}; if (!dosyaGecerli(kod, dosya)) throw new HttpsError("invalid-argument", "Geçersiz dosya");
   const koc = req.auth.token?.email === COACH_EMAIL; let ad = "Zekeriya Hoca", no = "koç";
   if (!koc) {
-    const ref = db.doc(`students/${uid}`), snap = await ref.get(), s = snap.data();
+    let ref = db.doc(`students/${uid}`), snap = await ref.get();
+    if (!snap.exists) { ref = db.doc(`kamp/${uid}`); snap = await ref.get(); } /* 45 Günde TYT kampı öğrencisi (12 Aralık 2026) */
+    const s = snap.data();
     if (!snap.exists || s.silindi) throw new HttpsError("permission-denied", "Kitaplar yalnız aktif öğrencilere açık");
     ad = String(s.name || "Öğrenci").trim();
     no = s.kitapNo || await db.runTransaction(async t => { const sy = db.doc("system/sayac"), cur = (await t.get(sy)).data() || {}, x = (await t.get(ref)).data() || {};
@@ -698,7 +719,25 @@ export const programYedek = onSchedule({ schedule: "15 3,15 * * *", timeZone: TZ
 
 /* Kronometre kayıtlarını tam bir kez işle (1 Aralık 2026): telefonun bıraktığı "bekleyen kayıtları" günün ve görevin süresine ekler,
    sayacı kapatır; eski kopyadan ezilen sayacın süresini kurtarır. Mantık functions/sayac.js içinde (public/sayac-isle.js ile aynı). */
-export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 5, retry: false }, async (e) => {
+export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 5, retry: false }, async (e) => sayacIsleOlay(e));
+/* Kamp sanal sınıfı (12 Aralık 2026): yeni kamp öğrencisi dolmamış ilk odaya yerleşir (oda başı 40 kişi).
+   Odalar kampOdalar'da; koçluk grupları (gruplar) etkilenmez. Aynı anda gelen kayıtlar işlemle sırayla yerleşir. */
+const ODA_KISI = 40;
+export const kampOdaAta = onDocumentCreated({ document: "kamp/{sid}", retry: false }, async (e) => {
+  const sid = e.params.sid;
+  await db.runTransaction(async (tx) => {
+    const sayRef = db.doc("system/kampOda"), say = (await tx.get(sayRef)).data() || { no: 0 };
+    let no = say.no || 0, ref = no ? db.doc(`kampOdalar/oda${no}`) : null, oda = ref ? (await tx.get(ref)).data() : null;
+    if (oda && (oda.uyeler || []).includes(sid)) return;
+    if (!oda || (oda.uyeler || []).length >= ODA_KISI) { no += 1; ref = db.doc(`kampOdalar/oda${no}`); oda = { ad: `Kamp Salonu ${no}`, uyeler: [], at: Date.now(), kamp: true }; }
+    tx.set(ref, { ...oda, uyeler: [...(oda.uyeler || []), sid] });
+    tx.set(sayRef, { no }, { merge: true });
+    tx.set(db.doc(`kamp/${sid}`), { oda: `oda${no}` }, { merge: true });
+  });
+});
+/* Kamp öğrencisinin kronometresi aynı kurallarla (12 Aralık 2026) */
+export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 10, retry: false }, async (e) => sayacIsleOlay(e));
+async function sayacIsleOlay(e){
   const sonra = e.data && e.data.after, once = e.data && e.data.before;
   if (!sonra || !sonra.exists) return;
   const a = sonra.data() || {}, b = once && once.exists ? once.data() : null;
@@ -712,4 +751,4 @@ export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxIn
     if (!u) return; const args = []; Object.entries(u).forEach(([k, v]) => { args.push(new FieldPath(...k.split(".")), v); });
     tx.update(ref, ...args);
   });
-});
+}

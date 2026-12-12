@@ -387,6 +387,79 @@ await sina("Elle çalışma: 'Sadece süre' + 'Karışık' hazır seçili; saats
   esit(((await sunucuOku(pg)).gunluk || {})[t] || 0, g0, "silinince geri alındı"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
+
+/* ===== 45 Günde TYT kampı (12 Aralık 2026) ===== */
+async function kampAc(ctx) {
+  const pg = await (ctx || await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" })).newPage();
+  await pg.context().route(u => !u.href.startsWith("http://localhost"), r => r.abort());
+  const hata = []; pg.on("pageerror", e => hata.push(e.message));
+  await pg.goto(ADRES); await pg.waitForTimeout(700);
+  const g = await pg.$$("input"); await g[0].fill("kamp"); await g[1].fill("123456"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(1600);
+  pg.hata = hata; return pg; }
+const kampOku = pg => pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["kamp/kamp1"]);
+const kampYaz = (pg, fn) => pg.evaluate(fn => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); new Function("x", fn)(db["kamp/kamp1"]); localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, fn);
+
+await sina("Kamp: öğrenci kendi kamp ekranını görür, koçluk kaydı oluşmaz; adım ve test sonucu kaydedilir", async () => {
+  const pg = await kampAc();
+  esit(await pg.evaluate(() => !!document.querySelector(".kmozet") && /6\. Gün/.test(document.querySelector(".kmhead")?.innerText || "")), true, "Bugün kartı 6. gün");
+  esit(await pg.evaluate(() => !!JSON.parse(localStorage.getItem("mockDb"))["students/kamp1"]), false, "koçluk kaydı yok");
+  await act(pg, "kmisle", { g: "6", id: "2-1" }); await pg.waitForTimeout(500); /* föy: doğrudan işaretlenir */
+  await act(pg, "kmisle", { g: "6", id: "2-2" }); await pg.waitForTimeout(400); /* test: sonuç sorulur */
+  await pg.fill('#layer input[name="d"]', "18"); await pg.fill('#layer input[name="y"]', "4"); await pg.fill('#layer input[name="b"]', "2"); await pg.click("#sheetForm button[type=submit]"); await pg.waitForTimeout(700);
+  const a = (await kampOku(pg)).kamp.adim[6]; esit([a["2-1"], a["2-2"]], [1, { d: 18, y: 4, b: 2, t: 2 }], "işaretler");
+  await act(pg, "kmisle", { g: "6", id: "2-1" }); await pg.waitForTimeout(500); esit((await kampOku(pg)).kamp.adim[6]["2-1"], undefined, "işaret kaldırıldı");
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Kamp: gün bitmeden geçerken uyarı çıkar, onaylanınca sonraki gün açılır; program kendiliğinden ilerlemez", async () => {
+  const pg = await kampAc(); await act(pg, "kmgec"); await pg.waitForTimeout(400);
+  if (!/günü bitirmen gerekiyor/.test(await pg.evaluate(() => document.querySelector("#layer")?.innerText || ""))) throw new Error("uyarı yok");
+  esit((await kampOku(pg)).kamp.gun, 6, "onaysız geçmedi");
+  await pg.click("#sheetForm button[type=submit]"); await pg.waitForTimeout(700);
+  const k = (await kampOku(pg)).kamp; esit([k.gun, !!(k.gecis || {})[6]], [7, true], "7. güne geçti"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Kamp: durakta renk sabitlenir, bloğun hata defteri açılır; sarı telafi günü, kırmızı 'Bitirdim'e kadar yeni blok açılmaz", async () => {
+  const pg = await kampAc();
+  await pg.evaluate(() => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["sorular/hb1"] = { sid: "kamp1", ders: "Kimya", at: new Date().toISOString(), durum: "bekliyor", zorluk: "orta", tekrarGunler: [3, 14], tekrarAsama: 0, tekrarTarih: "2099-01-01" }; localStorage.setItem("mockDb", JSON.stringify(db)); });
+  await kampYaz(pg, `x.kamp.gun = 9; x.kamp.blok = {};`); await pg.waitForTimeout(600);
+  if (!/Bu bloğun hata defteri/.test(await pg.evaluate(() => document.body.innerText))) throw new Error("durakta hata defteri açılmadı");
+  const r = (await kampOku(pg)).kamp.blok[1]; if (!r || r.renk !== "sari") throw new Error("sarı bekleniyordu: " + JSON.stringify(r));
+  if (!/Rengin: Sarı/.test(await pg.evaluate(() => document.querySelector(".kmrenk")?.innerText || ""))) throw new Error("renk kartı yok");
+  await act(pg, "kmgec"); await pg.waitForTimeout(300); await pg.click("#sheetForm button[type=submit]").catch(() => {}); await pg.waitForTimeout(600);
+  let k = (await kampOku(pg)).kamp; esit([k.gun, k.telafi], [10, 1], "telafi günü");
+  if (!/Telafi günü/.test(await pg.evaluate(() => document.querySelector(".kmhead")?.innerText || ""))) throw new Error("telafi ekranı yok");
+  await act(pg, "kmeksbitir"); await pg.waitForTimeout(300); await pg.click("#sheetForm button[type=submit]").catch(() => {}); await pg.waitForTimeout(600);
+  k = (await kampOku(pg)).kamp; esit([k.gun, k.telafi], [10, null], "telafi bitti");
+  /* kırmızı: 2. blok neredeyse boş */
+  await kampYaz(pg, `x.kamp.gun = 18; for (let g = 10; g <= 17; g++) delete x.kamp.adim[g];`); await pg.waitForTimeout(600);
+  esit((await kampOku(pg)).kamp.blok[2].renk, "kirmizi", "kırmızı");
+  await act(pg, "kmgec"); await pg.waitForTimeout(300); await pg.click("#sheetForm button[type=submit]").catch(() => {}); await pg.waitForTimeout(600);
+  k = (await kampOku(pg)).kamp; esit([k.gun, k.kirmizi], [19, 2], "kırmızı bekliyor");
+  if (!/Bitirdim/.test(await pg.evaluate(() => document.querySelector(".kmpage, .page")?.innerText || ""))) throw new Error("Bitirdim butonu yok");
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Kamp: hata defteri zor soru ertesi gün, sonra 1 hafta ve 2 hafta sonra gelir", async () => {
+  const pg = await kampAc(), t = await bugun(pg);
+  await pg.evaluate(t => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["sorular/hk1"] = { sid: "kamp1", ders: "Fizik", at: t + "T10:00:00Z", durum: "bekliyor", zorluk: "zor", tekrarGunler: [1, 7, 14], tekrarAsama: 0, tekrarBas: t, tekrarTarih: t }; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, t);
+  await pg.waitForTimeout(600);
+  esit(await pg.evaluate(() => !!document.querySelector(".bsk")), true, "Bugün bakılacak sorular kartı");
+  await act(pg, "sqtekrar", { id: "hk1", v: "1" }); await pg.waitForTimeout(600);
+  const q = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["sorular/hk1"]);
+  const ekle = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  esit([q.tekrarAsama, q.tekrarTarih], [1, ekle(t, 7)], "1 hafta sonra"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Kamp: koç panelinde kamp öğrencisi görünür, koçluk listesine karışmaz", async () => {
+  const pg = await ac(); await act(pg, "logout"); await pg.waitForTimeout(700);
+  const g = await pg.$$("input"); await g[0].fill("zekacademy"); await g[1].fill("demo1234"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(1500);
+  esit(await pg.evaluate(() => [...document.querySelectorAll("body")].some(x => /Kemal Demo/.test(x.innerText))), false, "koçluk özetinde yok");
+  await act(pg, "go", { v: "kamp" }); await pg.waitForTimeout(800);
+  if (!/Kemal Demo/.test(await pg.evaluate(() => document.body.innerText))) throw new Error("kamp panelinde yok");
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
