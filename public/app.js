@@ -983,7 +983,7 @@ function kmBolumHTML(s, g, duzenle){ return g.b.map((b, bi) => { const L = b.a.m
     const aktif = L.filter(x=>x.dk>0), bit = aktif.filter(x=>kmBitti(s, g.gun, x.id)).length;
     return `<section class="kmbol ${aktif.length && bit===aktif.length?"tam":""}"><div class="kmbh"><b>${esc(b.d)}</b>${b.etiket?`<span class="kmet">⭐ ${esc(b.etiket)}</span>`:""}<span class="spacer"></span><small>${aktif.length?`${bit}/${aktif.length} · `:""}${fmtMin(aktif.reduce((t,x)=>t+x.dk,0))}</small></div>
       ${L.map(x => x.dk > 0 ? kmAdimHTML(s, {...x, tur:kmTur(x.metin)}, g.gun, duzenle) : `<div class="kmbilgi">${icon("clock","xs")} ${esc(x.metin)}</div>`).join("")}
-      ${b.n ? `<div class="kmnot"><b>Zekeriya Hoca:</b> ${esc(b.n)}</div>` : ""}</section>`; }).join(""); }
+      ${b.n ? `<div class="kmnot"><img src="/zekeriya.jpg" alt="" width="28" height="28" loading="lazy"><div><b>Zekeriya Hoca:</b> ${esc(b.n)}</div></div>` : ""}</section>`; }).join(""); }
 function kmBugun(s){ const K = kmK(s);
   if(KP.hata && !KP.gunler) return kmUstBar(s, "Bugün") + `<div class="page"><div class="card empty">${esc(KP.hata)}</div></div>`;
   if(!KP.gunler) return kmUstBar(s, "Bugün") + `<div class="page"><div class="card empty">Programın açılıyor…</div></div>`;
