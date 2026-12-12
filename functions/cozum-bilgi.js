@@ -16,10 +16,17 @@
    3 Aralık 2026: 2 gerçek hata (TYT fizik Newton "kesinlikle" öncüllü soru, anahtar uyuşmadı; TYT matematik çarpanlara ayırma,
    öğrenci yanlış dedi) üzerine net kuvvet/dengelenmiş kuvvet ve ortak çarpan kuralları. Soru havuzunda yeni commit yoktu.
    Yer için Türkçe dil bilgisinde turkce-beceri.js ile aynı olan madde çıkarıldı.
+   5 Aralık 2026: 1 gerçek hata (TYT geometri, düzgün beşgen içine kare; anahtar uyuşmadı) üzerine düzgün çokgen + ortak
+   kenarlı kare/eşkenar üçgen kuralı. Soru havuzunda yeni commit yoktu. Yer için tekrar eden maddeler kısaltıldı.
+   7 Aralık 2026: 2 gerçek hata (TYT fizik bağlı römorklarda ip gerilmesi, hızlı model yanıldı; AYT logaritma üstel eşitlik
+   zinciri, öğrenci yanlış dedi) üzerine bağlı cisimlerde gerilme ve logaritma zincir kuralı. Soru havuzunda yeni commit yoktu.
+   9 Aralık 2026: 1 gerçek hata (TYT Türkçe yazım, sıfat-fiilli birleşik sözcük; öğrenci yanlış dedi, model TDK'de ayrı yazılan
+   "güler yüzlü"yü yanlış saydı ve emindi) üzerine birleşik sözcük kuralı. Soru havuzunda yeni commit yoktu. Yer için paragraf
+   ve noktalama maddeleri kısaltıldı.
    İki günde bir çalışan "Zek AI çözüm eğitimi" görevi bu dosyayı soru havuzundan ve gerçek hatalardan günceller.
    KURAL: 2026 TYT sınav seti (kör test seti) bu dosyaya örnek olarak GİRMEZ. Soru metni kopyalanmaz, yalnız kural yazılır. */
 export const KAYNAK_COMMIT = "616613bc0a977b0a9d8d5e763f620694875e1a98";
-export const GUNCELLEME = "2026-12-03";
+export const GUNCELLEME = "2026-12-09";
 
 export const COZUM_BILGI = `ÇÖZÜM BECERİLERİ (her soruda uygula):
 
@@ -34,29 +41,30 @@ TÜRKÇE · PARAGRAF
 - "Ulaşılamaz / değinilmemiştir / söylenemez": dört şıkkın her birinin parçadaki karşılığını bul; karşılığı olmayan ya da parçayla çelişen tek şık cevaptır. Sözcük birebir geçmese de aynı anlam (eş anlamlı ifade, yan cümlede değinme) varsa o şık parçada vardır.
 - Aşırı genelleme: "her, hiç, yalnızca, tümüyle" parçada olmayan bir kesinlik katıyorsa şık parçayı aşar; "çoğu" → "hepsi" yapan, neden-sonucu ters çeviren ya da bir kişinin görüşünü başkasına yükleyen şık da yanlıştır. Ama parça gerçekten o genişliği anlatıyorsa "her" diyen şık doğrudur.
 - Ana düşünce / asıl anlatılmak istenen: parçanın tamamını kapsayan yargı. Karşıtlık bağlacından (ama, oysa, ne var ki, aslında) sonra gelen yargı genelde yazarın asıl görüşüdür; eleştirilen görüş, örnek ya da parçanın bir bölümü ana düşünce değildir.
-- "Destekler / savunulan": önce yazarın görüşünü bul (karşı çıktığı yaygın görüşten sonra "oysa, ama, söyleyeceğim, tersini savunmak" ile gelir). Doğru şık bu görüşü başka sözlerle söyler ya da ona kanıt olur; yazarın çürüttüğü görüşü destekleyen şık yanlıştır. Parça zincir kuruyorsa ("A ancak B kadar; B de ancak C kadar") doğru şık çoğu zaman zincirin ilk ve son halkasını bağlar.
+- "Destekler / savunulan": önce yazarın görüşünü bul (karşı çıktığı görüşten sonra "oysa, ama" ile gelir). Doğru şık bu görüşü başka sözlerle söyler ya da kanıtlar; çürütülen görüşü destekleyen şık yanlıştır. Parça zincir kuruyorsa ("A ancak B kadar; B de ancak C kadar") doğru şık çoğu zaman zincirin ilk ve son halkasını bağlar.
 - Konu ve başlık: parçanın tamamını karşılamalı; tek örneğe dayanan (dar) ya da parçayı aşan (geniş) şık yanlıştır.
-- Boşluk doldurma: giriş cümlesi kendi başına anlaşılır, öncüle bağlanan sözcük (bu, ancak, ayrıca, böylece, söz konusu) taşımaz. Ortadaki cümle hem önceki cümlenin yönüyle hem sonraki cümlenin gönderimiyle (bu, böyle, oysa) uyuşmalı. Son cümle öncekilerden çıkan sonuçtur; konuyu yeni sayı, örnek ya da yan bilgiyle sürdüren cümle sona gelmez.
-- Cümle sıralama ve paragraf bölme: zamir ya da bağlaçla öncekine bağlı cümle başa gelmez ve yeni paragrafı başlatmaz; birbirine gönderen cümleler ardışıktır ("Çünkü" açıkladığı cümlenin ardından; "bunlar" adını veren cümleye bitişik). "Dolayısıyla, kısacası" ile başlayan sonuç cümlesi kanıt ve örneklerden sonra, çoğu zaman sona gelir. Yeni paragraf konunun ya da bakış açısının değiştiği cümlede başlar.
+- Boşluk doldurma: giriş cümlesi kendi başına anlaşılır, öncüle bağlanan sözcük (bu, ancak, ayrıca, böylece, söz konusu) taşımaz. Ortadaki cümle önceki cümlenin yönüyle ve sonrakinin gönderimiyle (bu, oysa) uyuşmalı. Son cümle öncekilerden çıkan sonuçtur; yeni örnek ya da yan bilgi sona gelmez.
+- Cümle sıralama ve paragraf bölme: zamir ya da bağlaçla öncekine bağlı cümle başa gelmez ve yeni paragrafı başlatmaz; birbirine gönderen cümleler ardışıktır ("Çünkü" açıkladığı cümlenin ardından; "bunlar" adını veren cümleye bitişik). "Dolayısıyla, kısacası" ile başlayan sonuç cümlesi çoğu zaman sona gelir. Yeni paragraf konunun ya da bakış açısının değiştiği cümlede başlar.
 - Akışı bozan cümle: odağı (neyi, hangi yönden) belirle; aynı anahtar sözcüğü taşısa da odaktan sapan cümle akışı bozar. Sınama: adayı çıkar; sonraki cümle ("Bu nedenle, Böylece") öncekine daha sıkı bağlanıyorsa akışı bozan odur.
 - Yeni nesil: tablodaki her değeri kontrol et; iki konuşmacıda görüşün sahibini karıştırma.
 
 TÜRKÇE · CÜMLE VE SÖZCÜK ANLAMI
 - Sözcükte ve sözde anlam: anlamı parçanın kendi açıklamasından çıkar (yanındaki karşıtlık, niteleme: neyle karşılaştırılıyor, kim kurmuş, gönüllü mü zorunlu mu). Sözcüğün en yaygın anlamına ya da çağrışımına göre seçme ("yalın" bağlamda "yüzeysel" olabilir, "süssüz" değil).
-- Deyim ve atasözü: sözü sadeleştirip özünü çıkar, sonra şıktaki durumun aynı özü taşıyıp taşımadığına bak; ortak sözcüğe değil düşüncenin yönüne göre eşleştir.
+- Deyim ve atasözü: özünü çıkar; şıkla ortak sözcüğe değil aynı düşünceye göre eşleştir.
 - Neden-sonuç: "-dığı için, yüzünden, -dığından"; amaç-sonuç: "için, diye, amacıyla" (ulaşılmak istenen); koşul: "-sa, -mak şartıyla". Amacı ya da koşulu nedenle karıştırma; eşleştirmede yönü parçadaki gibi al.
 - İki cümlenin birleştirilmesi: iki cümledeki bilgilerin hepsi korunmalı, aralarındaki anlam ilişkisi (neden-sonuç, karşıtlık, zaman sırası, koşul) değişmemeli.
 
 TÜRKÇE · ANLATIM BOZUKLUĞU
-- Türler: gereksiz sözcük (geri iade, yaklaşık tahminen); yanlış anlamlı sözcük; özne-yüklem kişi/sayı uyumsuzluğu; ortak öge yanlışlığı (ortak ögenin eki her yüklemle uyumlu olmalı: "kitaba baktı ve okudu" bozuk); ek eksikliği; mantık ve neden-sonuç çelişkisi; sıralama yanlışlığı; karşılaştırılan ögelerin farklı türden olması; "tarafından" ile etken fiil kullanılması (edilgen olmalı).
-- Ortak ögeyi her yüklemle ayrı dene; vurgu amaçlı tekrar bozukluk değildir.
+- Türler: gereksiz sözcük (geri iade, yaklaşık tahminen); yanlış anlamlı sözcük; özne-yüklem kişi/sayı uyumsuzluğu; ortak öge yanlışlığı ("kitaba baktı ve okudu" bozuk); ek eksikliği; mantık ve neden-sonuç çelişkisi; sıralama yanlışlığı; karşılaştırılan ögelerin farklı türden olması; "tarafından" ile etken fiil kullanılması (edilgen olmalı).
+- Vurgu amaçlı tekrar bozukluk değildir.
 
 TÜRKÇE · YAZIM VE NOKTALAMA (TDK)
 - Büyük harf: kişi, yer, kurum, millet, dil adlarının her sözcüğü büyük başlar; özel adı tamamlayan "Gölü, Dağı, Bulvarı" da büyük. Belirli tarih bildiren ay ve gün adları büyük (29 Ekim 1923 Pazartesi), belirli tarih yoksa küçük (her pazartesi). Yön adı yer adının parçasıysa büyük (Doğu Anadolu), yön bildiriyorsa küçük (güneye gitti).
 - Kesme işareti: özel ada gelen çekim eki ayrılır (Ankara'ya); kurum adına (Türk Dil Kurumuna), yapım ekine (Ankaralı) ve dil adına gelen ek ayrılmaz (Türkçeyi). Kısaltma ve rakama gelen ek kesmeyle ayrılır, okunuşa uyar (TDK'ye, 1960'ta).
 - Ayrı/bitişik: bağlaç "de/da" ayrı ve hiç "te/ta" olmaz; bulunma eki bitişik. Bağlaç "ki" ayrı, "-ki" eki bitişik; "belki, çünkü, sanki, oysaki" bitişik. Soru eki "mi" ayrı. Pekiştirme bitişik (masmavi), ikileme ayrı ve araya işaret konmaz.
+- Birleşik sözcük: kalıplaşmış sıfat-fiilli adlar bitişik (gökdelen, dalgakıran, basınçölçer). Ama "güler yüz(lü), gün görmüş" TDK'de AYRI yazılır; bunları yanlış sayma. Kesin yanlış bulamazsan emin=false.
 - Virgül: eş görevli sözcükler arasına, hitaptan ve evet/hayır sonrasına, ara sözün iki yanına; "ve"den önce konmaz. Yüklemden uzak düşen ya da karışabilecek özneden sonra virgül DOĞRUDUR.
-- Noktalı virgül: ögeleri arasında virgül bulunan sıralı cümleler arasına. İki nokta: tamamlanmış cümleden sonra açıklama, örnek, sıralama ya da alıntı öncesine, cümle ortasında değil. Yay ayraç: açıklama, (?) kesinsizlik, (!) alay; yüklem gibi temel öge ayraç içine alınmaz. Üç nokta: bitmemiş cümle, sürdürülebilecek örnekler. Soru anlamı taşıyan cümle soru işaretiyle, soru sözcüğü olsa da bilgi veren dolaylı soru noktayla biter.
+- Noktalı virgül: ögeleri arasında virgül bulunan sıralı cümleler arasına. İki nokta: tamamlanmış cümleden sonra açıklama, örnek, sıralama ya da alıntı öncesine, cümle ortasında değil. Yay ayraç: açıklama, (?) kesinsizlik, (!) alay; yüklem gibi temel öge ayraç içine alınmaz. Üç nokta: bitmemiş cümle, sürdürülebilecek örnekler. Soru sözcüğü olsa da bilgi veren dolaylı soru noktayla biter.
 
 TÜRKÇE · DİL BİLGİSİ
 - Fiilimsiler yüklem olmaz: isim-fiil (-mak, -ma, -ış), sıfat-fiil (-an, -dık, -acak, -mış, -ar, -maz), zarf-fiil (-arak, -ınca, -ıp, -ken, -madan). Kalıcı adlaşmış sözcükler (yazı, süpürge, dondurma) fiilimsi değildir.
@@ -71,39 +79,38 @@ SOSYAL
 
 MATEMATİK
 - İstatistik: ortanca = SIRALANMIŞ verinin ortası (çift sayıda veride ortadaki ikisinin ortalaması); tepe değer = en sık; açıklık = en büyük − en küçük; birleşik ortalama = toplamların toplamı / toplam kişi (ortalamaların ortalaması değil).
-- Grafikte her eksen ölçeğini ayrı oku; "kaç katı", "yüzde kaç arttı", "ne kadar arttı" farklıdır.
-- Birimleri eşitle (dk-sa, cm-m); "kaç fazla" farkı sorar.
-- Bulunan sayının koşullarını (tam sayı, pozitif, farklı rakam) sına.
+- Grafikte her eksen ölçeğini ayrı oku; "kaç katı", "yüzde kaç arttı", "ne kadar arttı" farklıdır. Birimleri eşitle (dk-sa, cm-m).
 - Çarpanlara ayırmada önce ortak çarpanı (katsayı dahil) al, sonra iki kare farkı ya da tam kare; çarpıp ilk ifadeyi verdiğini sına.
 
 AYT MATEMATİK
 - Bulduğun kökü tanım koşuluna sok (log: taban > 0, ≠ 1, içi > 0; kareleme yabancı kök üretir; uzunluk pozitif).
 - Eşitsizlik: payda kökü çözüme girmez; çift katlı kökte işaret değişmez; negatifle çarpınca yön döner. "Her x için ax² + bx + c > 0" → a > 0, Δ < 0 ("≥ 0" ise Δ ≤ 0).
 - Limit sağ-sol limit eşitliğine bağlıdır, f(a)'ya değil; süreklilik = limit = f(a). Payda sıfırken limit sonluysa pay da sıfırdır.
-- Türev: kırılma, kopukluk, dikey teğette türev yok. f′ işaret değiştirmiyorsa ekstremum yok. Kapalı aralıkta mutlak uç değer için uç noktaları da hesapla. Normal eğimi = −1/(teğet eğimi). Parçalı fonksiyonda türevlilik: süreklilik + sağ-sol türev eşitliği.
+- Türev: kırılma, kopukluk, dikey teğette türev yok. f′ işaret değiştirmiyorsa ekstremum yok. Mutlak uç değerde aralığın uçlarını da hesapla. Normal eğimi = −1/(teğet eğimi). Parçalı fonksiyonda türevlilik: süreklilik + sağ-sol türev eşitliği.
 - İntegral: eksen altı integralde negatiftir; alan için kesişimlerde böl, üst − alt al; yol = ∫|v|. Değişken değiştirince sınırları da değiştir; [∫ₐ^g(x) f(t)dt]′ = f(g(x))·g′(x).
 - Sayma/olasılık: "en az bir" → 1 − hiç; iadesiz çekimde paydayı güncelle; dairesel dizilişte (n − 1)!; ortak durumu iki kez sayma.
-- f⁻¹(b) = a ⇔ f(a) = b. Bileşkede önce içteki değeri bul. iⁿ 4'lü döngü, (1 + i)² = 2i.
+- Üstel eşitlik zinciri: aˣ = b ise x = logₐb; logₐb · log_b c = logₐc. f⁻¹(b) = a ⇔ f(a) = b. Bileşkede önce içteki değeri bul. iⁿ 4'lü döngü, (1 + i)² = 2i.
 
 GEOMETRİ
-- Şekil ölçekli değildir; yalnız yazılı değer ve işaretleri kullan. Yamuk alanı = (alt taban + üst taban)/2 · yükseklik; yükseklik tabanlara dik uzaklıktır, yan kenar değildir.
+- Şekil ölçekli değildir; yalnız yazılı değer ve işaretleri kullan. Yamukta yükseklik tabanlara dik uzaklıktır, yan kenar değildir.
 - Üçgen eşitsizliği |b − c| < a < b + c, uçlar dahil değil. Benzerlikte eşit açıların köşelerini aynı sırayla yaz (ADE ∼ ACB olabilir), oranı eşit açıların karşısındaki kenarlarla kur; alan oranı = (benzerlik oranı)².
 - İç açıortay karşı kenarı komşu kenarlar oranında böler. Çevre açı gördüğü yayın yarısıdır.
+- Düzgün n-gen iç açısı (n − 2)·180°/n (beşgen 108°). Ortak kenara kurulu kare ya da eşkenar üçgende ortak köşedeki açı, iç açıların farkı (içe kurulu) ya da toplamıdır; eş kenarlar ikizkenar üçgen kurar.
 
 FEN
-- "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir (Fnet = m·a) ama yavaşlıyor olabilir; dengelenmiş kuvvetlerde net kuvvet ve ivme sıfırdır, cisim duruyor ya da sabit hızla gidiyor olabilir. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez; ortalama kinetik enerji yalnızca sıcaklığa bağlıdır.
+- "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir ama yavaşlıyor olabilir; kuvvetler dengeliyse ivme sıfırdır, cisim durur ya da sabit hızla gider. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez; ortalama kinetik enerji yalnızca sıcaklığa bağlıdır.
 - Dokunmayla elektriklenmede toplam yük korunur, sığalarla orantılı paylaşılır; etkiyle elektriklenmede yaklaştırılan cismin yükü değişmez.
 - Grafikte eğim ve alan: konum-zaman eğimi hız, hız-zaman eğimi ivme, hız-zaman alanı yer değiştirme (eksen altı ters yön).
-- Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan.
-- Kaldırma kuvveti = sıvıya batan hacim · d(sıvı) · g; cismin kendi özkütlesine bağlı değildir. Eşit hacimli, tamamen batmış cisimlerde eşittir. Yüzen cisimde ağırlığa eşittir ve batan hacmi küçük olduğu için eşit hacimli batmış cisimden azdır; dibe batan cisimde ağırlıktan küçüktür.
+- Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan. Bağlı cisimlerde a = Fnet / toplam kütle; bir bağdaki gerilme = bağın kuvvetten uzak tarafındaki cisimlerin kütlesi × a.
+- Kaldırma kuvveti = sıvıya batan hacim · d(sıvı) · g; cismin kendi özkütlesine bağlı değildir. Eşit hacimli, tamamen batmış cisimlerde eşittir. Yüzende ağırlığa eşit ve eşit hacimli batmış cisimdekinden azdır; dibe batanda ağırlıktan küçüktür.
 - Deneyde bir etkenin etkisi yalnız o etkenin farklı olduğu düzenekler karşılaştırılarak yorumlanır. Enzim aktivasyon enerjisini düşürür, harcanmaz.
-- Kalıtım: erkek X'ini anneden alır (hasta oğlu olan sağlıklı anne taşıyıcıdır); hasta ebeveynlerden sağlıklı çocuk → özellik baskın. "Kesin" yargı her olası genotipte doğru olmalı.
+- Kalıtım: erkek X'ini anneden alır (hasta oğlu olan sağlıklı anne taşıyıcıdır); hasta ebeveynlerden sağlıklı çocuk → özellik baskın.
 
 AYT FİZİK · KİMYA · BİYOLOJİ
 - Atışta hız vektörünün açısı tanα = |vy| / vx'tir, konum oranı değildir. Patlama ve çarpışma anında momentum korunur; esnek olmayan çarpışmada kinetik enerji korunmaz, sonraki yükselmede mekanik enerji korunur.
 - Sığaç üreteçten ayrılınca yük (q), bağlıyken gerilim (V) sabittir; seri sığaçlarda yük ortaktır.
 - Fotoelektrik: frekans artınca kinetik enerji ve durdurma gerilimi artar; akımı foton sayısı (ışık şiddeti) belirler. Foton enerjisi dalga boyuyla ters orantılıdır.
 - Girişim: eş fazlı kaynaklarda yol farkı nλ ise aydınlık/karın, (n + ½)λ ise karanlık/düğüm; zıt fazlı kaynaklarda tersidir.
-- Gaz karışımında basınç ya da hacim değil mol sayısı toplanır; su üstünde toplanan gazda buhar basıncını çıkar. Hız denklemi yavaş basamağın girenlerinden yazılır. Katalizör ΔH'yi ve denge konumunu değiştirmez; denge sabiti yalnız sıcaklıkla değişir. Donma-kaynama noktası karşılaştırmasında i × m (tanecik derişimi) kullanılır.
+- Gaz karışımında basınç ya da hacim değil mol sayısı toplanır; su üstünde toplanan gazda buhar basıncını çıkar. Hız denklemi yavaş basamağın girenlerinden yazılır. Katalizör ΔH'yi ve denge konumunu değiştirmez; denge sabiti yalnız sıcaklıkla değişir. Donma-kaynama noktasında i × m karşılaştır.
 - Biyoloji deney ve grafiklerinde yalnız verinin desteklediği sonucu seç; "yalnızca, hiçbir zaman" diyen genelleme çoğu zaman veriyi aşar. Uyarı şiddeti impulsun büyüklüğünü değil sıklığını artırır; eşik altı uyarı impuls oluşturmaz. Brüt üretim = net üretim + solunum.
 `;
