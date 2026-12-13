@@ -976,7 +976,7 @@ function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", net = S.km
     <div class="kmhero"><div class="kmhb"></div><img src="/zekeriya.jpg" alt="Zekeriya Hoca" width="88" height="88"><span class="kmtag">45 Günde TYT 90 Net</span>
       <h1>${K.bas ? "Programını güncelleyelim" : `Kampa hoş geldin${ad?`, ${ad}`:""}!`}</h1>
       <p>45 günün her gününü senin için ben yazdım. Sen sadece uygula, gerisini birlikte hallederiz.</p><small class="kmimza">Zekeriya Hoca</small>
-      <div class="kmfx"><span><b>45</b> gün</span><span><b>5</b> blok</span><span><b>300</b> ZEK AI sorusu</span></div></div>
+      <div class="kmfx"><span><b>45</b> gün</span><span><b>5</b> blok</span><span>Hedef: <b>90</b> Net</span></div></div>
     <div class="kmadimlar">
       <div class="kmsoru"><span class="kmno">1</span><h3>Hangisisin?</h3></div>
       <div class="kmsecs2">${sec("mezun","🎓","Mezunum","Günde yaklaşık 9 saat")}${sec("12","🏫","12. sınıfım","Okulda 2 saat, evde 4–5 saat")}</div>
