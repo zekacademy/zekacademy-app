@@ -5191,11 +5191,15 @@ function keepOpen(fn){ const open = [...document.querySelectorAll("details.subj"
 document.addEventListener("input", e=>{ const t = e.target; if(!(t.dataset && (t.dataset.krd!=null || t.dataset.kry!=null))) return; /* karne: net anında güncellensin */
   const k = t.dataset.krd ?? t.dataset.kry, i = t.dataset.i, D = num($(`#layer [data-krd="${k}"][data-i="${i}"]`)?.value)||0, Y = num($(`#layer [data-kry="${k}"][data-i="${i}"]`)?.value)||0, b = t.parentElement && t.nextElementSibling && t.dataset.kry!=null ? t.nextElementSibling : t.nextElementSibling?.nextElementSibling;
   if(b && b.tagName==="B") b.textContent = fmt(D - Y/4); });
+/* Kamp paneli yükleme düğmeleri: dosya penceresi açıkken sayfa yeniden çizilirse (öğrenci verisi değişince) seçici sayfadan kopar
+   ve "change" belgeye ulaşmaz; bu yüzden dinleyici tıklanınca doğrudan seçicinin kendisine bağlanır. */
+document.addEventListener("click", e=>{ const inp = e.target && e.target.closest && e.target.closest('input[data-km="yukle"],input[data-km="foyklasor"]');
+  if(!inp || inp.__kmDinle || !A()) return; inp.__kmDinle = 1;
+  inp.addEventListener("change", () => { const f = [...(inp.files||[])]; inp.value = ""; if(!f.length) return;
+    if(inp.dataset.km === "foyklasor") kmkFoyYukle(f); else { toast("Yükleniyor…"); kmkDosyalar(f); } }); }, true);
 document.addEventListener("change", e=>{
   if(e.target && e.target.matches && e.target.matches("[data-hky-ogr]")){ S.hkyOgr = e.target.value; openSheet("hky"); return; }
   if(e.target && e.target.matches && e.target.matches("[data-set-hky]")){ S.settings.hikayeHatirlat = e.target.checked; saveSettings(); toast(e.target.checked ? "Her akşam 23.00'te hatırlatılacak" : "Hikaye hatırlatması kapatıldı"); return; }
-  if(e.target && e.target.matches && e.target.matches('input[data-km="foyklasor"]') && A()){ const f = [...(e.target.files||[])]; e.target.value = ""; if(f.length) kmkFoyYukle(f); return; }
-  if(e.target && e.target.matches && e.target.matches('input[data-km="yukle"]') && A()){ const f = [...(e.target.files||[])]; e.target.value = ""; if(f.length){ toast("Yükleniyor…"); kmkDosyalar(f); } return; }
   if(e.target && e.target.matches && e.target.matches('input[data-kt="yukle"]')){ const f = e.target.files; if(f && f.length) kitapYukle(f); e.target.value = ""; return; }
   const t = e.target;
   if(t.id==="sesAcik"){ SES.acik = t.checked; try{ localStorage.setItem("zk-ses", t.checked ? "1" : "0"); }catch(_){} if(t.checked) sesCal("basari"); return; }
