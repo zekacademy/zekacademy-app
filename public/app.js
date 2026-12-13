@@ -1252,6 +1252,28 @@ function kmkIslem(id, islem, d){ const x = (KMK.ogr || []).find(o => o.id === id
     }catch(e){ toast("Olmadı: " + (e.message || "tekrar dene")); } };
   const metin = {sifre:`${ad} adlı öğrencinin şifresi 123456 olacak; açık oturumları kapanır.`, aktif: d==="1" ? `${ad} yeniden giriş yapabilecek.` : `${ad} giriş yapamayacak, ZEK AI ve föyler kapanır. Verileri silinmez.`, hak:`${ad} adlı öğrenciye ${d} ZEK AI hakkı eklenecek.`, sil:`${ad} adlı öğrencinin hesabı ve kamp kaydı kalıcı olarak silinecek. Geri alınamaz.`}[islem];
   sheet(`<h3>Emin misin?</h3><p class="muted">${esc(metin)}</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">${islem==="sil" ? "Kalıcı sil" : "Onayla"}</button></div>`, yap); }
+/* Koç ana sayfası: bu ayın toplam API (Claude) harcaması; dokununca kalem kalem */
+const APIH = { yuk:false, v:null, at:0 };
+const apiAy = (d = today()) => d.slice(0, 7), apiOnceki = () => { const [y, m] = today().split("-").map(Number); return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,"0")}`; };
+function apiYukle(zorla){ if(APIH.yuk || (!zorla && APIH.v && Date.now() - APIH.at < 5*60e3)) return; APIH.yuk = true;
+  const aylar = [apiAy(), apiOnceki()], adlar = aylar.flatMap(a => ["genel","kamp","yahya"].map(t => `${a}_${t}`));
+  Promise.all(adlar.map(id => getDoc(doc(fdb,"aiKullanim",id)).then(d => [id, d.exists() ? d.data() : {}]).catch(() => [id, {}])))
+    .then(L => { APIH.v = Object.fromEntries(L); APIH.at = Date.now(); }).finally(() => { APIH.yuk = false; if(S.view==="ozet") render(true); }); }
+const usd = n => "$" + (Math.round((+n||0)*100)/100).toLocaleString("tr-TR", {minimumFractionDigits:2, maximumFractionDigits:2});
+function apiAyOzet(a){ const V = APIH.v || {}, g = V[a+"_genel"] || {}, k = V[a+"_kamp"] || {}, y = V[a+"_yahya"] || {};
+  return { koc:+g.dolar||0, kocSoru:+g.soru||0, kamp:+k.dolar||0, kampSoru:+k.soru||0, yo:+y.ogrenciDolar||0, yoM:+y.ogrenciMesaj||0, yk:+y.kocDolar||0, ykM:+y.kocMesaj||0, top:(+g.dolar||0)+(+k.dolar||0)+(+y.dolar||0) }; }
+function apiKart(){ apiYukle(); const o = apiAyOzet(apiAy());
+  return `<button class="card apikart" data-act="apidetay"><span class="apii">${icon("trend","sm")}</span><div><small>Bu ayki API harcaması</small><b>${APIH.v ? usd(o.top) : "…"}</b></div><span class="apiyz">ZEK AI · Kamp · Yahya</span>${icon("chev","sm")}</button>`; }
+function apiDetay(){ const ay = apiAy(), o = apiAyOzet(ay), p = apiAyOzet(apiOnceki()), gun = +today().slice(8,10), gs = new Date(+ay.slice(0,4), +ay.slice(5,7), 0).getDate();
+  const satir = (ad, alt, d, top) => `<div class="apis"><div><b>${ad}</b><small>${alt}</small></div><span class="apib"><i style="width:${top ? Math.max(2, d/top*100) : 0}%"></i></span><em>${usd(d)}</em></div>`;
+  sheet(`<h3>API harcaması</h3><p class="muted small" style="margin:0 0 12px">Claude kullanımı, ${new Date(ay+"-01T12:00:00").toLocaleDateString("tr-TR",{month:"long",year:"numeric"})}. Ay sonu tahmini: <b>${usd(o.top / Math.max(1,gun) * gs)}</b></p>
+    <div class="apitop"><small>Bu ay toplam</small><b>${usd(o.top)}</b><span>Geçen ay ${usd(p.top)}</span></div>
+    ${satir("Koçluk öğrencileri · ZEK AI", `${o.kocSoru} soru çözümü, deneme karnesi okuma`, o.koc, o.top)}
+    ${satir("Kamp öğrencileri · ZEK AI", `${o.kampSoru} soru çözümü`, o.kamp, o.top)}
+    ${satir("Yahya · öğrencilerle", `${o.yoM} mesaj`, o.yo, o.top)}
+    ${satir("Yahya · seninle", `${o.ykM} soru`, o.yk, o.top)}
+    <p class="faint small" style="margin:12px 0 0">Tutarlar uygulamanın kendi hesabıdır (dolar); Anthropic faturası küçük farklarla değişebilir. Uygulama dışındaki Claude kullanımın (ör. içerik üretimi) burada görünmez.</p>
+    <div class="acts"><button type="button" class="btn" data-act="go" data-v="aipanel">ZEK AI ayarları</button><button type="button" class="btn pri" data-close>Kapat</button></div>`); apiYukle(true); }
 function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
   const P = KMK.prog || {}, O = (KMK.ogr || []).filter(x => !KMK.q || trLow((x.name||"")+" "+(x.kullanici||"")).includes(trLow(KMK.q))).sort((a,b) => (a.name||"").localeCompare(b.name||"","tr"));
   const surumAd = {mezun_acil:"Mezun · Acil", mezun_bs:"Mezun · Bilgi Sarmal", "12_acil":"12. sınıf · Acil", "12_bs":"12. sınıf · Bilgi Sarmal", notlar:"Blok notu havuzu", foy:"Föy eşlemesi"};
@@ -2963,6 +2985,7 @@ function cOzet(){
       ${tile("t-w","clock",fmtMin(gunOrt),"Ortalama günlük saat")}
       ${tile("t-r","alert",att.length,"İlgilenmen gereken")}
     </div>
+    ${apiKart()}
     <button class="card kmkev" data-act="go" data-v="kamp"><span class="kmkevi">45</span><div><b>45 Günde TYT kampı</b><small>${KMK.ogr ? `${KMK.ogr.length} kamp öğrencisi · ` : ""}Program yükleme, öğrenci ekleme, blok renkleri</small></div>${icon("chev","sm")}</button>
     ${gununOzeti()}
     ${att.length?`<div class="card"><div class="sech"><h3>Dikkat gerektirenler</h3></div><div style="margin-top:4px">${att.slice(0,6).map(x=>`<button class="srow" data-act="open" data-id="${x.id}"><span class="av">${esc(initials(x.s.name))}</span><div style="min-width:0"><b>${esc(x.s.name)}</b><div class="pills" style="margin-top:4px">${x.m.flags.map(f=>`<span class="pill ${f[0]}">${esc(f[1])}</span>`).join("")}</div></div><span class="rx faint">${icon("chev","sm")}</span></button>`).join("")}</div></div>`:""}
@@ -4925,6 +4948,7 @@ document.addEventListener("click", e=>{
   if(a && a.startsWith("sz") && szAct(a, b, v)) return;
   if(a && a.startsWith("msg") && msgAct(a, b, v)) return;
   if(a && a.startsWith("kmk") && A()){ if(a==="kmkyenile"){ KMK.prog = null; KMK.ogr = null; kmkYukle(); render(); } else if(a==="kmkekle") kmkEkleSheet(); else if(a==="kmkdetay") kmkDetay(b.dataset.id); else if(a==="kmkis") kmkIslem(b.dataset.id, b.dataset.v, b.dataset.d); return; }
+  if(a==="apidetay" && A()){ apiDetay(); return; }
   if(a==="kacaksil" && A()){ const uid = b.dataset.id, nid = b.dataset.n; sheet(`<h3>Kaçak hesabı sil</h3><p class="muted">Bu hesap senin açmadığın bir kayıt. Silersen giriş yapamaz.</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Sil</button></div>`, async ()=>{ closeSheet(); try{ await callFn("ogrenciSil", {uid}); if(nid && S.notifs.has(nid)) await deleteDoc(doc(fdb,"notifs",nid)); toast("Hesap silindi"); }catch(e){ toast("Silinemedi: " + (e.message||"")); } }); return; }
   if(a==="kdoneri"){ kdGonder(v); return; }
   if(a==="kdtemizle"){ kdYukle(); KD.m = []; KD.kalan = null; kdKaydet(); render(); return; }
