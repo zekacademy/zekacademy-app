@@ -6,7 +6,10 @@ import fontkit from "@pdf-lib/fontkit";
 const FONT = readFileSync(new URL("./kitap/Poppins-Medium.ttf", import.meta.url));
 const MM = 72 / 25.4;
 export const KITAP_KODLAR = ["tyt-mat", "tyt-fiz", "tyt-kim", "tyt-bio", "tyt-fiz-konu", "tyt-kim-konu", "tyt-bio-konu", "tyt-mat-konu", "geo-konu", "tyt-tar-konu", "tyt-cog-konu", "tyt-fel-konu", "tyt-din-konu"];
-export const dosyaGecerli = (kod, dosya) => KITAP_KODLAR.includes(kod) && /^[0-9]{2}-[A-Za-z0-9-]+\.pdf$/.test(dosya || "");
+/* 45 Günde TYT kampı föyleri (12 Aralık 2026): program adımındaki "Föy" satırı bu dosyaları açar; aynı damgalama kullanılır */
+export const FOY_KODLAR = ["foy-mat", "foy-geo", "foy-fiz", "foy-kim", "foy-bio", "foy-tar", "foy-cog", "foy-fel", "foy-din", "foy-dil"];
+KITAP_KODLAR.push(...FOY_KODLAR);
+export const dosyaGecerli = (kod, dosya) => KITAP_KODLAR.includes(kod) && (FOY_KODLAR.includes(kod) ? /^[A-Za-z0-9][A-Za-z0-9-]{0,120}\.pdf$/ : /^[0-9]{2}-[A-Za-z0-9-]+\.pdf$/).test(dosya || "");
 export async function damgala(pdfBytes, ad, no) {
   const doc = await PDFDocument.load(pdfBytes);
   doc.registerFontkit(fontkit);

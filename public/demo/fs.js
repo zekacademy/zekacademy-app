@@ -11,7 +11,7 @@ export function deleteField(){ return DEL; }
 export function increment(n){ return {__inc:n}; }
 export class FieldPath{ constructor(...s){ this.segs = s; } }
 /* Sunucudaki sayacKaydet fonksiyonunun demo karşılığı: öğrenci kaydı yazılınca kronometre kayıtlarını işle */
-function sunucuIsle(path, once){ if(!/^students\/[^/]+$/.test(path) || window.__sunucuYok) return; const d = store()[path]; if(!d) return;
+function sunucuIsle(path, once){ if(!/^(students|kamp)\/[^/]+$/.test(path) || window.__sunucuYok) return; const d = store()[path]; if(!d) return;
   const u = sayacIsle(d, once, { inc: n=>({__inc:n}), sil: ()=>DEL, simdi: Date.now() }); if(!u) return;
   Object.entries(u).forEach(([k, v])=>{ const segs = k.split("."); let o = d; for(let j=0;j<segs.length-1;j++){ if(!o[segs[j]] || typeof o[segs[j]]!=="object") o[segs[j]] = {}; o = o[segs[j]]; } const son = segs[segs.length-1];
     if(v===DEL) delete o[son]; else if(v && v.__inc!==undefined) o[son] = (+o[son]||0) + v.__inc; else o[son] = clone(v); });
@@ -20,7 +20,7 @@ window.__sunucuIsle = p => { sunucuIsle(p, null); fire(); };
 function fire(){ setTimeout(()=>L.forEach(l=>l()), 0); }
 const clone = x => JSON.parse(JSON.stringify(x));
 function uidOf(){ try{ return JSON.parse(localStorage.getItem("mockUser")||"null"); }catch(e){ return null; } }
-function allowed(path, write){ const u = uidOf(); if(!u) return false; if(u.email==="zekacademy@app.zekacademy.com") return true; const [c,id] = path.split("/"); if(c==="sohbetler") return id===u.uid; if(c==="settings") return !write; if(c==="students") return id===u.uid; if(c==="notifs") return write; if(c==="sorular"||c==="soruFoto") return true; if(c==="koc") return !write; if(c==="karneSonuc") return !write && id===u.uid; if(c==="aiCozumler"||c==="aiSorular") return !write; if(c==="gruplar"){ const q = path.split("/"); return !write || (q[2]==="canli" && q[3]===u.uid); } return false; }
+function allowed(path, write){ const u = uidOf(); if(!u) return false; if(u.email==="zekacademy@app.zekacademy.com") return true; const [c,id] = path.split("/"); if(c==="sohbetler") return id===u.uid; if(c==="settings") return !write; if(c==="students" || c==="kamp") return id===u.uid; if(c==="kampProgram") return !write; if(c==="notifs") return write; if(c==="sorular"||c==="soruFoto") return true; if(c==="koc") return !write; if(c==="karneSonuc") return !write && id===u.uid; if(c==="aiCozumler"||c==="aiSorular") return !write; if(c==="gruplar" || c==="kampOdalar"){ const q = path.split("/"); return !write || (q[2]==="canli" && q[3]===u.uid); } return false; }
 function deny(){ const e = new Error("denied"); e.code="permission-denied"; return e; }
 export async function setDoc(ref, data, opt){ if(!allowed(ref.path,true)) throw deny(); window.__db = load(); const onceS = store()[ref.path] ? clone(store()[ref.path]) : null; const eski = store()[ref.path]||{}, yeni = clone(data); Object.keys(yeni).forEach(k=>{ if(yeni[k] && yeni[k].__inc!==undefined) yeni[k] = (opt&&opt.merge ? (+eski[k]||0) : 0) + yeni[k].__inc; }); store()[ref.path] = opt&&opt.merge ? {...eski, ...yeni} : yeni; persist(); sunucuIsle(ref.path, onceS); fire(); }
 export async function updateDoc(ref, ...args){ if(!allowed(ref.path,true)) throw deny(); window.__db = load(); /* yazma sunucunun güncel hâline yapılır (başka sekmenin yazdıkları korunur) */ const d = store()[ref.path]; if(!d) throw new Error("no doc"); const onceD = clone(d);

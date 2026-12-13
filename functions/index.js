@@ -15,6 +15,7 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
+import { DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, destekBaglam, destekMesajlar } from "./destek.js";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -247,7 +248,9 @@ export const sifreSifirla = onCall(async (req) => {
   if (user.email === COACH_EMAIL) throw new HttpsError("permission-denied", "Koç hesabı buradan değiştirilemez.");
   await getAuth().updateUser(uid, { password: sifre });
   await getAuth().revokeRefreshTokens(uid);
-  await db.doc(`students/${uid}`).set({ ilkSifre: true }, { merge: true });
+  /* Kamp öğrencisinin kaydı "kamp" koleksiyonunda; yanlışlıkla boş bir koçluk kaydı açılmasın */
+  const [od, kd] = await Promise.all([db.doc(`students/${uid}`).get(), db.doc(`kamp/${uid}`).get()]);
+  await db.doc(!od.exists && kd.exists ? `kamp/${uid}` : `students/${uid}`).set({ ilkSifre: true }, { merge: true });
   return { ok: true };
 });
 export const ogrenciSil = onCall(async (req) => {
@@ -338,7 +341,7 @@ async function claude(model, content, maxTokens, sistem = SISTEM, tekrar = 0, si
 async function claude1(key, model, content, maxTokens, sistem, signal){
   const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal,
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: maxTokens, system: sistem, messages: [{ role: "user", content }] }) });
+    body: JSON.stringify({ model, max_tokens: maxTokens, system: sistem, messages: Array.isArray(content) && content.length && content[0] && content[0].role ? content : [{ role: "user", content }] }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { logger.error("claude hata", r.status, j && j.error); const h = new HttpsError("unavailable", "yapay-zeka-hata"); h.gecici = r.status === 429 || r.status >= 500; h.durum = r.status; throw h; }
   const text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
@@ -347,9 +350,21 @@ async function claude1(key, model, content, maxTokens, sistem, signal){
 async function aiBaglam(req){
   if (!req.auth) throw new HttpsError("unauthenticated", "giris");
   const sid = req.auth.uid, koc = req.auth.token.email === COACH_EMAIL;
-  const settings = (await db.doc("settings/main").get()).data() || {}, c = aiCfg(settings);
-  if (!koc && !aiAcikMi(c, sid)) throw new HttpsError("failed-precondition", "kapali");
+  const settings = (await db.doc("settings/main").get()).data() || {}, c0 = aiCfg(settings);
   const date = istanbulNow().date, ay = ayOf(date);
+  /* 45 Günde TYT kampı (12 Aralık 2026): kamp öğrencisinin hakkı kamp boyunca toplam (varsayılan 300, her soru 1 hak),
+     harcaması koçluk bütçesinden ayrı izlenir (kamp tavanı dolarsa koçluk öğrencileri etkilenmez). */
+  /* Hangi yol olduğuna sunucu karar verir: kamp kaydı olup koçluk kaydı olmayan öğrenci her zaman kamp hakkından kullanır */
+  if (!koc) {
+    const [kd, od] = await Promise.all([db.doc(`kamp/${sid}`).get(), req.data && req.data.kamp ? null : db.doc(`students/${sid}`).get()]);
+    if (kd.exists && !(od && od.exists)) {
+      if ((kd.data() || {}).aktif === false) throw new HttpsError("failed-precondition", "kapali");
+      const c = { ...c0, sinirsiz: false, tavan: c0.kampTavan ?? 400, uyari: c0.kampUyari ?? 300, kampHak: (kd.data() || {}).aiHak ?? 300 };
+      return { sid, koc, c, date, ay, kamp: true, kRef: db.doc(`aiKullanim/kamp_${sid}`), gRef: db.doc(`aiKullanim/${ay}_kamp`) };
+    }
+  }
+  const c = c0;
+  if (!koc && !aiAcikMi(c, sid)) throw new HttpsError("failed-precondition", "kapali");
   return { sid, koc, c, date, ay, kRef: db.doc(`aiKullanim/${kullanimId(ay, sid)}`), gRef: db.doc(`aiKullanim/${ay}_genel`) };
 }
 async function aiKaydet(x, { hak = 0, dolar = 0, soru = 0, zor = 0, takip = 0 }){
@@ -361,21 +376,24 @@ async function aiKaydet(x, { hak = 0, dolar = 0, soru = 0, zor = 0, takip = 0 })
   if (g.dolar >= c.uyari && !g.uyarildi) {
     await gRef.set({ uyarildi: true }, { merge: true });
     const tokens = await coachTokens(), mid = yeniMid();
-    const r = await pushTo(tokens, "⚠️ Soru Çözüm bütçesi", `Bu ay ${g.dolar.toFixed(2)} $ harcandı (tavan ${c.tavan} $). ${c.tavan} $'a gelince sistem duracak.`, "/?ac=ayarlar", mid);
+    const r = await pushTo(tokens, x.kamp ? "⚠️ Kamp ZEK AI bütçesi" : "⚠️ Soru Çözüm bütçesi", `${x.kamp ? "Kampta bu ay" : "Bu ay"} ${g.dolar.toFixed(2)} $ harcandı (tavan ${c.tavan} $). ${c.tavan} $'a gelince sistem duracak.`, "/?ac=ayarlar", mid);
     await kocBildirimDurum("Soru Çözüm bütçe uyarısı", tokens, r, mid);
   }
   return g;
 }
 
 /* Öğrenci soruyu gönderir: önce kolay model, gerekirse güçlü model */
-export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstances: 5 }, async (req) => {
+export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstances: 30 }, async (req) => {
   const x = await aiBaglam(req), { c, kRef, gRef } = x, d = req.data || {};
   const resim = typeof d.resim === "string" && d.resim.startsWith("data:image/jpeg;base64,") ? d.resim.slice(23) : "";
   const metin = String(d.metin || "").slice(0, 1500), anahtar = /^[A-E]$/.test(d.anahtar || "") ? d.anahtar : "", tekrar = d.tekrar ? String(d.tekrar).slice(0, 2000) : "";
   if (!resim && !metin) throw new HttpsError("invalid-argument", "soru-yok");
   if (resim.length > 800000) throw new HttpsError("invalid-argument", "resim-buyuk");
   const [kS, gS] = await Promise.all([kRef.get(), gRef.get()]); const k = kS.data() || {}, g = gS.data() || {};
-  if (!x.koc && c.sinirsiz) { const a = adilKalan(c, k, x.date); if (a.gun <= 0) throw new HttpsError("resource-exhausted", "adil-gunluk"); if (a.ay <= 0) throw new HttpsError("resource-exhausted", "adil-aylik"); }
+  if (x.kamp) { if (c.kampHak + (k.ekHak || 0) - (k.kullanilan || 0) <= 0) throw new HttpsError("resource-exhausted", "hak");
+    /* Kötüye kullanım sınırı: kamp öğrencisi günde en çok 40 çağrı (okunamayan ve "yanlış" tekrarları dahil) */
+    if (((k.gunSoru || {})[x.date] || 0) >= 40) throw new HttpsError("resource-exhausted", "adil-gunluk"); }
+  else if (!x.koc && c.sinirsiz) { const a = adilKalan(c, k, x.date); if (a.gun <= 0) throw new HttpsError("resource-exhausted", "adil-gunluk"); if (a.ay <= 0) throw new HttpsError("resource-exhausted", "adil-aylik"); }
   else if (!x.koc && kalanHak(c, k) <= 0) throw new HttpsError("resource-exhausted", "hak");
   if ((g.dolar || 0) >= c.tavan) throw new HttpsError("resource-exhausted", "butce");
   /* Talimat önbellekte: sabit kısım (şema + kurallar + beceriler) system'de cache_control ile; soruya özgü kısım mesajda */
@@ -415,8 +433,10 @@ export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstan
   }
   if (!r) { await aiKaydet(x, { dolar }); throw new HttpsError("unavailable", "cozum-okunamadi"); }
   delete r.kontrol; r.anahtar = anahtarDurumu(r, anahtar); if (r.anahtar === "uyumsuz") r.emin = false;
-  const hak = r.okunabildi === false ? 0 : tekrar ? c.hakTekrar : model === "zor" ? c.hakZor : c.hakKolay;
+  /* Kamp: her soru 1 hak; "yanlış" deyip yeniden çözdürmek günde 5 kez ücretsiz, sonrası 1 hak */
+  const hak = r.okunabildi === false ? 0 : x.kamp ? (tekrar ? (((k.gunTekrar || {})[x.date] || 0) >= 5 ? 1 : 0) : 1) : tekrar ? c.hakTekrar : model === "zor" ? c.hakZor : c.hakKolay;
   await aiKaydet(x, { hak, dolar, soru: 1, zor: model === "zor" ? 1 : 0 });
+  if (x.kamp && tekrar) await kRef.set({ gunTekrar: { [x.date]: FieldValue.increment(1) } }, { merge: true });
   const kucuk = typeof d.kucuk === "string" && d.kucuk.startsWith("data:image/jpeg;base64,") && d.kucuk.length < 60000 ? d.kucuk : null;
   const ref = await db.collection("aiSorular").add({ sid: x.sid, ay: x.ay, at: new Date().toISOString(), ders: r.ders || "", konu: r.konu || "", zorluk: r.zorluk || "", soru: String(r.soru || "").slice(0, 400),
     cevap: (r.cevap && r.cevap.sik) || "", anahtar: r.anahtar, emin: r.emin !== false, model, neden: neden || null, hak, dolar: Math.round(dolar * 1e5) / 1e5, kucuk, okunabildi: r.okunabildi !== false });
@@ -429,6 +449,7 @@ export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstan
     anahtar: anahtar || "", hizli: hizli ? sikOf(hizli) : "", guclu: guclu ? sikOf(guclu) : "", hakem: hakem ? { sik: hakem.sik || "", secim: hakem.secim || "", ayrisma: String(hakem.ayrisma || "").slice(0, 300) } : null,
     son: sikOf(r), kim, emin: r.emin !== false, okunan: ((r.sekil || {}).okunan || []).slice(0, 10), kucuk }).catch(e => logger.warn("aiHatalar", e.message));
   const k2 = (await kRef.get()).data() || {};
+  if (x.kamp) return { cozum: r, id: ref.id, model, hak, kalan: Math.max(0, c.kampHak + (k2.ekHak || 0) - (k2.kullanilan || 0)), toplam: c.kampHak + (k2.ekHak || 0), sinirsiz: false };
   return { cozum: r, id: ref.id, model, hak, kalan: kalanHak(c, k2), toplam: toplamHak(c, k2), sinirsiz: !!c.sinirsiz };
 });
 
@@ -582,8 +603,12 @@ export const tekrarHatirlat = onSchedule({ schedule: "0 9 * * *", timeZone: TZ, 
   const { date } = istanbulNow(), q = await db.collection("sorular").where("tekrarTarih", "<=", date).get(), say = new Map();
   q.docs.forEach(d => { const v = d.data(); if (v.durum !== "cozuldu" && v.sid) say.set(v.sid, (say.get(v.sid) || 0) + 1); });
   let giden = 0;
-  for (const [sid, n] of say) { try { const s = (await db.doc(`students/${sid}`).get()).data(); const tk = s ? studentTokens(s) : []; if (!tk.length) continue;
-    const r = await pushTo(tk, "🔁 Bugün bakılacak sorular", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/"); await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
+  for (const [sid, n] of say) { try { let s = (await db.doc(`students/${sid}`).get()).data(), kamp = false;
+    if (!s) { s = (await db.doc(`kamp/${sid}`).get()).data(); kamp = !!s; } /* kamp öğrencisinin hata defteri (12 Aralık 2026) */
+    const tk = s ? studentTokens(s) : []; if (!tk.length) continue;
+    const r = kamp ? await pushTo(tk, "🔁 Hata defterin seni bekliyor", `Bugün tekrar zamanı gelen ${n} soru var. Periyodik Günlük Tekrar'da çözüme bakmadan çöz 💪`, "/?ac=sorular")
+      : await pushTo(tk, "🔁 Bugün bakılacak sorular", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/");
+    if (!kamp) await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
     catch (e) { logger.error("tekrar bildirimi", e); } }
   logger.info("tekrar hatırlatma", { ogrenci: say.size, soru: q.size, giden });
 });
@@ -607,18 +632,22 @@ export const yeniMesaj = onDocumentCreated("sohbetler/{sid}/mesajlar/{mid}", asy
 
 /* Her sabah 08:00: her sınıfta dünün 1.'si; pazartesi ayrıca geçen haftanın ilk 5'i. Sonuç gruplar/{gid}/odul altına yazılır,
    gerçek kazananlara ekstra soru hakkı + koçtan tebrik bildirimi, diğer üyelere duyuru gider. Aynı gün ikinci kez çalışırsa tekrar vermez. */
-export const sinifOdul = onSchedule({ schedule: "0 8 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+export const sinifOdul = onSchedule({ schedule: "0 8 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 540 }, async () => {
+  await odulDagit("gruplar", "students");
+  await odulDagit("kampOdalar", "kamp"); /* 45 Günde TYT kampı odaları (12 Aralık 2026) */
+});
+async function odulDagit(kolGrup, kolOgr){
   const settings = (await db.doc("settings/main").get()).data() || {}, c = aiCfg(settings);
   const { date } = istanbulNow(), dun = gunEkle(date, -1), ay = ayOf(date), pzt = haftaGunu(date) === 1;
-  const ogrCache = new Map(), ogr = async sid => { if (!ogrCache.has(sid)) ogrCache.set(sid, (await db.doc(`students/${sid}`).get()).data() || null); return ogrCache.get(sid); };
+  const ogrCache = new Map(), ogr = async sid => { if (!ogrCache.has(sid)) ogrCache.set(sid, (await db.doc(`${kolOgr}/${sid}`).get()).data() || null); return ogrCache.get(sid); };
   async function odul(sid, hak, metin){ const s = await ogr(sid); if (!s) return;
     const ver = false; /* koçun kararı (16 Kasım): sınıf ödülünde soru hakkı yok; ödül taç, madalya, yıldız ve tebrik */
     if (ver){ await db.doc(`aiKullanim/${kullanimId(ay, sid)}`).set({ sid, ay, bonus: FieldValue.increment(hak) }, { merge: true });
       await db.doc(`students/${sid}`).update({ aiBonus: { hak, mesaj: metin, at: new Date().toISOString() } }).catch(() => {}); }
-    const r = await pushTo(studentTokens(s), "Zekeriya Hoca'dan tebrik 🎉", ver ? metin : metin.replace(/ \+\d+ soru hakkı kazandın\./, ""), "/?ac=grup"); await dropBadStudentTokens(sid, r.bad); }
+    const r = await pushTo(studentTokens(s), "Zekeriya Hoca'dan tebrik 🎉", ver ? metin : metin.replace(/ \+\d+ soru hakkı kazandın\./, ""), "/?ac=grup"); if (kolOgr === "students") await dropBadStudentTokens(sid, r.bad); }
   async function duyur(uyeler, haric, metin){ for (const sid of uyeler){ if (haric.has(sid)) continue; const s = await ogr(sid); if (!s) continue;
-    const r = await pushTo(studentTokens(s), "Sınıf", metin, "/?ac=grup"); await dropBadStudentTokens(sid, r.bad); } }
-  const gruplar = await db.collection("gruplar").get();
+    const r = await pushTo(studentTokens(s), "Sınıf", metin, "/?ac=grup"); if (kolOgr === "students") await dropBadStudentTokens(sid, r.bad); } }
+  const gruplar = await db.collection(kolGrup).get();
   for (const gd of gruplar.docs){ const g = gd.data(); if (!(g.uyeler || []).length) continue;
     try {
       const canli = new Map((await gd.ref.collection("canli").get()).docs.map(d => [d.id, d.data()])), L = yarisanlar(g, canli);
@@ -634,18 +663,20 @@ export const sinifOdul = onSchedule({ schedule: "0 8 * * *", timeZone: TZ, retry
         await duyur(g.uyeler || [], kazanan, duyuruMetni(tur, liste));
         logger.info("sınıf ödülü", { gid: gd.id, tur, id, ilk: liste[0].takma }); }
     } catch (e) { logger.error("sınıf ödülü", gd.id, e); } }
-});
+}
 
 /* Kitaplığım: konu PDF'ini öğrencinin adı ve numarasıyla damgalayıp döndürür. Öğrenci numarası ilk indirmede bir kez verilir. */
 const KITAP_GUN_SINIR = 60;
-export const kitapIndir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInstances: 5 }, async (req) => {
+export const kitapIndir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInstances: 20 }, async (req) => {
   const uid = req.auth?.uid; if (!uid) throw new HttpsError("unauthenticated", "Giriş gerekli");
   const { kod, dosya } = req.data || {}; if (!dosyaGecerli(kod, dosya)) throw new HttpsError("invalid-argument", "Geçersiz dosya");
   const koc = req.auth.token?.email === COACH_EMAIL; let ad = "Zekeriya Hoca", no = "koç";
   if (!koc) {
-    const ref = db.doc(`students/${uid}`), snap = await ref.get(), s = snap.data();
-    if (!snap.exists || s.silindi) throw new HttpsError("permission-denied", "Kitaplar yalnız aktif öğrencilere açık");
-    ad = String(s.name || "Öğrenci").trim();
+    let ref = db.doc(`students/${uid}`), snap = await ref.get();
+    if (!snap.exists) { ref = db.doc(`kamp/${uid}`); snap = await ref.get(); } /* 45 Günde TYT kampı öğrencisi (12 Aralık 2026) */
+    const s = snap.data();
+    if (!snap.exists || s.silindi || s.aktif === false) throw new HttpsError("permission-denied", "Kitaplar yalnız aktif öğrencilere açık");
+    ad = String(s.name || "Öğrenci").trim().slice(0, 60);
     no = s.kitapNo || await db.runTransaction(async t => { const sy = db.doc("system/sayac"), cur = (await t.get(sy)).data() || {}, x = (await t.get(ref)).data() || {};
       if (x.kitapNo) return x.kitapNo; const n = (cur.kitapNo || 1000) + 1; t.set(sy, { kitapNo: n }, { merge: true }); t.update(ref, { kitapNo: n }); return n; });
     const gun = new Date().toLocaleDateString("sv-SE", { timeZone: TZ }), say = db.doc(`indirmeler/${uid}/gunler/${gun}`), sn = (await say.get()).data()?.n || 0;
@@ -698,7 +729,25 @@ export const programYedek = onSchedule({ schedule: "15 3,15 * * *", timeZone: TZ
 
 /* Kronometre kayıtlarını tam bir kez işle (1 Aralık 2026): telefonun bıraktığı "bekleyen kayıtları" günün ve görevin süresine ekler,
    sayacı kapatır; eski kopyadan ezilen sayacın süresini kurtarır. Mantık functions/sayac.js içinde (public/sayac-isle.js ile aynı). */
-export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 5, retry: false }, async (e) => {
+export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 5, retry: false }, async (e) => sayacIsleOlay(e));
+/* Kamp sanal sınıfı (12 Aralık 2026): yeni kamp öğrencisi dolmamış ilk odaya yerleşir (oda başı 40 kişi).
+   Odalar kampOdalar'da; koçluk grupları (gruplar) etkilenmez. Aynı anda gelen kayıtlar işlemle sırayla yerleşir. */
+const ODA_KISI = 40;
+export const kampOdaAta = onDocumentCreated({ document: "kamp/{sid}", retry: false }, async (e) => {
+  const sid = e.params.sid;
+  await db.runTransaction(async (tx) => {
+    const sayRef = db.doc("system/kampOda"), say = (await tx.get(sayRef)).data() || { no: 0 };
+    let no = say.no || 0, ref = no ? db.doc(`kampOdalar/oda${no}`) : null, oda = ref ? (await tx.get(ref)).data() : null;
+    if (oda && (oda.uyeler || []).includes(sid)) return;
+    if (!oda || (oda.uyeler || []).length >= ODA_KISI) { no += 1; ref = db.doc(`kampOdalar/oda${no}`); oda = { ad: `Kamp Salonu ${no}`, uyeler: [], at: Date.now(), kamp: true }; }
+    tx.set(ref, { ...oda, uyeler: [...(oda.uyeler || []), sid] });
+    tx.set(sayRef, { no }, { merge: true });
+    tx.set(db.doc(`kamp/${sid}`), { oda: `oda${no}` }, { merge: true });
+  });
+});
+/* Kamp öğrencisinin kronometresi aynı kurallarla (12 Aralık 2026) */
+export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 10, retry: false }, async (e) => sayacIsleOlay(e));
+async function sayacIsleOlay(e){
   const sonra = e.data && e.data.after, once = e.data && e.data.before;
   if (!sonra || !sonra.exists) return;
   const a = sonra.data() || {}, b = once && once.exists ? once.data() : null;
@@ -712,4 +761,100 @@ export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxIn
     if (!u) return; const args = []; Object.entries(u).forEach(([k, v]) => { args.push(new FieldPath(...k.split(".")), v); });
     tx.update(ref, ...args);
   });
+}
+
+
+/* ===================== 45 Günde TYT kampı · destek, koç yönetimi, kaçak kayıt (13 Aralık 2026) ===================== */
+const KP_ONBELLEK = new Map(); /* sürüm → {v, gunler, at}: program her çağrıda yeniden çözülmesin */
+async function kampProgramOku(surum){
+  if (!/^(mezun|12)_(acil|bs)$/.test(surum || "")) return [];
+  const c = KP_ONBELLEK.get(surum); if (c && Date.now() - c.at < 10 * 60e3) return c.gunler;
+  const d = (await db.doc(`kampProgram/${surum}`).get()).data(); let G = [];
+  try { G = d ? JSON.parse(d.gunler) : []; } catch (e) { G = []; }
+  KP_ONBELLEK.set(surum, { gunler: G, at: Date.now() }); return G;
+}
+
+/* Öğrenci destek asistanı: uygulama ve program soruları (günde DESTEK_GUNLUK soru); "ilet" ile koça bildirim */
+export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInstances: 10 }, async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "giris");
+  const uid = req.auth.uid, kd = await db.doc(`kamp/${uid}`).get();
+  if (!kd.exists) throw new HttpsError("permission-denied", "Destek şimdilik kamp öğrencilerine açık.");
+  const k = kd.data() || {}; if (k.aktif === false) throw new HttpsError("permission-denied", "Hesabın şu an kapalı. Zekeriya Hoca'ya yaz.");
+  const { date } = istanbulNow(), ref = db.doc(`destek/${uid}`), d = (await ref.get()).data() || {};
+  const mesajlar = destekMesajlar((req.data || {}).mesajlar);
+  if ((req.data || {}).ilet) {
+    const son = mesajlar.filter(m => m.role === "user").slice(-1)[0]; if (!son) throw new HttpsError("invalid-argument", "İletilecek mesaj yok.");
+    if (((d.iletGun || {})[date] || 0) >= 5) throw new HttpsError("resource-exhausted", "Bugün koça yeterince mesaj ilettin; yarın tekrar deneyebilirsin.");
+    await db.collection("notifs").add({ type: "destek", sid: uid, name: k.name || "", metin: son.content.slice(0, 600), at: new Date().toISOString(), read: false });
+    await ref.set({ iletGun: { [date]: FieldValue.increment(1) } }, { merge: true });
+    const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, `💬 Kamp destek · ${String(k.name || "Öğrenci")}`, son.content.slice(0, 140), "/?ac=bildirim", mid);
+    await kocBildirimDurum("Kamp destek", tokens, r, mid);
+    return { ok: true };
+  }
+  if (!mesajlar.length) throw new HttpsError("invalid-argument", "Mesaj boş.");
+  if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Acil bir şeyse "Koçuma ilet"i kullan.`);
+  const program = await kampProgramOku((k.kamp || {}).surum);
+  const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) }];
+  const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
+  const cevap = String(c.text || "").trim().slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+  const kayit = [...(d.son || []), { s: mesajlar[mesajlar.length - 1].content.slice(0, 600), c: cevap.slice(0, 1500), at: new Date().toISOString() }].slice(-30);
+  await ref.set({ gun: { [date]: FieldValue.increment(1) }, son: kayit, name: k.name || "", at: new Date().toISOString(),
+    giris: FieldValue.increment(c.usage.input_tokens || 0), cikis: FieldValue.increment(c.usage.output_tokens || 0) }, { merge: true });
+  return { cevap, kalan: Math.max(0, DESTEK_GUNLUK - ((d.gun || {})[date] || 0) - 1) };
+});
+
+/* Koç: kamp öğrencisini yönet (şifre sıfırla, kapat/aç, ZEK AI hakkı, sil) */
+export const kampYonet = onCall(async (req) => {
+  requireCoach(req);
+  const { uid, islem, deger } = req.data || {};
+  if (typeof uid !== "string" || !uid) throw new HttpsError("invalid-argument", "Öğrenci seçilmedi.");
+  const ref = db.doc(`kamp/${uid}`), snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Kamp öğrencisi bulunamadı.");
+  const user = await getAuth().getUser(uid).catch(() => null);
+  if (user && user.email === COACH_EMAIL) throw new HttpsError("permission-denied", "Koç hesabı değiştirilemez.");
+  if (islem === "sifre") {
+    if (!user) throw new HttpsError("not-found", "Giriş hesabı bulunamadı.");
+    await getAuth().updateUser(uid, { password: "123456" }); await getAuth().revokeRefreshTokens(uid);
+    await ref.set({ ilkSifre: true }, { merge: true }); return { ok: true };
+  }
+  if (islem === "aktif") {
+    const ac = !!deger; await ref.set({ aktif: ac }, { merge: true });
+    if (user) { await getAuth().updateUser(uid, { disabled: !ac }); if (!ac) await getAuth().revokeRefreshTokens(uid); }
+    return { ok: true, aktif: ac };
+  }
+  if (islem === "hak") {
+    const n = Math.round(+deger); if (!(n >= -300 && n <= 1000) || !n) throw new HttpsError("invalid-argument", "Geçersiz hak sayısı.");
+    await ref.update({ aiHak: FieldValue.increment(n) }); return { ok: true };
+  }
+  if (islem === "sil") {
+    const oda = (snap.data() || {}).oda;
+    if (oda) await db.doc(`kampOdalar/${oda}`).update({ uyeler: FieldValue.arrayRemove(uid) }).catch(e => logger.warn("oda çıkarma", e.message));
+    if (user) await getAuth().deleteUser(uid);
+    await Promise.all([ref.delete(), db.doc(`destek/${uid}`).delete().catch(() => {}), db.doc(`coachNotes/${uid}`).delete().catch(() => {})]);
+    return { ok: true, hesapSilindi: !!user };
+  }
+  throw new HttpsError("invalid-argument", "Bilinmeyen işlem.");
+});
+
+/* Kaçak kayıt alarmı: 30 dakikada bir, son kontrolden beri açılan giriş hesaplarına bakar; koçun açmadığı
+   (öğrenci ya da kamp kaydı olmayan) hesap varsa koça bildirim gönderir. Yeni hesap 10 dakikadan gençse bir sonraki tura kalır. */
+export const kacakKayit = onSchedule({ schedule: "*/30 * * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+  const ref = db.doc("system/kacakKayit"), son = ((await ref.get()).data() || {}).son || Date.now() - 60 * 60e3;
+  const sinir = Date.now() - 10 * 60e3, yeni = [];
+  let sayfa;
+  do { const r = await getAuth().listUsers(1000, sayfa); sayfa = r.pageToken;
+    for (const u of r.users) { const t = Date.parse(u.metadata.creationTime); if (t > son && t <= sinir && u.email !== COACH_EMAIL) yeni.push(u); }
+  } while (sayfa);
+  for (const u of yeni) {
+    const [o, k] = await Promise.all([db.doc(`students/${u.uid}`).get(), db.doc(`kamp/${u.uid}`).get()]);
+    if (o.exists || k.exists) continue;
+    const ad = String(u.email || u.uid).replace(/@app\.zekacademy\.com$/, "");
+    logger.warn("Kaçak kayıt", { uid: u.uid });
+    await db.collection("notifs").add({ type: "kacak", sid: u.uid, name: ad, at: new Date().toISOString(), read: false });
+    const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, "⚠️ Kaçak kayıt", `Senin açmadığın bir hesap oluşturuldu: ${ad}. Bildirimler'den bakabilirsin.`, "/?ac=bildirim", mid);
+    await kocBildirimDurum("Kaçak kayıt", tokens, r, mid);
+  }
+  await ref.set({ son: sinir, at: new Date().toISOString() }, { merge: true });
 });
