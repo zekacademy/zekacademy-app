@@ -765,6 +765,11 @@ async function sayacIsleOlay(e){
 
 
 /* ===================== 45 Günde TYT kampı · destek, koç yönetimi, kaçak kayıt (13 Aralık 2026) ===================== */
+/* Yahya'nın API harcaması: aylık aiKullanim/{ay}_yahya (koç ana sayfasındaki API kartı okur) */
+async function yahyaHarcama(tur, usage){ try {
+  const date = istanbulNow().date, ay = ayOf(date), dolar = maliyet(aiCfg({}), tur === "koc" ? "zor" : "kolay", usage), inc = FieldValue.increment;
+  await db.doc(`aiKullanim/${ay}_yahya`).set({ ay, dolar: inc(dolar), [tur === "koc" ? "kocDolar" : "ogrenciDolar"]: inc(dolar), [tur === "koc" ? "kocMesaj" : "ogrenciMesaj"]: inc(1), gun: { [date]: inc(dolar) } }, { merge: true });
+} catch (e) { logger.warn("yahya harcama", e.message); } }
 const KP_ONBELLEK = new Map(); /* sürüm → {v, gunler, at}: program her çağrıda yeniden çözülmesin */
 async function kampProgramOku(surum){
   if (!/^(mezun|12)_(acil|bs)$/.test(surum || "")) return [];
@@ -797,6 +802,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const program = await kampProgramOku((k.kamp || {}).surum);
   const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) }];
   const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
+  await yahyaHarcama("ogrenci", c.usage);
   let cevap = String(c.text || "").trim();
   const em = cevap.match(/\[ETIKET:\s*([a-zçğıöşü]+)\]\s*$/i), etiket = em ? em[1].toLowerCase().slice(0, 12) : "";
   cevap = cevap.replace(/\s*\[ETIKET:[^\]]*\]\s*$/i, "").trim();
@@ -899,5 +905,6 @@ export const yahyaKoc = onCall({ timeoutSeconds: 90, memory: "512MiB", maxInstan
   const veri = yahyaKocVeri(ks.docs, ds.docs, iletiler, istanbulNow().date);
   const sistem = [{ type: "text", text: YAHYA_KOC_SISTEM }, { type: "text", text: "VERİ\n" + veri.slice(0, 60000) }];
   const c = await claude("claude-sonnet-5-5", mesajlar, 900, sistem, 1);
+  await yahyaHarcama("koc", c.usage);
   return { cevap: String(c.text || "").trim().slice(0, 4000) || "Şu an cevap veremedim Hocam, biraz sonra tekrar dener misin?" };
 });
