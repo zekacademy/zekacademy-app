@@ -126,8 +126,9 @@ export function yahyaKocVeri(kampDocs, destekDocs, iletiler, bugun){
     return { id: d.id, ad: x.name || "?", t: `${x.name || "?"} | ${K.durum === "12" ? "12" : "mezun"} | ${K.gun ? `${K.gun}. gün` : "başlamadı"}${geri > 1 ? ` (takvimden ${geri} gün geride)` : ""}${K.kirmizi ? ` | KIRMIZI ${K.kirmizi}. blok eksikleri` : ""}${K.telafi ? ` | telafi günü` : ""}${renk ? ` | bloklar ${renk}` : ""}${son ? ` | son gün geçişi ${son.slice(0, 10)}` : ""}${x.aktif === false ? " | hesap kapalı" : ""}`,
       oncelik: (K.kirmizi ? 3 : 0) + (K.telafi ? 1 : 0) + (geri > 2 ? 2 : 0) };
   }).sort((a, b) => b.oncelik - a.oncelik).slice(0, 150);
-  const D = destekDocs.map(d => { const x = d.data() || {}; const S = (x.son || []).slice(-4);
-    return S.length ? `${x.name || "?"}: ` + S.map(m => `[${(m.at || "").slice(5, 16)}${m.e ? " " + m.e : ""}] Ö: ${String(m.s).slice(0, 160)} → Y: ${String(m.c).slice(0, 120)}`).join(" || ") : ""; }).filter(Boolean).slice(0, 40);
+  const ad = new Map(kampDocs.map(d => [d.id, (d.data() || {}).name || "?"]));
+  const D = destekDocs.map(d => { const x = d.data() || {}; const S = (x.m || []).slice(-8);
+    return S.length ? `${ad.get(d.id) || "?"}: ` + S.map(m => `[${(m.at || "").slice(5, 16)}${m.e ? " " + m.e : ""}] ${m.r === "u" ? "Ö" : m.r === "k" ? "Hoca" : "Y"}: ${String(m.t).slice(0, 160)}`).join(" | ") : ""; }).filter(Boolean).slice(0, 40);
   const I = iletiler.map(n => `${(n.at || "").slice(5, 16)} ${n.name || "?"}: ${String(n.metin || "").slice(0, 200)}`).slice(0, 30);
   return `BUGÜN ${bugun}\nÖĞRENCİLER (${kampDocs.length} kişi, önemliler önce)\n${L.map(x => x.t).join("\n")}\n\nYAHYA'NIN KOÇA İLETTİKLERİ (yeni → eski)\n${I.join("\n") || "yok"}\n\nSON DESTEK KONUŞMALARI (son 7 gün)\n${D.join("\n") || "yok"}`;
 }

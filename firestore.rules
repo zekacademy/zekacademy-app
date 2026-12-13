@@ -162,7 +162,14 @@ service cloud.firestore {
     }
     // Kamp destek asistanı kayıtları: yalnız sunucu yazar, koç okur
     match /destek/{uid} {
-      allow read: if isCoach();
+      allow read: if isCoach() || (signedIn() && request.auth.uid == uid);
+      // koç okundu işaretler; öğrenci yalnız kendi "okunmadı" sayacını sıfırlayabilir
+      allow update: if isCoach() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ogrYeni']) && request.resource.data.ogrYeni == 0);
+    }
+    // Yahya konuşması (öğrenci, Yahya ve koç mesajları): yalnız sunucu yazar
+    match /destekMesaj/{uid} {
+      allow read: if isCoach() || (signedIn() && request.auth.uid == uid);
     }
     match /notifs/{id} {
       allow read, update, delete: if isCoach();

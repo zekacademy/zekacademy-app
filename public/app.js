@@ -354,8 +354,8 @@ function kitapCizelgeTemizle(){ if(!A() || !S.setYuklu || S.settings.duzeltme?.k
 function bakimBekle(need, n=0){ if(!S.ready || S.role!=="admin") return; if(!need.every(k=>sunucu[k]) && n < 40){ setTimeout(()=>bakimBekle(need, n+1), 500); return; } if(!need.every(k=>sunucu[k])) return;
   setTimeout(()=>{ duzenSabitle(); kitapCizelgeTemizle(); organikBol(); setTimeout(kitapAyir, 800); }, 1500); }
 function checkReady(need){ if(!S.ready && need.every(k=>loaded[k])){ S.ready = true; geriKoruma(); if(S.role==="admin"){ bakimBekle(need); setTimeout(()=>watchSorular(query(collection(fdb,"sorular"), where("durum","==","bekliyor"))), 1200); } if(S.role==="student") startStudent(S.me); openDeepLink(); render(); pushSupported().then(()=>{ refreshPush(); render(); }); } }
-function openDeepLink(){ const v = new URLSearchParams(location.search).get("ac"); if(!v) return; if(v==="program"){ S.view="program"; S.pmode="gun"; S.day=today(); if(st()) S.week=curStart(st()); } else if(v==="bildirim") S.view="bildirim"; else if(v==="sorular" && !A()){ S.view="sorular"; S.sqf="bekliyor"; } else if(v==="hikaye" && A()) S.view="hikaye"; else if(v==="karne" && !A()){ S.view="daha"; setTimeout(()=>openSheet("hkarne"), 300); } else if(v==="grup" && !A()) S.view="grup"; else if(v==="socoz"){ S.view="socoz"; setTimeout(szKullanimYukle, 1500); } else if(v==="mesaj"){ S.view = A() ? "mesajlar" : "mesaj"; } else if(v.startsWith("sohbet-") && A()){ S.msgSid = v.slice(7); S.view = "sohbet"; } else if(v==="ayarlar" && A()) S.view="ayarlar"; history.replaceState(null, "", "/"); }
-function stopWatching(){ OGR = "students"; KD.m = null; KD.kalan = null; KD.yuk = false; KD.sahip = ""; msgKapat(); S.sohbet = new Map(); unsubs.forEach(u=>{ try{ u(); }catch(e){} }); unsubs = []; for(const k in SQK) delete SQK[k]; S.sorular = new Map(); BASE.clear(); for(const k in loaded) delete loaded[k]; for(const k in sunucu) delete sunucu[k]; S.students.clear(); S.notifs.clear(); S.cnotes.clear(); S.gorus.clear(); grupTemizle(); S.ready = false; }
+function openDeepLink(){ const v = new URLSearchParams(location.search).get("ac"); if(!v) return; if(v==="program"){ S.view="program"; S.pmode="gun"; S.day=today(); if(st()) S.week=curStart(st()); } else if(v==="bildirim") S.view="bildirim"; else if(v==="sorular" && !A()){ S.view="sorular"; S.sqf="bekliyor"; } else if(v==="hikaye" && A()) S.view="hikaye"; else if(v==="karne" && !A()){ S.view="daha"; setTimeout(()=>openSheet("hkarne"), 300); } else if(v==="grup" && !A()) S.view="grup"; else if(v==="socoz"){ S.view="socoz"; setTimeout(szKullanimYukle, 1500); } else if(v==="mesaj"){ S.view = A() ? "mesajlar" : "mesaj"; } else if(v.startsWith("sohbet-") && A()){ S.msgSid = v.slice(7); S.view = "sohbet"; } else if(v==="ayarlar" && A()) S.view="ayarlar"; else if(v==="destek" && !A()) S.view="destek"; history.replaceState(null, "", "/"); }
+function stopWatching(){ OGR = "students"; KD.nesil = (KD.nesil||0) + 1; KD.m = null; KD.kalan = null; KD.yuk = false; KD.sahip = ""; if(KD.un){ KD.un(); KD.un = null; } KD.srv = null; KD.ozet = null; if(KY.un){ KY.un(); KY.un = null; } if(KY.tun){ KY.tun(); KY.tun = null; } KY.L = null; KY.m = null; msgKapat(); S.sohbet = new Map(); unsubs.forEach(u=>{ try{ u(); }catch(e){} }); unsubs = []; for(const k in SQK) delete SQK[k]; S.sorular = new Map(); BASE.clear(); for(const k in loaded) delete loaded[k]; for(const k in sunucu) delete sunucu[k]; S.students.clear(); S.notifs.clear(); S.cnotes.clear(); S.gorus.clear(); grupTemizle(); S.ready = false; }
 
 /* Öğrencinin kaydı hangi koleksiyonda: koçluk (students) mı kamp mı. İkisi de varsa kamp adresinde kamp açılır (12 Aralık 2026). */
 const KAMP_HOST = /^kamp\./.test(location.hostname) || new URLSearchParams(location.search).get("kamp")==="1";
@@ -1102,23 +1102,62 @@ function kmProgram(s){ const K = kmK(s), gun = +K.gun || 1, sec = S.kmPg || gun,
     ${g ? `<h2 class="kmpgh" id="kmgunbas">${sec}. Gün · ${esc(g.baslik)}<small>${g.tip==="D" ? "Durak günü" : "Çalışma günü"}${g.saat ? " · " + fmtMin(Math.round(g.saat*60)) : ""}</small></h2>
       ${sec > gun || (kilit && sec >= gun) ? `<p class="muted small" style="margin:0 4px">${kilit && sec >= gun ? "Önce geçen bloğun eksiklerini bitir; bu gün sonra açılacak." : "Bu gün henüz açılmadı; neler olduğunu görebilirsin, işaretlemeyi o gün yaparsın."}</p>` : ""}${kmBolumHTML(s, g, kilit ? sec < gun : sec <= gun)}` : ""}
   </div>`; }
-function kmYahyaKart(){ return `<button class="card kmdesk" data-act="go" data-v="destek"><img src="/yahya.jpg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya'ya sor <span class="kmdesb">Kamp asistanı</span></b><small>Programın ya da uygulamayla ilgili takıldığın her şeyi sor. Konuşmaları Zekeriya Hoca da görür.</small></div>${icon("chev","sm")}</button>`; }
+function kmYahyaKart(){ kdIzle(); const y = KD.ozet && KD.ozet.ogrYeni;
+  return `<button class="card kmdesk ${y?"kmdyeni":""}" data-act="go" data-v="destek"><img src="/yahya.jpg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya'ya sor <span class="kmdesb">Kamp asistanı</span></b><small>${y ? `<b style="color:var(--good)">Zekeriya Hoca sana yazdı</b> · okumak için dokun` : "Programın ya da uygulamayla ilgili takıldığın her şeyi sor. Konuşmaları Zekeriya Hoca da görür."}</small></div>${y ? `<span class="kybadge">${y}</span>` : icon("chev","sm")}</button>`; }
 /* Destek asistanı (Claude): sohbet bu cihazda saklanır, son 10 mesaj bağlam olarak gider */
-const KD = { m:null, yuk:false, kalan:null };
+const KD = { m:null, yuk:false, kalan:null, srv:null, ozet:null, un:null };
+/* Öğrenci: Yahya konuşması sunucuda (destekMesaj/{uid}); koçun yazdıkları da buradan gelir */
+function kdIzle(){ if(KD.un || !S.me || A()) return;
+  const u1 = onSnapshot(doc(fdb,"destekMesaj",S.me), d => { KD.srv = d.exists() ? (d.data().m || []) : []; if(!KD.yuk && (S.view==="destek" || S.view==="home")) render(true); }, ()=>{});
+  const u2 = onSnapshot(doc(fdb,"destek",S.me), d => { KD.ozet = d.exists() ? d.data() : null;
+    if(S.view==="destek" && KD.ozet && KD.ozet.ogrYeni) updateDoc(doc(fdb,"destek",S.me), new FieldPath("ogrYeni"), 0).catch(()=>{});
+    if(!KD.yuk && S.view==="home") render(true); }, ()=>{});
+  KD.un = () => { u1(); u2(); }; }
 /* Sohbet bu cihazda kişi ve role göre ayrı saklanır (koç ve öğrenci aynı cihazda girse de karışmaz) */
 const kdAnahtar = () => "zk-destek-" + (A() ? "koc" : "ogr") + "-" + (S.me || "");
 function kdYukle(){ if(KD.m && KD.sahip === kdAnahtar()) return; KD.sahip = kdAnahtar(); try{ KD.m = JSON.parse(localStorage.getItem(KD.sahip) || "[]"); }catch(e){ KD.m = []; } if(!Array.isArray(KD.m)) KD.m = []; KD.kalan = null; }
 function kdKaydet(){ try{ localStorage.setItem(KD.sahip || kdAnahtar(), JSON.stringify(KD.m.slice(-40))); }catch(e){} }
-function kmDestek(s){ kdYukle(); const koc = A();
+/* Asistan cevaplarını balonlara böl (gönderirken görünen balonlarla aynı) */
+const kdGenis = L => L.flatMap(m => m.r==="a" ? kdBol(m.t).map(t => ({...m, t})) : [m]);
+function kdListe(L, koc, ogrAd){ const sonU = L.map(y => y.r).lastIndexOf("u");
+  return L.map((m, x) => m.r==="k" ? `<div class="kddm a kdkoc"><img src="/zekeriya.jpg" alt="" width="30" height="30"><div><small class="kdkim">Zekeriya Hoca</small>${esc(m.t).replace(/\n/g,"<br>")}</div></div>`
+    : `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/yahya.jpg" alt="" width="30" height="30">` : ""}<div>${ogrAd && m.r==="u" ? `<small class="kdkim">${esc(ogrAd)}</small>` : ""}${esc(m.t).replace(/\n/g,"<br>")}${ogrAd && m.at ? `<small class="kdsaat">${esc(kdSaat(m.at))}</small>` : ""}</div></div>${m.r==="u" && !ogrAd && (m.gor || !KD.yuk) && x === sonU ? `<small class="kdgor">Görüldü</small>` : ""}`).join(""); }
+const kdSaat = s => { const d = new Date(s); if(isNaN(d)) return ""; const g = iso(d) === today() ? "" : d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"})+" "; return g + d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}); };
+/* Koç: Yahya gelen kutusu (öğrenci bazlı konuşmalar) ve kişisel asistan sekmesi */
+const KY = { L:null, un:null, m:null, tun:null, uid:"", sekme:"ogr" };
+function kyIzle(){ if(KY.un) return; KY.un = onSnapshot(collection(fdb,"destek"), q => { KY.L = q.docs.map(d => ({id:d.id, ...d.data()})).filter(x => x.at).sort((a,b) => (b.at||"").localeCompare(a.at||"")); if(/^yahya|^ozet$|^kamp$/.test(S.view)) render(true); }, ()=>{ KY.L = []; }); }
+const KY_ET = {program:"Program", uygulama:"Uygulama", motivasyon:"Motivasyon", teknik:"Teknik", sikayet:"Şikâyet", ozel:"Özel", iade:"İade", kriz:"Kriz", diger:"Diğer"};
+function kyYahya(){ kyIzle(); const L = KY.L || [], yeni = L.reduce((t,x) => t + (+x.kocYeni||0), 0);
+  const ust = topbar(`<button class="iconbtn" data-act="go" data-v="kamp" aria-label="Geri">${icon("back")}</button><img src="/yahya.jpg" alt="" width="34" height="34" class="kdav"><div class="kdbas"><h1 class="ttl">Yahya</h1><small>Öğrenci konuşmaları ve kişisel asistanın</small></div>`);
+  const seg = `<div class="seg kyseg"><button data-act="kysekme" data-v="ogr" aria-pressed="${KY.sekme!=="asistan"}">Öğrenci konuşmaları${yeni?` <span class="kybadge">${yeni}</span>`:""}</button><button data-act="kysekme" data-v="asistan" aria-pressed="${KY.sekme==="asistan"}">Yahya'ya sor</button></div>`;
+  if(KY.sekme==="asistan") return kmDestek({name:"Zekeriya"}).replace('<div class="page kmdes">', `<div class="page kmdes">${seg}`);
+  const satir = x => { const onem = x.onemli && x.onemli >= (x.kocOkudu || ""), et = x.sonEtiket && KY_ET[x.sonEtiket];
+    return `<button class="kyrow ${x.kocYeni?"yeni":""}" data-act="kyac" data-v="${esc(x.id)}"><span class="kyav">${esc((x.name||"?").trim().charAt(0).toUpperCase())}</span>
+      <div class="kytx"><div class="kyh"><b>${esc(x.name||"Öğrenci")}</b>${onem ? `<span class="kyonem">Önemli</span>` : ""}<span class="kyzaman">${esc(kdSaat(x.at))}</span></div>
+      <div class="kys"><span>${x.sonR==="k" ? "Sen: " : ""}${esc(x.sonMesaj||"")}</span>${et ? `<em class="kmket">${et}</em>` : ""}${x.kocYeni ? `<span class="kybadge">${x.kocYeni}</span>` : ""}</div></div></button>`; };
+  return `${ust}<div class="page kmdes kyg">${seg}
+    ${KY.L == null ? `<p class="muted small">Yükleniyor…</p>` : L.length ? `<div class="card kyliste">${L.map(satir).join("")}</div>` : `<div class="card empty">Henüz Yahya ile konuşan öğrenci yok.</div>`}
+    <p class="faint small" style="text-align:center;margin:0">Bir konuşmaya dokununca öğrencinin Yahya ile bütün yazışmasını görürsün; istersen sen de yazabilirsin. Senin mesajın öğrencide senin fotoğrafınla görünür.</p></div>`; }
+function kyKonusma(){ kyIzle(); if(!KMK.ogr && !KMK.yuk) kmkYukle(); const id = KY.uid, x = (KY.L||[]).find(o => o.id===id) || {}, ad = x.name || "Öğrenci";
+  if(KY.tuid !== id){ if(KY.tun) KY.tun(); KY.m = null; KY.tuid = id; KY.tun = onSnapshot(doc(fdb,"destekMesaj",id), d => { KY.m = d.exists() ? (d.data().m||[]) : []; if(S.view==="yahyaogr") render(true); setTimeout(kdAsagi, 50); }, ()=>{ KY.m = []; }); }
+  if(x.kocYeni) updateDoc(doc(fdb,"destek",id), new FieldPath("kocYeni"), 0, new FieldPath("kocOkudu"), nowISO()).catch(()=>{});
+  return `${topbar(`<button class="iconbtn" data-act="go" data-v="yahya" aria-label="Geri">${icon("back")}</button><span class="kyav">${esc(ad.trim().charAt(0).toUpperCase())}</span><div class="kdbas"><h1 class="ttl">${esc(ad)}</h1><small>Yahya ile konuşması</small></div>`, `<button class="btn sm" data-act="kmkdetay" data-id="${esc(id)}">Kart</button>`)}
+  <div class="page kmdes">
+    ${KY.m == null ? `<p class="muted small">Yükleniyor…</p>` : KY.m.length ? kdListe(kdGenis(KY.m), true, firstName(ad)) : `<div class="card empty">Henüz mesaj yok.</div>`}
+    <form class="kdform" data-kd="koc"><textarea name="t" rows="2" maxlength="1500" placeholder="${esc(firstName(ad))}'e yaz… (senin fotoğrafınla görünür)"></textarea><button class="btn pri">Gönder</button></form>
+  </div>`; }
+async function kyGonder(t){ t = String(t||"").trim(); if(!t || !KY.uid) return;
+  try{ await callFn("kocDestekYaz", {uid:KY.uid, metin:t}); toast("Gönderildi"); }catch(e){ toast("Gönderilemedi: " + (e.message||"")); } }
+function kmDestek(s){ kdYukle(); const koc = A(); if(!koc){ kdIzle(); if(KD.ozet && KD.ozet.ogrYeni){ KD.ozet.ogrYeni = 0; updateDoc(doc(fdb,"destek",S.me), new FieldPath("ogrYeni"), 0).catch(()=>{}); } }
   const oneri = koc ? ["Bugün kimlerin önemli bir sorunu var?", "Kırmızı ya da telafideki öğrenciler kim?", "Son günlerde en çok neye takılıyorlar?", "Kimler birkaç gündür ilerlemiyor?"] : ["Bugün neler kaldı, hangisinden başlayayım?", "Sarı blok ne demek, telafi günü nasıl işliyor?", "Föyü nasıl açarım?", "Hata defterine soru nasıl eklerim?"];
   const son = [...KD.m].reverse().find(m => m.r==="u");
-  return `${topbar(`<button class="iconbtn" data-act="go" data-v="${koc?"kamp":"home"}" aria-label="Geri">${icon("back")}</button><img src="/yahya.jpg" alt="" width="34" height="34" class="kdav"><div class="kdbas"><h1 class="ttl">Yahya</h1><small>${koc ? "Kişisel kamp asistanın" : "Kamp Programı Destek Asistanı"}</small></div>`, KD.m.length ? `<button class="btn sm" data-act="kdtemizle">Temizle</button>` : "")}
+  return `${topbar(`<button class="iconbtn" data-act="go" data-v="${koc?"kamp":"home"}" aria-label="Geri">${icon("back")}</button><img src="/yahya.jpg" alt="" width="34" height="34" class="kdav"><div class="kdbas"><h1 class="ttl">Yahya</h1><small>${koc ? "Kişisel kamp asistanın" : "Kamp Programı Destek Asistanı"}</small></div>`, koc && KD.m.length ? `<button class="btn sm" data-act="kdtemizle">Temizle</button>` : "")}
   <div class="page kmdes">
     ${koc ? "" : `<p class="kdgiz">${icon("eye","xs")} Bu konuşmaları Zekeriya Hoca da okur ve sorunlarınla bizzat ilgilenir.</p>`}
     <div class="kddm a"><img src="/yahya.jpg" alt="" width="30" height="30"><div>${koc ? `Merhaba Hocam! Kamp öğrencilerinin durumunu ve bana anlattıkları sorunları takip ediyorum. Kimin takıldığını, kimin geride kaldığını ya da bir öğrencinin ne sorduğunu sorabilirsin. Önemli bir şey olduğunda sana bildirim de gönderiyorum.` : `Merhaba${s.name?`, ${esc(firstName(s.name))}`:""}! Ben <b>Yahya</b>, kampın yapay zekâ destekli program destek asistanıyım. Programın, bloklar, durak ve telafi günleri, föyler, uygulama… takıldığın her şeyi sorabilirsin. Soru çözümü için ZEK AI'ı kullan.`}</div></div>
-    ${KD.m.map((m, x) => `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/yahya.jpg" alt="" width="30" height="30">` : ""}<div>${esc(m.t).replace(/\n/g,"<br>")}</div></div>${m.r==="u" && m.gor && x === KD.m.map(y => y.r).lastIndexOf("u") ? `<small class="kdgor">Görüldü</small>` : ""}`).join("")}
+    ${kdListe(koc ? KD.m : (KD.yuk || !KD.srv ? KD.m : kdGenis(KD.srv)), koc)}
     ${KD.yuk && KD.yazi ? `<div class="kddm a kdyz"><img src="/yahya.jpg" alt="" width="30" height="30"><div><span class="kdnok"><i></i><i></i><i></i></span><small>Yahya yazıyor…</small></div></div>` : ""}
-    ${!KD.m.length ? `<div class="pills">${oneri.map(o => `<button type="button" class="btn sm" data-act="kdoneri" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : ""}
+    ${!(koc ? KD.m : (KD.srv || KD.m)).length ? `<div class="pills">${oneri.map(o => `<button type="button" class="btn sm" data-act="kdoneri" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : ""}
     
     <form class="kdform" data-kd="form"><textarea name="t" rows="2" maxlength="1000" placeholder="${koc ? "Yahya'ya sor…" : "Sorunu yaz…"}" ${KD.yuk?"disabled":""}></textarea><button class="btn pri" ${KD.yuk?"disabled":""}>Gönder</button></form>
     ${KD.kalan != null && !koc ? `<p class="faint small" style="text-align:center;margin:0">Bugün ${KD.kalan} soru hakkın kaldı</p>` : ""}
@@ -1131,17 +1170,18 @@ function kdBol(t){ const P = String(t).split(/\n\s*\n/).map(x => x.trim()).filte
   for(const p of P){ const C = p.split(/(?<=[.!?…]["”']?)\s+(?=["“'(]?[A-ZÇĞİÖŞÜ])/).filter(Boolean); if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join(" ").trim()); }
   while(out.length > 4){ const a = out.pop(); out[out.length-1] += " " + a; } return out.length ? out : [String(t)]; }
 async function kdGonder(t){ t = String(t||"").trim(); if(!t || KD.yuk) return; kdYukle();
+  if(!A() && KD.srv) KD.m = kdGenis(KD.srv).map(m => ({r:m.r, t:m.t, at:m.at}));
   const u = {r:"u", t}; KD.m.push(u); KD.yuk = true; KD.yazi = false; kdKaydet(); render(); kdAsagi();
-  const bas = Date.now(); let cevap;
+  const bas = Date.now(); let cevap; const nesil = KD.nesil = (KD.nesil||0) + 1, gitti = () => KD.nesil !== nesil || !KD.m;
   const koc = A();
-  const istek = callFn(koc ? "yahyaKoc" : "destekSor", {mesajlar: KD.m.slice(-10).map(m => ({r:m.r, t:m.t}))}).then(r => { cevap = r.cevap; KD.kalan = r.kalan; })
+  const istek = callFn(koc ? "yahyaKoc" : "destekSor", {mesajlar: KD.m.filter(m => m.r!=="k").slice(-10).map(m => ({r:m.r, t:m.t}))}).then(r => { cevap = r.cevap; KD.kalan = r.kalan; })
     .catch(e => { cevap = e && e.message && !/internal/i.test(e.message) ? e.message : "Şu an bağlanamadım. Biraz sonra tekrar dener misin?"; });
-  await kdBekle(900 + Math.random()*1200); u.gor = 1; KD.yazi = true; render(); kdAsagi();
-  await istek; const parca = koc ? [cevap] : kdBol(cevap); /* koça bekleme yok, tek balon */
+  await kdBekle(900 + Math.random()*1200); if(gitti()) return; u.gor = 1; KD.yazi = true; render(); kdAsagi();
+  await istek; if(gitti()) return; const parca = koc ? [cevap] : kdBol(cevap); /* koça bekleme yok, tek balon */
   for(const [k, p] of parca.entries()){
     const sure = koc ? 0 : kdSure(p) - (k === 0 ? Date.now() - bas : 0); if(k > 0){ KD.yazi = false; render(); await kdBekle(600 + Math.random()*900); KD.yazi = true; render(); kdAsagi(); }
     if(sure > 0) await kdBekle(k === 0 ? sure : Math.min(sure, 2000 + Math.random()*4000));
-    KD.m.push({r:"a", t:p}); kdKaydet(); render(); kdAsagi(); }
+    if(gitti()) return; KD.m.push({r:"a", t:p}); kdKaydet(); render(); kdAsagi(); }
   KD.yuk = false; KD.yazi = false; kdKaydet(); render(); kdAsagi(); }
 function kdAsagi(){ setTimeout(()=>window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}), 30); }
 function kmDaha(s){ const K = kmK(s);
@@ -1237,7 +1277,7 @@ function kmkDetay(id){ const x = (KMK.ogr || []).find(o => o.id === id); if(!x){
     <p class="muted small" style="margin:0">@${esc(x.kullanici||"—")} · ${K.surum ? `${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"Bilgi Sarmal":"Acil"}${K.matNet!=null?` (mat ${K.matNet} net)`:""} · ${K.gun||1}. gün${K.bas ? ` · ${esc(K.bas)} başladı` : ""}` : "henüz başlamadı"}${K.kirmizi ? ` · ${K.kirmizi}. bloğu tamamlıyor` : K.telafi ? " · telafi günü" : ""}</p>
     ${blok ? `<div class="pills" style="margin-top:8px">${blok}</div>` : ""}
     <p class="small" style="margin:10px 0 0">ZEK AI hakkı: <b>${x.aiHak ?? 300}</b> <span id="kmkai" class="muted"></span></p>
-    <h4 style="margin:14px 0 6px">Destek asistanına sordukları</h4><div id="kmkdes" class="kmkdes muted small">Yükleniyor…</div>
+    <button type="button" class="btn sm" style="margin-top:12px" data-act="kyac" data-v="${esc(id)}"><img src="/yahya.jpg" alt="" width="20" height="20" style="border-radius:50%;object-fit:cover"> Yahya ile konuşmasını aç</button>
     <div class="kmkis">
       <button type="button" class="btn sm" data-act="kmkis" data-id="${esc(id)}" data-v="sifre">Şifreyi 123456 yap</button>
       <button type="button" class="btn sm" data-act="kmkis" data-id="${esc(id)}" data-v="hak" data-d="50">${icon("plus","xs")} 50 ZEK AI hakkı ekle</button>
@@ -1245,9 +1285,7 @@ function kmkDetay(id){ const x = (KMK.ogr || []).find(o => o.id === id); if(!x){
       <button type="button" class="btn sm" style="color:var(--bad)" data-act="kmkis" data-id="${esc(id)}" data-v="sil">${icon("trash","xs")} Sil</button>
     </div>
     <div class="acts"><button type="button" class="btn" data-close>Kapat</button></div>`);
-  getDoc(doc(fdb,"aiKullanim","kamp_"+id)).then(d => { const e = document.getElementById("kmkai"); if(e) e.textContent = `· kullandığı ${(d.exists() && d.data().kullanilan) || 0}`; }).catch(()=>{});
-  getDoc(doc(fdb,"destek",id)).then(d => { const e = document.getElementById("kmkdes"); if(!e) return; const L = (d.exists() && d.data().son) || [];
-    e.innerHTML = L.length ? L.slice(-30).reverse().map(m => `<div class="kmkdm">${m.e ? `<em class="kmket">${esc(m.e)}</em>` : ""}<b>${esc(m.s)}</b><span>${esc(m.c)}</span><small>${esc(ago(m.at))}</small></div>`).join("") : "Henüz bir şey sormadı."; }).catch(()=>{ const e = document.getElementById("kmkdes"); if(e) e.textContent = "Okunamadı."; }); }
+  getDoc(doc(fdb,"aiKullanim","kamp_"+id)).then(d => { const e = document.getElementById("kmkai"); if(e) e.textContent = `· kullandığı ${(d.exists() && d.data().kullanilan) || 0}`; }).catch(()=>{}); }
 function kmkIslem(id, islem, d){ const x = (KMK.ogr || []).find(o => o.id === id) || {}, ad = x.name || "öğrenci";
   const yap = async () => { closeSheet(); try{ await isTakip(callFn("kampYonet", {uid:id, islem, deger: islem==="aktif" ? d==="1" : islem==="hak" ? +d : undefined}));
       if(islem==="sil") KMK.ogr = (KMK.ogr||[]).filter(o => o.id !== id); else if(islem==="aktif") x.aktif = d==="1"; else if(islem==="hak") x.aiHak = (x.aiHak ?? 300) + (+d); else if(islem==="sifre") x.ilkSifre = true;
@@ -1283,7 +1321,7 @@ function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
   const renk = r => r ? `<i class="kmkr" style="background:${KM_RENK[r.renk].r}" title="${KM_RENK[r.renk].ad} · %${r.uyum}"></i>` : `<i class="kmkr"></i>`;
   return `${topbar(`<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button><h1 class="ttl">45 Günde TYT</h1>`, `<button class="iconbtn" data-act="kmkyenile" aria-label="Yenile">${icon("trend")}</button>`)}
   <div class="page wide">
-    <button class="card kmdesk" data-act="go" data-v="yahya"><img src="/yahya.jpg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya <span class="kmdesb">Kişisel asistanın</span></b><small>Öğrencilerin durumu, takıldıkları ve Yahya'ya anlattıkları sorunlar hakkında sor.</small></div>${icon("chev","sm")}</button>
+    <button class="card kmdesk" data-act="go" data-v="yahya"><img src="/yahya.jpg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya <span class="kmdesb">Kişisel asistanın</span></b><small>Öğrencilerin Yahya ile konuşmaları, yazdıkları sorunlar ve senin sorduğun her şey.</small></div>${(kyIzle(), (KY.L||[]).reduce((t,x)=>t+(+x.kocYeni||0),0)) ? `<span class="kybadge">${(KY.L||[]).reduce((t,x)=>t+(+x.kocYeni||0),0)}</span>` : icon("chev","sm")}</button>
     <h3 class="msec">Program</h3><div class="card kmkprog">
       ${[...KM_DOSYA, "notlar", "foy"].map(k => `<div class="kmkpr"><span class="dot ${P[k]?"ok":""}"></span><b>${surumAd[k]}</b><span class="spacer"></span><small class="muted">${P[k] ? (k==="notlar" ? "yüklü" : k==="foy" ? `${P[k].adim} föy adımı` : `${P[k].gun} gün`) + ` · ${esc(String(P[k].at||"").slice(0,10))}` : KMK.prog ? "yüklenmedi" : "…"}</small></div>`).join("")}
       <p class="muted small">Kamp klasöründeki <b>onay/surum</b> içindeki 4 json dosyasını, <b>BLOK_NOTU_HAVUZU.md</b>'yi ve <b>app_foy/kamp_foy.json</b>'u seç. Yeniden yüklersen öğrencilerin işaretleri korunur, kartları yenisiyle değişir.</p>
@@ -2962,7 +3000,7 @@ function odemeTaslak(){ const fark = [-9,-3,2,0,12,-6,5,1,20,-2], t = today(); l
 /* ---------- Koç ---------- */
 function coachShell(){
   const unread = [...S.notifs.values()].filter(n=>!n.read).length;
-  const pages = {yahya:()=>kmDestek({name:"Zekeriya"}), mesajlar:cMesajlar, sohbet:cSohbet, socoz:pSoruCoz, aipanel:cAiPanel, ozet:cOzet, ogrenciler:cList, detay:cDetail, program:cProgram, bildirim:cBell, daha:cMore, ayarlar:cSettings, odeme:cOdeme, basvuru:cBasvuru, giris:cGiris, gorusme:cGorusme, gelir:cOdeme, gmod:cGmod, gruplar:()=>cGruplar(false), sinif:()=>cGruplar(true), havuz:cHavuz, kitap:pKitap, hikaye:cHikayeler, kamp:cKamp};
+  const pages = {yahya:kyYahya, yahyaogr:kyKonusma, mesajlar:cMesajlar, sohbet:cSohbet, socoz:pSoruCoz, aipanel:cAiPanel, ozet:cOzet, ogrenciler:cList, detay:cDetail, program:cProgram, bildirim:cBell, daha:cMore, ayarlar:cSettings, odeme:cOdeme, basvuru:cBasvuru, giris:cGiris, gorusme:cGorusme, gelir:cOdeme, gmod:cGmod, gruplar:()=>cGruplar(false), sinif:()=>cGruplar(true), havuz:cHavuz, kitap:pKitap, hikaye:cHikayeler, kamp:cKamp};
   if(S.view==="sohbet") return `<div class="shell msgshell">${cSohbet()}</div>`;
   let govde; try{ govde = (pages[S.view]||cOzet)(); }catch(e){ console.error(e); const yer = String(e && e.stack || "").split("\n").slice(0,3).join(" · "); govde = `${topbar(`<h1 class="ttl">Sayfa açılamadı</h1>`)}<div class="page"><div class="card"><p>Bu sayfa çizilirken bir hata oldu. Bu ekranın görüntüsünü Claude'a gönder.</p><p class="small faint" style="word-break:break-all">${esc(S.view)} · ${esc(String(e && e.message || e))}</p><p class="small faint" style="word-break:break-all">${esc(yer)}</p><button class="btn pri" data-act="go" data-v="ozet">Özet'e dön</button></div></div>`; }
   return `<div class="shell">${govde}</div>` + navHTML([["ozet","home","Özet"],["sinif","users","Sınıf"],["program","cal","Haftalık Program",true],["gorusme","clock","Görüşmeler",false,gunGorusme(today()).filter(g=>g.durum==="planli").length],["daha","more","Daha Fazla",false,unread]]);
@@ -4955,6 +4993,8 @@ document.addEventListener("click", e=>{
   if(a==="apidetay" && A()){ apiDetay(); return; }
   if(a==="kacaksil" && A()){ const uid = b.dataset.id, nid = b.dataset.n; sheet(`<h3>Kaçak hesabı sil</h3><p class="muted">Bu hesap senin açmadığın bir kayıt. Silersen giriş yapamaz.</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Sil</button></div>`, async ()=>{ closeSheet(); try{ await callFn("ogrenciSil", {uid}); if(nid && S.notifs.has(nid)) await deleteDoc(doc(fdb,"notifs",nid)); toast("Hesap silindi"); }catch(e){ toast("Silinemedi: " + (e.message||"")); } }); return; }
   if(a==="kdoneri"){ kdGonder(v); return; }
+  if(a==="kysekme" && A()){ KY.sekme = v; render(); return; }
+  if(a==="kyac" && A()){ closeSheet(); KY.uid = v; S.view = "yahyaogr"; render(); window.scrollTo(0, document.body.scrollHeight); return; }
   if(a==="kdtemizle"){ kdYukle(); KD.m = []; KD.kalan = null; kdKaydet(); render(); return; }
   if(a && a.startsWith("km") && kmAct(a, b, v)) return;
   if(a==="aiekhak" && A()){ aiEkHak(b.dataset.id); return; }
@@ -5228,6 +5268,7 @@ document.addEventListener("input", e=>{
 function setField(path, v){ if(!A()) return; mutate(s=>{ const [a,b]=path.split("."); if(b){ s[a]=s[a]||{}; s[a][b] = b==="tarih" ? v : num(v); } else s[a]=v; }); }
 document.addEventListener("submit", e=>{
   const f = e.target; if(f.id==="sheetForm") return; e.preventDefault();
+  if(f.dataset && f.dataset.kd==="koc"){ const ta = f.querySelector("textarea"); const v = ta ? ta.value : ""; if(ta) ta.value = ""; kyGonder(v); return; }
   if(f.dataset && f.dataset.kd==="form"){ const t = f.querySelector("textarea"); const v = t ? t.value : ""; if(t) t.value = ""; kdGonder(v); return; }
   authErr("");
   try{ if(f.id==="fSignup") doSignup(f); else if(f.id==="fLogin") doLogin(f); else if(f.id==="fFirst") doFirstPassword(f); }
