@@ -1006,10 +1006,14 @@ function kmYtId(u){ const d = String(u||"").match(/^demo:video:([A-Za-z0-9_-]{11
 /* Föy adımının PDF'leri: koçun yüklediği eşleme (kampProgram/foy), "Föy: <ad>" → ["foy-fiz/01-1-....pdf"] */
 /* Föy dosyası → Hızlı Tekrar konusu: foy-mat/04-ebob-ekok.pdf → tyt-mat "04"; foy-fiz/03-2-….pdf → tyt-fiz "3-2" (föyler bu kitaptan) */
 const KM_FOY_HT = {"foy-mat":"tyt-mat","foy-geo":"geo","foy-fiz":"tyt-fiz","foy-kim":"tyt-kim","foy-bio":"tyt-bio","foy-tar":"tyt-tar","foy-cog":"tyt-cog","foy-fel":"tyt-fel","foy-din":"tyt-din"};
-function kmFoyKonu(kod, dosya){ const ders = KM_FOY_HT[kod]; if(!ders) return null; const m = String(dosya).match(/^(\d{2})-(?:(\d{1,2})-)?/); if(!m) return null;
-  const id = m[2] ? `${+m[1]}-${+m[2]}` : m[1];
+/* 13 Aralık 2026 kontrolü: 237 föyün 222'si Hızlı Tekrar sayfasıyla birebir aynı (başlık ve öğrenme hedefi). Coğrafya 14-15 harita atlası,
+   Türkçe dil bilgisinin sayfası yok: bunlar PDF açılır. Geometri: TYT-NN → NN, AYT-NN → 19+NN. */
+function kmFoyKonu(kod, dosya){ const ders = KM_FOY_HT[kod]; if(!ders) return null; dosya = String(dosya);
+  let id; const g = dosya.match(/^(TYT|AYT)-(\d{2})-/);
+  if(ders === "geo"){ if(!g) return null; id = String(+g[2] + (g[1] === "AYT" ? 19 : 0)).padStart(2, "0"); }
+  else { const m = dosya.match(/^(\d{2})-(?:(\d{1,2})-)?/); if(!m) return null; id = m[2] ? `${+m[1]}-${+m[2]}` : m[1]; }
+  if(ders === "tyt-cog" && +id >= 14) return null;
   if(HT.index){ const d = HT.index.dersler.find(x => x.kod === ders); if(!d || !d.uniteler.some(u => u.hedefler.some(h => h.id === id))) return null; }
-  else if(ders === "tyt-cog" && +m[1] > 14) return null;
   return {ders, id}; }
 function kmFoyDosyalar(m){ if(!KP.foy || !/^Föy: /.test(m||"")) return []; return (KP.foy[m.slice(5)] || []).filter(f => /^foy-[a-z]+\/[A-Za-z0-9][A-Za-z0-9-]*\.pdf$/.test(f)); }
 const KM_DERS_KOD = { "Türkçe":"tr", "Matematik":"mat", "Geometri":"geo", "Fizik":"fiz", "Kimya":"kim", "Biyoloji":"bio", "Coğrafya":"cog" };
