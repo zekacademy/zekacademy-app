@@ -802,8 +802,15 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   cevap = cevap.replace(/\s*\[ETIKET:[^\]]*\]\s*$/i, "").trim();
   const im = cevap.match(/\[ILET:\s*([^\]]{3,300})\]/i), ilet = im ? im[1].trim() : "";
   cevap = cevap.replace(/\s*\[ILET:[^\]]*\]\s*/gi, " ").trim();
+  const iade = /^\s*\[[İI]ADE\]/i.test(cevap) || etiket === "iade"; cevap = cevap.replace(/^\s*\[[İI]ADE\]\s*/i, "");
   const kriz = /^\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz"; cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "").slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
-  if (!kriz && (ilet || etiket === "sikayet" || etiket === "ozel")) { /* Yahya önemli sorunu koça iletir (öğrenci kendisi iletemez) */
+  if (iade && !kriz) { /* iade / ödeme talebi: kriz gibi hemen bildirim */
+    const son = mesajlar[mesajlar.length - 1].content.slice(0, 600);
+    await db.collection("notifs").add({ type: "destek", acil: true, sid: uid, name: k.name || "", metin: "İADE / ÖDEME · " + son, at: new Date().toISOString(), read: false });
+    const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, `💸 İADE TALEBİ · ${String(k.name || "Öğrenci")}`, son.slice(0, 140), "/?ac=bildirim", mid);
+    await kocBildirimDurum("Kamp iade talebi", tokens, r, mid);
+  } else if (!kriz && (ilet || etiket === "sikayet" || etiket === "ozel")) { /* Yahya önemli sorunu koça iletir (öğrenci kendisi iletemez) */
     const son = mesajlar[mesajlar.length - 1].content.slice(0, 600), ozet = ilet || ((etiket === "sikayet" ? "Şikâyet: " : "Özel durum: ") + son);
     await db.collection("notifs").add({ type: "destek", sid: uid, name: k.name || "", metin: ozet.slice(0, 600), soru: son, at: new Date().toISOString(), read: false });
     const tokens = await coachTokens(), mid = yeniMid();
