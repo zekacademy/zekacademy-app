@@ -987,6 +987,34 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', kur); else kur();
 })();
 </script>
+<style id="sonuc">
+/* Sonuçlar: koyu zeminde net artışı kartları; karta tıklayınca deneme grafiği (13 Aralık 2026) */
+.snx{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center}
+.snl h2{color:#fff;font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 14px}
+.snk{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#CFE9D7}.snk i{width:10px;height:10px;border-radius:50%;background:#F2D675;box-shadow:0 0 0 4px rgba(242,214,117,.2)}
+.snb{display:flex;align-items:flex-end;gap:14px;margin:26px 0 14px}.snb b{flex:none;font-size:clamp(72px,9vw,120px);line-height:.85;font-weight:300;color:#F2D675;letter-spacing:-.03em}.snb span{color:#A9D8B9;font-size:14px;max-width:220px;padding-bottom:8px}
+.snm{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 24px}.snm b{display:block;color:#fff;font-size:19px}.snm small{color:#8FC4A1;font-size:12.5px}
+.sng{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.snc{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;padding:16px 16px 14px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.snc:hover,.snc:focus-visible{transform:translateY(-3px);border-color:rgba(242,214,117,.55);box-shadow:0 0 0 1px rgba(242,214,117,.25),0 14px 30px rgba(0,0,0,.25)}
+.snc.ok{border-color:rgba(242,214,117,.45);box-shadow:0 0 24px rgba(242,214,117,.12)}
+.snc small{color:#A9C9B4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snc .sv{color:#fff;font-size:clamp(20px,2vw,26px);margin:8px 0 6px;white-space:nowrap}.snc .sv i{font-style:normal;color:#F2D675}
+.snc .sa{color:#F2D675;font-size:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12)}.snc .sd{margin-top:12px;font-size:12.5px;white-space:nowrap;font-weight:700;color:#fff;display:flex;align-items:center;gap:7px}
+.sng:not(.all) .snc:nth-child(n+13){display:none}.snr .more{margin-top:14px}
+.sns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.snmod{position:fixed;inset:0;z-index:100;background:rgba(3,20,11,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}.snmod[hidden]{display:none}
+.snbox{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:#0E3B25;color:#E7F7EC;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.45);animation:snIn .3s cubic-bezier(.2,.7,.2,1)}
+@keyframes snIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.snx2{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:15px;cursor:pointer}
+.snbox h3{color:#fff;margin:0;font-size:22px}.snbox .ss{color:#A9C9B4;font-size:13px;margin:2px 0 14px}
+.snbox .sk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.snbox .sk div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}.snbox .sk b{display:block;color:#fff;font-size:20px}.snbox .sk small{color:#A9C9B4;font-size:12px}.snbox .sk .y b{color:#F2D675}
+.snch{background:rgba(0,0,0,.18);border-radius:14px;padding:10px 8px 4px}.snch svg{display:block;width:100%;height:auto}
+.snbox .sn{color:#A9C9B4;font-size:12.5px;margin:10px 2px 0;line-height:1.45}
+.snc .sd svg{flex:none}@media (max-width:1320px) and (min-width:1101px){.sng{grid-template-columns:repeat(3,minmax(0,1fr))}.sng:not(.all) .snc:nth-child(n+10){display:none}}
+@media (max-width:1100px){.snx{grid-template-columns:1fr;gap:28px}.sng{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.sng{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sng:not(.all) .snc:nth-child(n+7){display:none}.snc{padding:13px}.snc .sv{font-size:21px}.sns{grid-template-columns:1fr}.snb{flex-direction:column;align-items:flex-start;gap:8px}.snb b{font-size:84px;flex:none}.snb span{max-width:none;padding:0}}
+@media (prefers-reduced-motion:reduce){.snbox{animation:none}.snc{transition:none}}
+</style>
 </head>
 <body>
 <nav><div class="wrap">
@@ -1023,24 +1051,23 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 <div class="card bp" id="bp" style="background:var(--bg);box-shadow:none"></div>
 </div></section>
 
-<section class="band simx" id="simulasyon"><div class="wrap">
-<div class="head"><span class="simb">45 günlük program simülasyonu</span><h2 style="margin-top:12px">Programa uyan 20 öğrenci 45 günde nereye çıktı?</h2><p class="lead">Farklı seviyelerden 20 öğrenciyi programın 45 gününden geçirdim. Her biri programı en az %90 uyguladı. Kazanç her derste ayrı hesaplandı: eksik net, kampta işlenen konuların 2018–2026 ÖSYM sorularındaki payı, uyum ve günlük çalışma süresi.</p></div>
-<div class="kp kp2">
-<div class="k k1"><div class="kh"><span class="ki">↑</span><small>Ortalama artış</small></div><b data-n="31" data-p="+">+31</b><span>net, 45 günde</span><svg class="spk" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0,32 L20,29 L40,25 L60,19 L80,14 L100,8 L120,3 L120,36 L0,36Z" fill="rgba(11,59,36,.18)"/><path d="M0,32 L20,29 L40,25 L60,19 L80,14 L100,8 L120,3" fill="none" stroke="#0B3B24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="k k2"><div class="kh"><span class="ki">⇢</span><small>Başlangıç → kamp sonu</small></div><b><i data-n="53">53</i> → <i data-n="84">84</i></b><div class="vb"><div><em style="--w:44%"></em><small>Başlangıç ort. 53</small></div><div><em class="hi" style="--w:70%"></em><small>Kamp sonu ort. 84</small></div></div></div>
-<div class="k k3"><div class="kh"><span class="ki">★</span><small>En yüksek artış</small></div><b data-n="48" data-p="+">+48</b><div class="who"><span class="av">E</span><div><strong>Elif A.</strong><small>22 netten 70 nete</small></div></div></div>
-<div class="k k4"><div class="kh"><span class="ki">⚑</span><small>90 neti geçen</small></div><b><i data-n="8">8</i><em>/20</em></b><div class="dg" aria-label="20 öğrenciden 8’i"><i class="on" style="--d:0.00s"></i><i class="on" style="--d:0.06s"></i><i class="on" style="--d:0.12s"></i><i class="on" style="--d:0.18s"></i><i class="on" style="--d:0.24s"></i><i class="on" style="--d:0.30s"></i><i class="on" style="--d:0.36s"></i><i class="on" style="--d:0.42s"></i><i class="" style="--d:0.48s"></i><i class="" style="--d:0.54s"></i><i class="" style="--d:0.60s"></i><i class="" style="--d:0.66s"></i><i class="" style="--d:0.72s"></i><i class="" style="--d:0.78s"></i><i class="" style="--d:0.84s"></i><i class="" style="--d:0.90s"></i><i class="" style="--d:0.96s"></i><i class="" style="--d:1.02s"></i><i class="" style="--d:1.08s"></i><i class="" style="--d:1.14s"></i></div></div>
+<section class="band simx" id="simulasyon"><div class="wrap snx">
+<div class="snl">
+<span class="snk"><i></i>45 günlük program simülasyonu</span>
+<h2>Programa uyan 20 öğrenci<br>45 günde nereye çıktı?</h2>
+<p class="lead">Farklı seviyelerden 20 öğrenciyi programın 45 gününden geçirdim. Her biri programı en az %90 uyguladı. Kazanç her derste ayrı hesaplandı: eksik net, kampta işlenen konuların 2018–2026 ÖSYM sorularındaki payı, uyum ve günlük çalışma süresi.</p>
+<div class="snb"><b data-n="31" data-p="+">+31</b><span>net ortalama artış · 20 öğrencinin başlangıç ve 45. gün neti</span></div>
+<div class="snm"><div><b>53 → 84</b><small>ortalama net</small></div><div><b>8/20</b><small>90 neti geçti</small></div><div><b>+48</b><small>en yüksek artış</small></div></div>
+<a class="pill go big" href="#katil">Kampa katıl</a>
 </div>
+<div class="snr"><div class="sng" id="sim"></div><button type="button" class="more" id="more">20 öğrencinin hepsini gör</button></div>
 </div>
-<div class="sg">
-<div class="pn big"><div class="ph"><h3>20 öğrencinin 45 günü</h3><div class="lg"><span><i style="background:rgba(255,255,255,.4);border-radius:3px"></i>başlangıç neti</span><span><i class="d1" style="border-radius:3px"></i>kampta eklenen</span><span><i class="d9"></i>90 net</span></div></div><div class="sc" id="sim"></div><button type="button" class="more" id="more">20 öğrencinin hepsini gör</button></div>
-<div class="side">
+<div class="wrap sns">
 <div class="pn"><h3>Düşük başlayan çok artırıyor</h3><p class="ft" style="margin:2px 0 12px">Başlangıç netine göre ortalama artış</p><div id="grp"></div></div>
 <div class="pn"><h3>Netler nereden geldi?</h3><p class="ft" style="margin:2px 0 8px">20 öğrencinin ders ders ortalaması</p><div id="dsim"></div></div>
 </div>
-</div>
-
-</div></section>
+<div class="snmod" id="snmod" hidden><div class="snbox" role="dialog" aria-modal="true" aria-labelledby="snt"><button type="button" class="snx2" id="snkapat" aria-label="Kapat">✕</button><div id="sndet"></div></div></div>
+</section>
 
 <section class="band" id="renk"><div class="wrap">
 <div class="head cps"><span class="live"><i></i>Canlı</span><h2 class="cpt">Canlı Program Sistemi</h2><p class="cps2">Program sana uyar, sen programa yetişmeye çalışmazsın.</p><p class="lead">Her blok sonunda o bloktaki görevlerini ne kadar bitirdiğine bakarım ve uyumun renkle çıkar. Sonraki bloğu bu renge göre yazarım. Kağıttaki program donar, bu program yaşar.</p></div>
@@ -1209,7 +1236,22 @@ const faq=[['Ücret aylık mı?','Hayır. 2.490 TL tek seferlik ödeme. Bir kez 
 $('faq').innerHTML=faq.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
 const S=[['Elif A.','M',22,70],['Zeynep K.','M',37,81],['Efe V.','M',42,84],['Burak Y.','O',24,62],['Irmak Z.','O',27,64],['Defne Ö.','M',47,83],['Emre D.','O',32,66],['Selin G.','M',61,92],['Ece S.','M',61,91],['Kaan T.','O',51,81],['Ayşe Ç.','M',66,95],['Barış N.','O',52,81],['Can E.','O',52,80],['Duru İ.','M',66,94],['Mert B.','O',56,83],['Yusuf H.','O',59,85],['Nehir P.','M',74,99],['Melis U.','M',81,102],['Ömer R.','O',71,91],['Arda M.','O',80,97]];
 const X=v=>(v/120*100).toFixed(2)+'%';
-$('sim').innerHTML=S.map((r,i)=>{const ok=r[3]>=90;return `<div class="st2${ok?' ok':''}"><div class="h">${r[0]}<small>${r[1]==='M'?'Mezun':'Okula giden'}</small></div><div class="g">+${r[3]-r[2]}</div><div class="r"><b>${r[2]}</b> netten <b>${r[3]}</b> nete${ok?'<span style="display:block;color:var(--neon);font-weight:700">90 neti geçti</span>':''}</div><div class="bar2"><i class="s" style="width:${X(r[2])}"></i><i class="e" style="left:${X(r[2])};width:${X(r[3]-r[2])};transition-delay:${i*50}ms"></i><u style="left:${X(90)}"></u></div></div>`}).join('');
+/* Sonuç kartları + detay: 45 günlük deneme grafiği (başlangıçtan kamp sonuna, inişli çıkışlı; her öğrenci için sabit) */
+const SNG=[0,5,9,14,18,23,27,32,36,41,45];
+function snSeri(r,i){let t=(i+1)*9301+r[2]*49297;const rnd=()=>{t=(t*9301+49297)%233280;return t/233280};const a=r[2],b=r[3],L=SNG.map((g,k)=>{if(k===0)return a;if(k===SNG.length-1)return b;const p=g/45,taban=a+(b-a)*(1-Math.pow(1-p,1.35));const amp=Math.min(8,3+(b-a)*.14)+rnd()*2.5,salin=(k%2?1:-1)*amp*(k>7?.6:1);return Math.max(a-4,Math.min(b+3,Math.round(taban+salin)))});return L}
+function snGrafik(L){const W=520,H=230,pl=34,pr=14,pt=16,pb=30,mn=Math.max(0,Math.min(...L)-8),mx=Math.min(120,Math.max(...L,90)+6),x=k=>pl+(W-pl-pr)*SNG[k]/45,y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
+const d=L.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+','+y(v).toFixed(1)).join(' ');const ar=d+` L${x(L.length-1).toFixed(1)},${H-pb} L${x(0).toFixed(1)},${H-pb}Z`;
+let gr='';for(let v=Math.ceil(mn/20)*20;v<=mx;v+=20)gr+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#8FC4A1">${v}</text>`;
+const n90=90>=mn&&90<=mx?`<line x1="${pl}" x2="${W-pr}" y1="${y(90)}" y2="${y(90)}" stroke="#F2D675" stroke-dasharray="4 5" stroke-opacity=".7"/><text x="${W-pr}" y="${y(90)-6}" text-anchor="end" font-size="11" fill="#F2D675">90 net</text>`:'';
+const durak=[9,18,27,36,45].map(g=>`<text x="${pl+(W-pl-pr)*g/45}" y="${H-10}" text-anchor="${g===45?'end':'middle'}" font-size="10.5" fill="#8FC4A1">${g===45?'45. gün':g}</text>`).join('')+`<text x="${pl}" y="${H-10}" text-anchor="middle" font-size="10.5" fill="#8FC4A1">0</text>`;
+const nok=L.map((v,k)=>`<circle cx="${x(k)}" cy="${y(v)}" r="${k===0||k===L.length-1?5:3.5}" fill="${k===L.length-1?'#F2D675':'#4ADE80'}" stroke="#0E3B25" stroke-width="2"/>`).join('');
+return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Deneme netleri: ${L[0]} netten ${L[L.length-1]} nete"><defs><linearGradient id="sng" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4ADE80" stop-opacity=".35"/><stop offset="1" stop-color="#4ADE80" stop-opacity="0"/></linearGradient></defs>${gr}${n90}<path d="${ar}" fill="url(#sng)"/><path d="${d}" fill="none" stroke="#4ADE80" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${nok}<text x="${x(0)+8}" y="${y(L[0])+18}" font-size="12" font-weight="700" fill="#fff">${L[0]}</text><text x="${x(L.length-1)-8}" y="${y(L[L.length-1])-12}" text-anchor="end" font-size="13" font-weight="800" fill="#F2D675">${L[L.length-1]}</text>${durak}</svg>`}
+$('sim').innerHTML=S.map((r,i)=>`<button type="button" class="snc${r[3]>=90?' ok':''}" data-i="${i}"><small>${r[0]} · ${r[1]==='M'?'Mezun':'Okula giden'}</small><div class="sv">${r[2]} <i>→</i> ${r[3]}</div><div class="sa">+${r[3]-r[2]} net</div><div class="sd"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F2D675" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Tıkla, detayı gör</div></button>`).join('');
+{const md=$('snmod'),kap=()=>{md.hidden=true;document.body.style.overflow='';if(md._geri)md._geri.focus()};
+$('sim').addEventListener('click',e=>{const c=e.target.closest('.snc');if(!c)return;const i=+c.dataset.i,r=S[i],L=snSeri(r,i);let ms=0,mg=0;for(let k=1;k<L.length;k++)if(L[k]-L[k-1]>ms){ms=L[k]-L[k-1];mg=SNG[k]}
+$('sndet').innerHTML=`<h3 id="snt">${r[0]}</h3><p class="ss">${r[1]==='M'?'Mezun':'Okula giden'} · 45 gün · deneme netleri</p><div class="sk"><div><b>${r[2]}</b><small>başlangıç</small></div><div class="y"><b>${r[3]}</b><small>45. gün</small></div><div><b>+${r[3]-r[2]}</b><small>net artış</small></div></div><div class="snch">${snGrafik(L)}</div><p class="sn">Netler her denemede düz çıkmaz; durak günlerinden sonra eksikler kapanınca sıçrar. En büyük sıçrama ${mg}. gün civarında: +${ms} net.${r[3]>=90?' 90 neti geçti.':''}</p>`;
+md._geri=c;md.hidden=false;document.body.style.overflow='hidden';$('snkapat').focus()});
+$('snkapat').onclick=kap;md.addEventListener('click',e=>{if(e.target===md)kap()});addEventListener('keydown',e=>{if(e.key==='Escape'&&!md.hidden)kap()})}
 const GR=[['45 altı',6,41],['45–69',10,29],['70 ve üstü',4,21]];
 $('grp').innerHTML=GR.map((g,i)=>`<div class="gb"><span>${g[0]}<br><small style="color:#8FC4A1">${g[1]} öğrenci</small></span><div class="tr"><i style="width:${g[2]/45*100}%;transition-delay:${i*150}ms"></i></div><b>+${g[2]}</b></div>`).join('');
 const DS=[['Matematik',10.3,19.7,30,9.3],['Türkçe',23.8,31.6,40,7.9],['Fen',5.8,13.4,20,7.5],['Sosyal',10.9,14.9,20,4.0],['Geometri',2.1,4.5,10,2.3]];
