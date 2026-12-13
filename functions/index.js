@@ -798,7 +798,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) }];
   const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
   const cevap = String(c.text || "").trim().slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
-  const kayit = [...(d.son || []), { s: mesajlar[mesajlar.length - 1].content.slice(0, 600), c: cevap.slice(0, 1500), at: new Date().toISOString() }].slice(-30);
+  const kayit = [...(d.son || []), { s: mesajlar[mesajlar.length - 1].content.slice(0, 600), c: cevap.slice(0, 1500), at: new Date().toISOString() }].slice(-150); /* koç bütün konuşmaları görür (son 150) */
   await ref.set({ gun: { [date]: FieldValue.increment(1) }, son: kayit, name: k.name || "", at: new Date().toISOString(),
     giris: FieldValue.increment(c.usage.input_tokens || 0), cikis: FieldValue.increment(c.usage.output_tokens || 0) }, { merge: true });
   return { cevap, kalan: Math.max(0, DESTEK_GUNLUK - ((d.gun || {})[date] || 0) - 1) };

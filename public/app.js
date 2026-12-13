@@ -1030,6 +1030,7 @@ function kmBugun(s){ const K = kmK(s);
         <span class="small">Kamp uyumun <b>%${toplamU}</b></span>${tk > gun ? `<span class="faint small">Kampa başlayalı ${tk} gün oldu, sen ${gun}. gündesin.</span>` : ""}</div></div>
     ${kmBlokKart(s, g, gun)}
     ${kmIstatistik(s, gun)}
+    ${kmYahyaKart()}
     ${g.giris ? `<p class="kmgiris">${esc(g.giris)}</p>` : ""}
     ${g.tip==="D" ? kmDurakKart(s, g.blok) + kmBlokHataKart(s, g.blok) : ""}
     ${bugunSorularKart()}
@@ -1101,6 +1102,7 @@ function kmProgram(s){ const K = kmK(s), gun = +K.gun || 1, sec = S.kmPg || gun,
     ${g ? `<h2 class="kmpgh" id="kmgunbas">${sec}. Gün · ${esc(g.baslik)}<small>${g.tip==="D" ? "Durak günü" : "Çalışma günü"}${g.saat ? " · " + fmtMin(Math.round(g.saat*60)) : ""}</small></h2>
       ${sec > gun || (kilit && sec >= gun) ? `<p class="muted small" style="margin:0 4px">${kilit && sec >= gun ? "Önce geçen bloğun eksiklerini bitir; bu gün sonra açılacak." : "Bu gün henüz açılmadı; neler olduğunu görebilirsin, işaretlemeyi o gün yaparsın."}</p>` : ""}${kmBolumHTML(s, g, kilit ? sec < gun : sec <= gun)}` : ""}
   </div>`; }
+function kmYahyaKart(){ return `<button class="card kmdesk" data-act="go" data-v="destek"><img src="/yahya.svg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya'ya sor <span class="kmdesb">Kamp asistanı</span></b><small>Programın ya da uygulamayla ilgili takıldığın her şeyi sor. Konuşmaları Zekeriya Hoca da görür.</small></div>${icon("chev","sm")}</button>`; }
 /* Destek asistanı (Claude): sohbet bu cihazda saklanır, son 10 mesaj bağlam olarak gider */
 const KD = { m:null, yuk:false, kalan:null };
 function kdYukle(){ if(KD.m) return; try{ KD.m = JSON.parse(localStorage.getItem("zk-destek-"+S.me) || "[]"); }catch(e){ KD.m = []; } if(!Array.isArray(KD.m)) KD.m = []; }
@@ -1108,11 +1110,12 @@ function kdKaydet(){ try{ localStorage.setItem("zk-destek-"+S.me, JSON.stringify
 function kmDestek(s){ kdYukle();
   const oneri = ["Bugün neler kaldı, hangisinden başlayayım?", "Sarı blok ne demek, telafi günü nasıl işliyor?", "Föyü nasıl açarım?", "Hata defterine soru nasıl eklerim?"];
   const son = [...KD.m].reverse().find(m => m.r==="u");
-  return `${topbar(`<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button><h1 class="ttl">Destek</h1>`, KD.m.length ? `<button class="btn sm" data-act="kdtemizle">Temizle</button>` : "")}
+  return `${topbar(`<button class="iconbtn" data-act="go" data-v="home" aria-label="Geri">${icon("back")}</button><img src="/yahya.svg" alt="" width="34" height="34" class="kdav"><div class="kdbas"><h1 class="ttl">Yahya</h1><small>Kamp Programı Destek Asistanı</small></div>`, KD.m.length ? `<button class="btn sm" data-act="kdtemizle">Temizle</button>` : "")}
   <div class="page kmdes">
-    <div class="kddm a"><img src="/zekeriya.jpg" alt="" width="30" height="30"><div>Merhaba! Ben kampın destek asistanıyım. Programla ya da uygulamayla ilgili takıldığın her şeyi sorabilirsin. Soru çözümü için ZEK AI'ı kullan.</div></div>
-    ${KD.m.map(m => `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/zekeriya.jpg" alt="" width="30" height="30">` : ""}<div>${esc(m.t).replace(/\n/g,"<br>")}</div></div>`).join("")}
-    ${KD.yuk ? `<div class="kddm a"><img src="/zekeriya.jpg" alt="" width="30" height="30"><div class="muted">Yazıyor…</div></div>` : ""}
+    <p class="kdgiz">${icon("eye","xs")} Bu konuşmaları Zekeriya Hoca da okur. Sorunu ona doğrudan iletmek için aşağıdaki bağlantıyı kullanabilirsin.</p>
+    <div class="kddm a"><img src="/yahya.svg" alt="" width="30" height="30"><div>Merhaba${s.name?`, ${esc(firstName(s.name))}`:""}! Ben <b>Yahya</b>, kampın program destek asistanıyım. Programın, bloklar, durak ve telafi günleri, föyler, uygulama… takıldığın her şeyi sorabilirsin. Soru çözümü için ZEK AI'ı kullan.</div></div>
+    ${KD.m.map(m => `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/yahya.svg" alt="" width="30" height="30">` : ""}<div>${esc(m.t).replace(/\n/g,"<br>")}</div></div>`).join("")}
+    ${KD.yuk ? `<div class="kddm a"><img src="/yahya.svg" alt="" width="30" height="30"><div class="muted">Yazıyor…</div></div>` : ""}
     ${!KD.m.length ? `<div class="pills">${oneri.map(o => `<button type="button" class="btn sm" data-act="kdoneri" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : ""}
     ${son && !KD.yuk ? `<button type="button" class="link small" data-act="kdilet">Cevap işine yaramadıysa: son sorunu Zekeriya Hoca'ya ilet</button>` : ""}
     <form class="kdform" data-kd="form"><textarea name="t" rows="2" maxlength="1000" placeholder="Sorunu yaz…" ${KD.yuk?"disabled":""}></textarea><button class="btn pri" ${KD.yuk?"disabled":""}>Gönder</button></form>
@@ -1127,7 +1130,7 @@ function kdAsagi(){ setTimeout(()=>window.scrollTo({top:document.body.scrollHeig
 function kmDaha(s){ const K = kmK(s);
   return `${topbar(`<h1 class="ttl">Daha Fazla</h1>`)}<div class="page">
     <div class="card note"><span class="av">${esc(initials(s.name||"?"))}</span><div><b>${esc(s.name||"")}</b><div class="muted small">45 Günde TYT · ${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"Bilgi Sarmal":"Acil Matematiğin İlacı"}</div><div class="faint small">@${esc(s.kullanici||"")}</div></div></div>
-    <button class="card kmdesk" data-act="go" data-v="destek"><span class="kmdesi">${icon("chat","sm")}</span><div><b>Destek</b><small>Program ya da uygulamada takıldığın bir şey mi var? Sor, hemen cevaplayalım.</small></div>${icon("chev","sm")}</button>
+    ${kmYahyaKart()}
     <div class="card">
       ${aiAcik(S.me) ? `<button class="row" data-act="go" data-v="socoz"><span class="ri zkav"><img src="/zekai.webp" alt="" width="36" height="36"></span><div><div class="rt">ZEK AI soru çözüm</div><div class="rs">Takıldığın sorunun fotoğrafını çek</div></div><span class="rx">${icon("chev","sm")}</span></button>` : ""}
       <button class="row" data-act="go" data-v="kronometre"><span class="ri">${icon("timer","sm")}</span><div><div class="rt">Kronometre</div><div class="rs">Çalışma süreni tut, haftalık grafiğini gör</div></div><span class="rx">${icon("chev","sm")}</span></button>
