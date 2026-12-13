@@ -1114,18 +1114,31 @@ function kmDestek(s){ kdYukle();
   <div class="page kmdes">
     <p class="kdgiz">${icon("eye","xs")} Bu konuşmaları Zekeriya Hoca da okur. Sorunu ona doğrudan iletmek için aşağıdaki bağlantıyı kullanabilirsin.</p>
     <div class="kddm a"><img src="/yahya.svg" alt="" width="30" height="30"><div>Merhaba${s.name?`, ${esc(firstName(s.name))}`:""}! Ben <b>Yahya</b>, kampın yapay zekâ destekli program destek asistanıyım. Programın, bloklar, durak ve telafi günleri, föyler, uygulama… takıldığın her şeyi sorabilirsin. Soru çözümü için ZEK AI'ı kullan.</div></div>
-    ${KD.m.map(m => `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/yahya.svg" alt="" width="30" height="30">` : ""}<div>${esc(m.t).replace(/\n/g,"<br>")}</div></div>`).join("")}
-    ${KD.yuk ? `<div class="kddm a"><img src="/yahya.svg" alt="" width="30" height="30"><div class="muted">Yazıyor…</div></div>` : ""}
+    ${KD.m.map((m, x) => `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/yahya.svg" alt="" width="30" height="30">` : ""}<div>${esc(m.t).replace(/\n/g,"<br>")}</div></div>${m.r==="u" && m.gor && x === KD.m.map(y => y.r).lastIndexOf("u") ? `<small class="kdgor">Görüldü</small>` : ""}`).join("")}
+    ${KD.yuk && KD.yazi ? `<div class="kddm a kdyz"><img src="/yahya.svg" alt="" width="30" height="30"><div><span class="kdnok"><i></i><i></i><i></i></span><small>Yahya yazıyor…</small></div></div>` : ""}
     ${!KD.m.length ? `<div class="pills">${oneri.map(o => `<button type="button" class="btn sm" data-act="kdoneri" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : ""}
     ${son && !KD.yuk ? `<button type="button" class="link small" data-act="kdilet">Cevap işine yaramadıysa: son sorunu Zekeriya Hoca'ya ilet</button>` : ""}
     <form class="kdform" data-kd="form"><textarea name="t" rows="2" maxlength="1000" placeholder="Sorunu yaz…" ${KD.yuk?"disabled":""}></textarea><button class="btn pri" ${KD.yuk?"disabled":""}>Gönder</button></form>
     ${KD.kalan != null ? `<p class="faint small" style="text-align:center;margin:0">Bugün ${KD.kalan} soru hakkın kaldı</p>` : ""}
   </div>`; }
+/* Gerçekçi akış: mesaj önce "görüldü", sonra "yazıyor…"; uzun cevap 2-4 balona bölünür, her balon boyuna göre gecikir */
+const kdBekle = ms => new Promise(ok => setTimeout(ok, ms));
+const kdSure = t => { const n = String(t).length, r = Math.random(); return n < 90 ? 3000 + r*2000 : n < 200 ? 6000 + r*4000 : Math.min(20000, 12000 + r*8000); };
+function kdBol(t){ const P = String(t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); const out = [];
+  for(const p of P){ const C = p.match(/[^.!?…]+[.!?…]+["”']?\s*|[^.!?…]+$/g) || [p]; if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join("").trim()); }
+  while(out.length > 4){ const a = out.pop(); out[out.length-1] += " " + a; } return out.length ? out : [String(t)]; }
 async function kdGonder(t){ t = String(t||"").trim(); if(!t || KD.yuk) return; kdYukle();
-  KD.m.push({r:"u", t}); KD.yuk = true; kdKaydet(); render(); kdAsagi();
-  try{ const r = await callFn("destekSor", {mesajlar: KD.m.slice(-10)}); KD.m.push({r:"a", t:r.cevap}); KD.kalan = r.kalan; }
-  catch(e){ KD.m.push({r:"a", t: e && e.message && !/internal/i.test(e.message) ? e.message : "Şu an bağlanamadım. Biraz sonra tekrar dener misin?"}); }
-  KD.yuk = false; kdKaydet(); render(); kdAsagi(); }
+  const u = {r:"u", t}; KD.m.push(u); KD.yuk = true; KD.yazi = false; kdKaydet(); render(); kdAsagi();
+  const bas = Date.now(); let cevap;
+  const istek = callFn("destekSor", {mesajlar: KD.m.slice(-10).map(m => ({r:m.r, t:m.t}))}).then(r => { cevap = r.cevap; KD.kalan = r.kalan; })
+    .catch(e => { cevap = e && e.message && !/internal/i.test(e.message) ? e.message : "Şu an bağlanamadım. Biraz sonra tekrar dener misin?"; });
+  await kdBekle(900 + Math.random()*1200); u.gor = 1; KD.yazi = true; render(); kdAsagi();
+  await istek; const parca = kdBol(cevap);
+  for(const [k, p] of parca.entries()){
+    const sure = kdSure(p) - (k === 0 ? Date.now() - bas : 0); if(k > 0){ KD.yazi = false; render(); await kdBekle(600 + Math.random()*900); KD.yazi = true; render(); kdAsagi(); }
+    if(sure > 0) await kdBekle(k === 0 ? sure : Math.min(sure, 2000 + Math.random()*4000));
+    KD.m.push({r:"a", t:p}); kdKaydet(); render(); kdAsagi(); }
+  KD.yuk = false; KD.yazi = false; kdKaydet(); render(); kdAsagi(); }
 function kdAsagi(){ setTimeout(()=>window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}), 30); }
 function kmDaha(s){ const K = kmK(s);
   return `${topbar(`<h1 class="ttl">Daha Fazla</h1>`)}<div class="page">
@@ -1233,7 +1246,7 @@ function kmkDetay(id){ const x = (KMK.ogr || []).find(o => o.id === id); if(!x){
     <div class="acts"><button type="button" class="btn" data-close>Kapat</button></div>`);
   getDoc(doc(fdb,"aiKullanim","kamp_"+id)).then(d => { const e = document.getElementById("kmkai"); if(e) e.textContent = `· kullandığı ${(d.exists() && d.data().kullanilan) || 0}`; }).catch(()=>{});
   getDoc(doc(fdb,"destek",id)).then(d => { const e = document.getElementById("kmkdes"); if(!e) return; const L = (d.exists() && d.data().son) || [];
-    e.innerHTML = L.length ? L.slice(-8).reverse().map(m => `<div class="kmkdm"><b>${esc(m.s)}</b><span>${esc(m.c)}</span><small>${esc(ago(m.at))}</small></div>`).join("") : "Henüz bir şey sormadı."; }).catch(()=>{ const e = document.getElementById("kmkdes"); if(e) e.textContent = "Okunamadı."; }); }
+    e.innerHTML = L.length ? L.slice(-30).reverse().map(m => `<div class="kmkdm">${m.e ? `<em class="kmket">${esc(m.e)}</em>` : ""}<b>${esc(m.s)}</b><span>${esc(m.c)}</span><small>${esc(ago(m.at))}</small></div>`).join("") : "Henüz bir şey sormadı."; }).catch(()=>{ const e = document.getElementById("kmkdes"); if(e) e.textContent = "Okunamadı."; }); }
 function kmkIslem(id, islem, d){ const x = (KMK.ogr || []).find(o => o.id === id) || {}, ad = x.name || "öğrenci";
   const yap = async () => { closeSheet(); try{ await isTakip(callFn("kampYonet", {uid:id, islem, deger: islem==="aktif" ? d==="1" : islem==="hak" ? +d : undefined}));
       if(islem==="sil") KMK.ogr = (KMK.ogr||[]).filter(o => o.id !== id); else if(islem==="aktif") x.aktif = d==="1"; else if(islem==="hak") x.aiHak = (x.aiHak ?? 300) + (+d); else if(islem==="sifre") x.ilkSifre = true;

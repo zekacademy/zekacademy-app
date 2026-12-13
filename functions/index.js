@@ -798,7 +798,9 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) }];
   const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
   let cevap = String(c.text || "").trim();
-  const kriz = /^\[KR[İI]Z\]/i.test(cevap); cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "").slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+  const em = cevap.match(/\[ETIKET:\s*([a-zçğıöşü]+)\]\s*$/i), etiket = em ? em[1].toLowerCase().slice(0, 12) : "";
+  cevap = cevap.replace(/\s*\[ETIKET:[^\]]*\]\s*$/i, "").trim();
+  const kriz = /^\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz"; cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "").slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
   if (kriz) { /* kriz belirtisi: koça hemen, öncelikli bildirim */
     const son = mesajlar[mesajlar.length - 1].content.slice(0, 600);
     await db.collection("notifs").add({ type: "destek", acil: true, sid: uid, name: k.name || "", metin: "ACİL · " + son, at: new Date().toISOString(), read: false });
@@ -806,7 +808,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
     const r = await pushTo(tokens, `🚨 ACİL · Kamp destek · ${String(k.name || "Öğrenci")}`, son.slice(0, 140), "/?ac=bildirim", mid);
     await kocBildirimDurum("Kamp destek ACİL", tokens, r, mid);
   }
-  const kayit = [...(d.son || []), { s: mesajlar[mesajlar.length - 1].content.slice(0, 600), c: cevap.slice(0, 1500), at: new Date().toISOString() }].slice(-150); /* koç bütün konuşmaları görür (son 150) */
+  const kayit = [...(d.son || []), { s: mesajlar[mesajlar.length - 1].content.slice(0, 600), c: cevap.slice(0, 1500), e: etiket, at: new Date().toISOString() }].slice(-150); /* koç bütün konuşmaları görür (son 150) */
   await ref.set({ gun: { [date]: FieldValue.increment(1) }, son: kayit, name: k.name || "", at: new Date().toISOString(),
     giris: FieldValue.increment(c.usage.input_tokens || 0), cikis: FieldValue.increment(c.usage.output_tokens || 0) }, { merge: true });
   return { cevap, kalan: Math.max(0, DESTEK_GUNLUK - ((d.gun || {})[date] || 0) - 1) };
