@@ -275,3 +275,24 @@ test("kamp odası: üye okur, kendi canlı özetini yazar; dışarıdan erişile
   await assertFails(getDoc(doc(ali(), "kampOdalar/o1")));
   await assertFails(getDocs(collection(ali(), "kampOdalar/o1/canli")));
 });
+
+test("Yahya konuşmaları: öğrenci yalnız kendini okur, yazamaz; koç hepsini okur", async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "destek/kemal"), { name: "Kemal", sonMesaj: "x", kocYeni: 1, ogrYeni: 2 });
+    await setDoc(doc(db, "destekMesaj/kemal"), { m: [{ r: "u", t: "merhaba" }] });
+  });
+  const kemal = () => env.authenticatedContext("kemal", { email: "kemal@app.zekacademy.com" }).firestore();
+  await assertSucceeds(getDoc(doc(kemal(), "destekMesaj/kemal")));
+  await assertSucceeds(getDoc(doc(kemal(), "destek/kemal")));
+  await assertFails(getDoc(doc(ali(), "destekMesaj/kemal")));
+  await assertFails(getDoc(doc(ali(), "destek/kemal")));
+  await assertFails(setDoc(doc(kemal(), "destekMesaj/kemal"), { m: [{ r: "k", t: "sahte koç" }] }));
+  await assertFails(updateDoc(doc(kemal(), "destek/kemal"), { kocYeni: 0 }));
+  await assertFails(updateDoc(doc(kemal(), "destek/kemal"), { ogrYeni: 5 }));
+  await assertSucceeds(updateDoc(doc(kemal(), "destek/kemal"), { ogrYeni: 0 }));
+  await assertSucceeds(getDocs(collection(coach(), "destek")));
+  await assertSucceeds(getDoc(doc(coach(), "destekMesaj/kemal")));
+  await assertSucceeds(updateDoc(doc(coach(), "destek/kemal"), { kocYeni: 0 }));
+  await assertFails(setDoc(doc(coach(), "destekMesaj/kemal"), { m: [] }));
+});
