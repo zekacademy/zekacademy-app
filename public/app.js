@@ -963,19 +963,29 @@ function kampShell(){ const s = st(); if(!s) return ""; const K = kmK(s);
   if(K.surum) kmProgramYukle(K.surum);
   const pages = { home:kmBugun, kprogram:kmProgram, kronometre:()=>pCalisma(s), grup:()=>pGrup(s), daha:kmDaha, socoz:pSoruCoz, sorular:()=>pSorular(s, S.me), kitap:pKitap, havuz:cHavuz, bildirim:sBell,
     destek:kmDestek, ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), cetele:()=>dersSayfa(s,"cetele"), videolar:()=>dersSayfa(s,"videolar"), hizli:pHizli };
-  if(!K.surum || S.kmSecim) return `<div class="shell">${kmTanisma(s)}</div>`;
+  if(!K.surum || S.kmSecim) return kmTanisma(s);
   const calisiyor = !!(s.timer && s.timer.start);
   return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([[calisiyor ? "kronometre" : "kprogram", calisiyor?"timer":"cal", calisiyor?"Çalışıyorsun":"Program", true, 0, calisiyor],["home","home","Bugün"],["grup","user","Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
 }
-function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", k = S.kmTk || K.kitap || "";
-  const sec = (ad, deger, secili, baslik, alt) => `<button type="button" class="kmsec ${secili===deger?"on":""}" data-act="kmtsec" data-k="${ad}" data-v="${deger}"><b>${baslik}</b><small>${alt}</small></button>`;
-  return `<div class="kmtan"><div class="kmlogo">45 Günde TYT</div><h1>Kampa hoş geldin${s.name?`, ${esc(firstName(s.name))}`:""}</h1>
-    <p class="muted">Programını sana göre açmam için iki soru soracağım.</p>
-    <h3>Durumun ne?</h3><div class="kmsecs">${sec("d","mezun",d,"Mezunum","Günde yaklaşık 9 saatlik program")}${sec("d","12",d,"12. sınıftayım","Okulda 2 saat, evde 4–5 saat")}</div>
-    <h3>Matematikte hangi kitapla çalışacaksın?</h3><p class="muted small" style="margin-top:-4px">Son denemelerinde TYT matematik netin 16 ve altıysa Acil Matematiğin İlacı, 16'nın üstündeyse Bilgi Sarmal.</p>
-    <div class="kmsecs">${sec("k","acil",k,"Acil Matematiğin İlacı","Net 16 ve altı")}${sec("k","bs",k,"Bilgi Sarmal","Net 16'nın üstü")}</div>
-    <button class="btn pri big" data-act="kmbasla" ${d&&k?"":"disabled"}>${K.bas ? "Kaydet" : "Kampa başla"}</button>
-    ${K.bas ? `<button class="btn big" data-act="kmsecvazgec">Vazgeç</button><p class="faint small" style="text-align:center">Günün değişmez. Programın değişirse işaretlerin sıfırlanır.</p>` : `<p class="faint small" style="text-align:center">Bugün 1. Gün olur. Seçimini sonra Daha Fazla bölümünden değiştirebilirsin.</p>`}</div>`; }
+/* Kampa giriş: "Hangisisin?" + TYT matematik neti; kitap netten seçilir (16 ve altı Acil, üstü Bilgi Sarmal) */
+const kmNetKitap = n => (+n <= 16 ? "acil" : "bs");
+function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", net = S.kmTnet ?? (K.matNet ?? ""), ad = s.name ? esc(firstName(s.name)) : "";
+  const sec = (deger, emo, baslik, alt) => `<button type="button" class="kmsec2 ${d===deger?"on":""}" data-act="kmtsec" data-k="d" data-v="${deger}" aria-pressed="${d===deger}"><span class="kme">${emo}</span><b>${baslik}</b><small>${alt}</small><i class="kmok">${icon("check","xs")}</i></button>`;
+  const hazir = d && net !== "" && +net >= 0 && +net <= 40;
+  return `<div class="kmtanw"><div class="kmtan2">
+    <div class="kmhero"><div class="kmhb"></div><img src="/zekeriya.jpg" alt="Zekeriya Hoca" width="88" height="88"><span class="kmtag">45 Günde TYT 90 Net</span>
+      <h1>${K.bas ? "Programını güncelleyelim" : `Kampa hoş geldin${ad?`, ${ad}`:""}!`}</h1>
+      <p>45 günün her gününü senin için ben yazdım. Sen sadece uygula, gerisini birlikte hallederiz.</p><small class="kmimza">Zekeriya Hoca</small>
+      <div class="kmfx"><span><b>45</b> gün</span><span><b>5</b> blok</span><span>Hedef: <b>90</b> Net</span></div></div>
+    <div class="kmadimlar">
+      <div class="kmsoru"><span class="kmno">1</span><h3>Hangisisin?</h3></div>
+      <div class="kmsecs2">${sec("mezun","🎓","Mezunum","Günde yaklaşık 9 saat")}${sec("12","🏫","12. sınıfım","Okulda 2 saat, evde 4–5 saat")}</div>
+      <div class="kmsoru"><span class="kmno">2</span><h3>TYT Matematik netin kaç?</h3></div>
+      <label class="kmnet"><input type="number" inputmode="decimal" min="0" max="40" step="0.25" data-km="net" value="${esc(String(net))}" placeholder="Örn. 14"><span>/ 40</span></label>
+      <p class="kmipucu">Son birkaç denemendeki ortalama netini yaz. Matematik programını buna göre ayarlayacağım.</p>
+      <button class="btn pri big kmgo" data-act="kmbasla" ${hazir?"":"disabled"}>${K.bas ? "Kaydet" : "Kampa başla"} ${icon("chev","sm")}</button>
+      ${K.bas ? `<button class="btn big" data-act="kmsecvazgec">Vazgeç</button><p class="faint small" style="text-align:center;margin:0">Günün değişmez. Programın değişirse işaretlerin sıfırlanır.</p>` : `<p class="faint small" style="text-align:center;margin:0">Bugün 1. Gün olur. Seçimini sonra Daha Fazla bölümünden değiştirebilirsin.</p>`}
+    </div></div></div>`; }
 function kmUstBar(s, baslik, alt){ return `<header class="kmhead"><div class="kmhin"><div><small>${esc(alt||"45 Günde TYT")}</small><h1>${baslik}</h1></div><span class="spacer"></span>${temaBtn()}${bellBtn(studentNotices(s).length)}</div></header>`; }
 function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = !!i, dyb = i && typeof i === "object" ? i : null;
   const yt = kmYtId(x.url), href = x.url && /^https:\/\//.test(x.url) ? esc(x.url) : "";
@@ -1136,8 +1146,8 @@ function kmIsle(gun, id, deger){ kmYaz(K => { K.adim = K.adim || {}; K.adim[gun]
 function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
   switch(a){
     case "kmtsec": if(b.dataset.k==="d") S.kmTd = v; else S.kmTk = v; render(); return true;
-    case "kmbasla": { const d = S.kmTd || kmK(s).durum, k = S.kmTk || kmK(s).kitap; if(!d || !k) return true; const K0 = kmK(s), ilk = !K0.bas, yeni = KM_SURUM[d+"|"+k];
-      const yaz = (sifirla) => { kmYaz(K => { K.durum = d; K.kitap = k; K.surum = yeni; if(ilk){ K.bas = today(); K.gun = 1; } if(sifirla){ K.adim = {}; } }); S.kmSecim = false; KP.surum = null; S.view = "home"; window.scrollTo(0,0); toast(ilk ? "1. Gün başladı. Kolay gelsin!" : "Programın güncellendi"); };
+    case "kmbasla": { const d = S.kmTd || kmK(s).durum, nt = S.kmTnet ?? kmK(s).matNet, k = nt !== undefined && nt !== "" ? kmNetKitap(nt) : (S.kmTk || kmK(s).kitap); if(!d || !k) return true; const K0 = kmK(s), ilk = !K0.bas, yeni = KM_SURUM[d+"|"+k];
+      const yaz = (sifirla) => { kmYaz(K => { K.durum = d; K.kitap = k; K.surum = yeni; if(nt !== undefined && nt !== "") K.matNet = +nt; if(ilk){ K.bas = today(); K.gun = 1; } if(sifirla){ K.adim = {}; } }); S.kmSecim = false; KP.surum = null; S.view = "home"; window.scrollTo(0,0); toast(ilk ? "1. Gün başladı. Kolay gelsin!" : "Programın güncellendi"); };
       if(!ilk && K0.surum && K0.surum !== yeni && Object.keys(K0.adim||{}).length) return kmOnay("Programın değişecek", `Yeni programda adımlar farklı olduğu için bugüne kadarki işaretlerin sıfırlanır. ${+K0.gun||1}. günde kalırsın.`, "Değiştir", () => yaz(true)), true;
       yaz(false); return true; }
     case "kmsurum": S.kmTd = kmK(s).durum; S.kmTk = kmK(s).kitap; S.kmSecim = true; window.scrollTo(0,0); render(); return true; /* seçim yalnız bellekte açılır; kayda "Kampa başla"/"Kaydet" ile yazılır */
@@ -1207,7 +1217,7 @@ function kmkDetay(id){ const x = (KMK.ogr || []).find(o => o.id === id); if(!x){
   const K = x.kamp || {}, B = K.blok || {};
   const blok = [1,2,3,4,5].map(b => B[b] ? `<span class="pill" style="background:${KM_RENK[B[b].renk].bg};color:${KM_RENK[B[b].renk].r}">${b}. blok · %${B[b].uyum}</span>` : "").join("");
   sheet(`<h3>${esc(x.name||"—")}${x.aktif===false ? ` <span class="pill">kapalı</span>` : ""}</h3>
-    <p class="muted small" style="margin:0">@${esc(x.kullanici||"—")} · ${K.surum ? `${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"Bilgi Sarmal":"Acil"} · ${K.gun||1}. gün${K.bas ? ` · ${esc(K.bas)} başladı` : ""}` : "henüz başlamadı"}${K.kirmizi ? ` · ${K.kirmizi}. bloğu tamamlıyor` : K.telafi ? " · telafi günü" : ""}</p>
+    <p class="muted small" style="margin:0">@${esc(x.kullanici||"—")} · ${K.surum ? `${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"Bilgi Sarmal":"Acil"}${K.matNet!=null?` (mat ${K.matNet} net)`:""} · ${K.gun||1}. gün${K.bas ? ` · ${esc(K.bas)} başladı` : ""}` : "henüz başlamadı"}${K.kirmizi ? ` · ${K.kirmizi}. bloğu tamamlıyor` : K.telafi ? " · telafi günü" : ""}</p>
     ${blok ? `<div class="pills" style="margin-top:8px">${blok}</div>` : ""}
     <p class="small" style="margin:10px 0 0">ZEK AI hakkı: <b>${x.aiHak ?? 300}</b> <span id="kmkai" class="muted"></span></p>
     <h4 style="margin:14px 0 6px">Destek asistanına sordukları</h4><div id="kmkdes" class="kmkdes muted small">Yükleniyor…</div>
@@ -5417,5 +5427,6 @@ document.addEventListener("keydown", e=>{ if(e.target && e.target.id==="msgYaz" 
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") msgOkuIsaretle(); });
 /* Kamp paneli arama: yazdıkça süz, odak ve imleç korunur */
 let kmkAraZ = 0;
-document.addEventListener("input", e=>{ const t = e.target; if(!(t && t.dataset && t.dataset.km==="ara") || !A()) return; KMK.q = t.value; clearTimeout(kmkAraZ);
+document.addEventListener("input", e=>{
+  if(e.target && e.target.matches && e.target.matches('input[data-km="net"]')){ const v = e.target.value.replace(",", "."); S.kmTnet = v; const ok = (S.kmTd || kmK(st()||{}).durum) && v !== "" && +v >= 0 && +v <= 40; const btn = document.querySelector(".kmgo"); if(btn) btn.disabled = !ok; return; } const t = e.target; if(!(t && t.dataset && t.dataset.km==="ara") || !A()) return; KMK.q = t.value; clearTimeout(kmkAraZ);
   kmkAraZ = setTimeout(()=>{ const pos = t.selectionStart; render(); const y = $('input[data-km="ara"]'); if(y){ y.focus(); try{ y.setSelectionRange(pos, pos); }catch(er){} } }, 250); });
