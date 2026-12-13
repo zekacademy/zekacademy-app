@@ -93,6 +93,7 @@ const ADMIN_U = "zekacademy";
 
 /* ---------- İkonlar ---------- */
 const IC = {
+  download:'<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   pause:'<path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -848,7 +849,7 @@ function pSorular(s, sid_){ const L = soruList(sid_), f = S.sqf || "bekliyor", G
   const bek = L.filter(([,q])=>q.durum!=="cozuldu").length;
   const head = A() ? "" : topbar(`<h1 class="ttl">${KAMP() ? "Hata defteri" : "Takıldığım sorular"}</h1>`, `<button class="iconbtn" data-act="sheet" data-v="soruekle" aria-label="Soru ekle">${icon("plus")}</button>`, `<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button>`);
   return `${head}<div class="page ${A()?"wide":""}" style="${A()?"padding:0;max-width:none;width:100%":""}">
-    ${A()?"":KAMP()?`${bugunSorularKart()}<div class="card note"><span class="av">📒</span><div><b>Yanlışlarını ve önemli boşlarını biriktir</b><div class="muted small">Fotoğrafını çek, zor, orta ya da kolay diye işaretle. Zamanı gelince Periyodik Günlük Tekrar'da geri gelir. Çözemediğini ZEK AI'a çözdür.</div></div></div>`:`<div class="card note"><span class="av">❓</span><div><b>Çözemediğin soruyu biriktir</b><div class="muted small">Fotoğrafını çek, dersini seç ve burada biriktir. Çözdüğünde “çözüldü” yap.</div></div></div>
+    ${A()?"":KAMP()?`${bugunSorularKart()}<div class="card note"><span class="av">📒</span><div><b>Yanlışlarını ve önemli boşlarını biriktir</b><div class="muted small">Fotoğrafını çek, zor, orta ya da kolay diye işaretle. Zamanı gelince Periyodik Günlük Tekrar'da geri gelir. Çözemediğini ZEK AI'a çözdür.</div></div></div>${aiAcik(S.me) ? `<button class="zkders" data-act="go" data-v="socoz"><img src="/zekai-cozuyor.webp" alt="" width="84" height="84"><span><b>ZEK AI'a sor</b><em>ÇÖZEMEDİĞİN SORUNUN FOTOĞRAFINI ÇEK</em></span>${icon("chev")}</button>` : ""}`:`<div class="card note"><span class="av">❓</span><div><b>Çözemediğin soruyu biriktir</b><div class="muted small">Fotoğrafını çek, dersini seç ve burada biriktir. Çözdüğünde “çözüldü” yap.</div></div></div>
     <button class="btn pri full" data-act="sheet" data-v="soruekle">${icon("plus","sm")} Soru ekle</button>`}
     <div class="seg" style="width:100%;max-width:520px;align-self:center"><button data-act="sqf" data-v="bekliyor" aria-pressed="${f==="bekliyor"}">Bekleyen ${bek}</button><button data-act="sqf" data-v="cozuldu" aria-pressed="${f==="cozuldu"}">Çözülen ${L.length-bek}</button><button data-act="sqf" data-v="tum" aria-pressed="${f==="tum"}">Tümü</button></div>
     ${G.length ? `<div class="sqgrid">${G.map(([id,q])=>soruKart(id,q)).join("")}</div>` : `<div class="empty">${L.length ? "Bu filtrede soru yok." : (A() ? "Öğrenci henüz soru eklemedi." : "Henüz soru eklemedin. Takıldığın ilk soruyu ekle.")}</div>`}
@@ -1220,10 +1221,11 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
       mutate(s=>{ s.timer = {start:Math.round(simdi()), cihaz:cihazTur(), cid:CIHAZ, ...(kod?{ders:kod}:{}), km:{gun, id}}; }); render(); toast("Kronometre başladı · bitince adımı işaretlemeyi unutma"); return true; }
     case "kmisle": { const gun = +b.dataset.g, id = b.dataset.id, x = kmAdimlar(kmGunVeri(gun)).find(y => y.id===id); if(!x) return true;
       const i = kmIsaret(s, gun, id);
-      if(i && typeof i === "object"){ sheet(`<h3>Test sonucun</h3><p class="muted small" style="margin:0">${esc(x.metin)}</p><p>${i.t?i.t+" test · ":""}${i.d||0} doğru · ${i.y||0} yanlış · ${i.b||0} boş</p><div class="acts"><button type="button" class="btn" data-act="kmisaretsil" data-g="${gun}" data-id="${id}">İşareti kaldır</button><button type="button" class="btn pri" data-act="kmtestduzen" data-g="${gun}" data-id="${id}">Düzenle</button></div>`); return true; }
+      if(i && typeof i === "object"){ sheet(`<h3>Test sonucun</h3><p class="muted small" style="margin:0">${esc(x.metin)}</p><p>${i.t?i.t+" test · ":""}${i.d||0} doğru · ${i.y||0} yanlış · ${i.b||0} boş</p>${i.y ? `<button type="button" class="btn full kmhdbtn" data-act="kmhdgit">${icon("checkc","sm")} Hata Defteri'ne git</button>` : ""}<div class="acts"><button type="button" class="btn" data-act="kmisaretsil" data-g="${gun}" data-id="${id}">İşareti kaldır</button><button type="button" class="btn pri" data-act="kmtestduzen" data-g="${gun}" data-id="${id}">Düzenle</button></div>`); return true; }
       if(i){ kmIsle(gun, id, null); return true; }
       if(x.tur==="test"){ openSheet("kmtest", b); return true; }
       kmSayacKapat(gun, id); kmIsle(gun, id, 1); return true; }
+    case "kmhdgit": closeSheet(); S.view = "sorular"; render(); window.scrollTo(0,0); return true;
     case "kmisaretsil": closeSheet(); kmIsle(+b.dataset.g, b.dataset.id, null); return true;
     case "kmtestduzen": closeSheet(); setTimeout(()=>openSheet("kmtest", b), 0); return true;
     case "kmtestatla": closeSheet(); kmSayacKapat(+b.dataset.g, b.dataset.id); kmIsle(+b.dataset.g, b.dataset.id, 1); return true;
@@ -1253,11 +1255,15 @@ function kmTestSheet(el){ const gun = +el.dataset.g, id = el.dataset.id, x = kmA
   const n = (x.metin.match(/ortalama (\d+) test/) || [])[1], o = kmIsaret(st(), gun, id), e = o && typeof o === "object" ? o : {};
   sheet(`<h3>Test sonucun</h3><p class="muted small" style="margin:0">${esc(x.metin)}</p>
     <div class="kmdybf">${n ? `<label>Kaç test<input name="t" type="number" min="1" max="20" inputmode="numeric" value="${e.t || n}"></label>` : ""}<label>Doğru<input name="d" type="number" min="0" max="400" inputmode="numeric" placeholder="0" value="${e.d ?? ""}"></label><label>Yanlış<input name="y" type="number" min="0" max="400" inputmode="numeric" placeholder="0" value="${e.y ?? ""}"></label><label>Boş<input name="b" type="number" min="0" max="400" inputmode="numeric" placeholder="0" value="${e.b ?? ""}"></label></div>
-    <p class="faint small">Yanlışlarını hata defterine eklemeyi unutma.</p>
+    <p class="faint small" style="margin-bottom:0">Kaydettikten sonra yanlışlarını Hata Defteri'ne eklersin.</p>
     <div class="acts"><button type="button" class="btn" data-act="kmtestatla" data-g="${gun}" data-id="${id}">Sonuç girmeden işaretle</button><button type="submit" class="btn pri">Kaydet</button></div>`,
     fd => { const v = k => Math.max(0, Math.min(400, Math.round(num(fd.get(k))||0))); const r = { d:v("d"), y:v("y"), b:v("b") }; if(n) r.t = Math.min(20, v("t")) || +n;
       const ust = (r.t || +n || 3) * 40; if(r.d + r.y + r.b > ust){ toast(`Toplam ${r.d+r.y+r.b} soru çok fazla görünüyor; sayıları kontrol et`); return; }
-      closeSheet(); kmSayacKapat(gun, id); kmIsle(gun, id, r.d+r.y+r.b ? r : 1); }); }
+      closeSheet(); kmSayacKapat(gun, id); kmIsle(gun, id, r.d+r.y+r.b ? r : 1);
+      if(r.y > 0) setTimeout(() => kmHataDefteriSor(r.y), 350); }); }
+/* Test sonucunda yanlış varsa: Hata Defteri'ne geçiş (yanlışları fotoğrafıyla eklemek için) */
+function kmHataDefteriSor(y){ sheet(`<div class="kmhds"><span class="kmhdi">${icon("checkc")}</span><h3>${y} yanlışın var</h3><p class="muted">Yanlışlarını şimdi Hata Defteri'ne ekle; zamanı gelince Periyodik Günlük Tekrar'da karşına çıkar. Çözemediğini ZEK AI'a sorabilirsin.</p></div>
+  <div class="acts"><button type="button" class="btn" data-close>Sonra</button><button type="button" class="btn pri" data-act="kmhdgit">Hata Defteri'ne ekle</button></div>`); }
 
 /* ---------- 45 Günde TYT · koç paneli (12 Aralık 2026) ----------
    Program dosyaları (mezun_acil.json, mezun_bs.json, 12_acil.json, 12_bs.json) ve blok notu havuzu (BLOK_NOTU_HAVUZU.md) buradan yüklenir.
@@ -2632,7 +2638,7 @@ KT.pdf = {};
 async function kitapIndir(kod, dosya, baslik){ if(KT.ilerle) return; const key = kod+"/"+dosya; KT.ilerle = key; render();
   try{ const lib = pdfjsYukle(); let u = KT.pdf[key];
     if(!u){ const r = await callFn("kitapIndir", {kod, dosya}), bin = atob(r.pdf); u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); KT.pdf[key] = u; }
-    const m = KT.man[kod], t = m && m.konular.find(x=>x.dosya===dosya); await kitapGoster(await lib, u.slice(), baslik || (t ? t.konu : dosya), (KITAPLAR.find(x=>x.kod===kod)||{}).ad || (/^foy-/.test(kod) ? "45 Günde TYT · Föy" : "Kitap"), `${S.me||"koc"}|${key}`);
+    const m = KT.man[kod], t = m && m.konular.find(x=>x.dosya===dosya); await kitapGoster(await lib, u.slice(), baslik || (t ? t.konu : dosya), (KITAPLAR.find(x=>x.kod===kod)||{}).ad || (/^foy-/.test(kod) ? "45 Günde TYT · Föy" : "Kitap"), `${S.me||"koc"}|${key}`, /^foy-/.test(kod) ? {veri:u, ad:dosya} : null);
     try{ localStorage.setItem(`zk-kt-${key}`, nowISO()); }catch(e){}
   }catch(e){ toast(e && /^functions\//.test(e.code||"") && !/internal/i.test(e.code) && e.message ? e.message : "Kitap açılamadı, biraz sonra tekrar dene"); }
   KT.ilerle = ""; render(); }
@@ -2643,12 +2649,16 @@ async function notOku(k){ try{ const db = await notDb(); return await new Promis
 async function notYaz(k, v){ try{ const db = await notDb(); db.transaction("n", "readwrite").objectStore("n").put(v, k); }catch(e){} }
 const KT_RENK = { kalem:["#111827","#1D4ED8","#DC2626","#16A34A","#7C3AED"], fosfor:["#FDE047","#86EFAC","#F9A8D4","#93C5FD"] };
 const KT_KAL = { kalem:[0.0032, 0.0055, 0.009], fosfor:[0.018, 0.028, 0.04], silgi:[0.015, 0.03, 0.055] };
-async function kitapGoster(lib, veri, konu, kitap, notKey){ document.getElementById("ktgor")?.remove();
+/* Kamp föyü indirme: dosya sunucuda öğrencinin adıyla damgalı gelir; telefonda paylaş menüsü ("Dosyalara kaydet"), bilgisayarda indirme */
+async function foyIndir(o){ const f = new File([o.veri], o.ad, {type:"application/pdf"});
+  try{ if(navigator.canShare && navigator.canShare({files:[f]}) && /android|iphone|ipad/i.test(navigator.userAgent)){ await navigator.share({files:[f], title:o.ad}); return; } throw 0; }
+  catch(e){ if(e && e.name==="AbortError") return; const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = o.ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Föy indirildi"); } }
+async function kitapGoster(lib, veri, konu, kitap, notKey, indir){ document.getElementById("ktgor")?.remove();
   const doc = await lib.getDocument({data: veri}).promise, p1 = await doc.getPage(1), oran = p1.getViewport({scale:1}).height / p1.getViewport({scale:1}).width;
   const N = { olcek:1, arac:"el", renk:{kalem:KT_RENK.kalem[0], fosfor:KT_RENK.fosfor[0]}, kal:{kalem:0, fosfor:1, silgi:1}, notlar: await notOku(notKey), geri:[], ileri:[], kalemVar:false, cizgi:null };
   try{ const o = JSON.parse(localStorage.getItem("zk-kt-arac") || "{}"); if(o.renk) N.renk = {...N.renk, ...o.renk}; if(o.kal) N.kal = {...N.kal, ...o.kal}; }catch(e){}
   const kap = document.createElement("div"); kap.id = "ktgor"; kap.setAttribute("role", "dialog"); kap.setAttribute("aria-label", `${kitap} · ${konu}`);
-  kap.innerHTML = `<div class="ktgh"><div style="min-width:0;flex:1"><small>${esc(kitap)}</small><b>${esc(konu)}</b></div><button class="iconbtn sm" data-z="-1" aria-label="Küçült">−</button><button class="iconbtn sm" data-z="1" aria-label="Büyüt">+</button><button class="iconbtn" data-kapat aria-label="Kapat">${icon("x","sm")}</button></div>
+  kap.innerHTML = `<div class="ktgh"><div style="min-width:0;flex:1"><small>${esc(kitap)}</small><b>${esc(konu)}</b></div>${indir ? `<button class="btn sm ktindir" data-indir aria-label="Föyü indir">${icon("download","xs")} İndir</button>` : ""}<button class="iconbtn sm" data-z="-1" aria-label="Küçült">−</button><button class="iconbtn sm" data-z="1" aria-label="Büyüt">+</button><button class="iconbtn" data-kapat aria-label="Kapat">${icon("x","sm")}</button></div>
     <div class="ktgs" data-arac="el"><div class="ktgi"></div></div><div class="ktga"></div>`;
   document.body.appendChild(kap); document.body.style.overflow = "hidden";
   const alan = kap.querySelector(".ktgs"), ic = kap.querySelector(".ktgi"), bar = kap.querySelector(".ktga"), sayfalar = [];
@@ -2712,6 +2722,7 @@ async function kitapGoster(lib, veri, konu, kitap, notKey){ document.getElementB
   KTGOR_KAPAT = kapat;
   kap.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return;
     if(b.hasAttribute("data-kapat")){ kapat(); return; }
+    if(b.hasAttribute("data-indir") && indir){ foyIndir(indir); return; }
     if(b.dataset.z){ const r = alan.getBoundingClientRect(); olcekle(N.olcek + (+b.dataset.z)*0.5, r.left + r.width/2, r.top + r.height/2); return; }
     if(b.dataset.arac){ N.arac = b.dataset.arac; cubuk(); return; }
     if(b.dataset.renk){ N.renk[N.arac] = b.dataset.renk; aracKaydet(); cubuk(); return; }
