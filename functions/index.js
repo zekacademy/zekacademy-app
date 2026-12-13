@@ -789,7 +789,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const mRef = db.doc(`destekMesaj/${uid}`), md = (await mRef.get()).data() || {};
   const gelen = destekMesajlar((req.data || {}).mesajlar), yeniSoru = gelen.length ? gelen[gelen.length - 1].content : "";
   /* Geçmiş sunucudaki konuşmadan alınır (koçun yazdıkları dahil); öğrencinin yeni mesajı sona eklenir */
-  const gecmis = (md.m || []).slice(-10).map(x => x.r === "u" ? { r: "u", t: x.t } : { r: "a", t: x.r === "k" ? `[Zekeriya Hoca öğrenciye yazdı]: ${x.t}` : x.t });
+  const gecmis = (md.m || []).slice(-10).map(x => x.r === "u" ? { r: "u", t: x.t } : { r: "a", t: x.r === "k" ? (x.ses ? `[Zekeriya Hoca öğrenciye sesli mesaj gönderdi]${x.t ? ": " + x.t : ""}` : `[Zekeriya Hoca öğrenciye yazdı]: ${x.t}`) : x.t });
   const mesajlar = yeniSoru ? destekMesajlar([...gecmis, { r: "u", t: yeniSoru }]) : [];
   if ((req.data || {}).ilet) {
     const son = mesajlar.filter(m => m.role === "user").slice(-1)[0]; if (!son) throw new HttpsError("invalid-argument", "İletilecek mesaj yok.");
@@ -847,13 +847,18 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
 /* Koç, Yahya konuşmasına öğrenciye mesaj yazar: öğrencinin sohbetinde koçun fotoğrafıyla görünür, öğrenciye bildirim gider */
 export const kocDestekYaz = onCall(async (req) => {
   requireCoach(req);
-  const { uid, metin } = req.data || {}, t = String(metin || "").trim().slice(0, 1500);
-  if (typeof uid !== "string" || !uid || !t) throw new HttpsError("invalid-argument", "Mesaj boş.");
+  const { uid, metin, ses } = req.data || {}, t = String(metin || "").trim().slice(0, 1500);
+  /* Sesli mesaj: data:audio/… (en fazla ~650 KB kayıt); ayrı belgede durur, konuşmada yalnız kimliği */
+  const sesVar = ses && typeof ses === "object";
+  if (sesVar && (typeof ses.url !== "string" || !/^data:audio\/[a-z0-9.+-]+(;[a-z0-9=.+-]+)*;base64,/i.test(ses.url) || ses.url.length > 900000)) throw new HttpsError("invalid-argument", "Ses kaydı geçersiz.");
+  if (typeof uid !== "string" || !uid || (!t && !sesVar)) throw new HttpsError("invalid-argument", "Mesaj boş.");
   const kd = await db.doc(`kamp/${uid}`).get(); if (!kd.exists) throw new HttpsError("not-found", "Kamp öğrencisi bulunamadı.");
-  const mRef = db.doc(`destekMesaj/${uid}`), at = new Date().toISOString();
-  await db.runTransaction(async tx => { const m0 = ((await tx.get(mRef)).data() || {}).m || []; tx.set(mRef, { m: [...m0, { r: "k", t, at }].slice(-200), at }); });
-  await db.doc(`destek/${uid}`).set({ name: (kd.data() || {}).name || "", at, sonMesaj: t.slice(0, 160), sonR: "k", kocYeni: 0, ogrYeni: FieldValue.increment(1) }, { merge: true });
-  const s = kd.data() || {}; await pushTo(studentTokens(s), "💬 Zekeriya Hoca yazdı", t.slice(0, 140), "/?ac=destek").catch(e => logger.warn("destek push", e.message));
+  const mRef = db.doc(`destekMesaj/${uid}`), at = new Date().toISOString(), sn = sesVar ? Math.max(1, Math.min(180, Math.round(+ses.sn || 1))) : 0;
+  let sesId = ""; if (sesVar) { const r = db.collection("destekSes").doc(); await r.set({ uid, url: ses.url, sn, at }); sesId = r.id; }
+  await db.runTransaction(async tx => { const m0 = ((await tx.get(mRef)).data() || {}).m || []; tx.set(mRef, { m: [...m0, { r: "k", t, at, ...(sesId ? { ses: sesId, sn } : {}) }].slice(-200), at }); });
+  const ozet = sesId ? `🎤 Sesli mesaj${t ? " · " + t : ""}` : t;
+  await db.doc(`destek/${uid}`).set({ name: (kd.data() || {}).name || "", at, sonMesaj: ozet.slice(0, 160), sonR: "k", kocYeni: 0, ogrYeni: FieldValue.increment(1) }, { merge: true });
+  const s = kd.data() || {}; await pushTo(studentTokens(s), sesId ? "🎤 Zekeriya Hoca sesli mesaj gönderdi" : "💬 Zekeriya Hoca yazdı", sesId ? "Dinlemek için dokun." : t.slice(0, 140), "/?ac=destek").catch(e => logger.warn("destek push", e.message));
   return { ok: true };
 });
 
@@ -884,7 +889,7 @@ export const kampYonet = onCall(async (req) => {
     const oda = (snap.data() || {}).oda;
     if (oda) await db.doc(`kampOdalar/${oda}`).update({ uyeler: FieldValue.arrayRemove(uid) }).catch(e => logger.warn("oda çıkarma", e.message));
     if (user) await getAuth().deleteUser(uid);
-    await Promise.all([ref.delete(), db.doc(`destek/${uid}`).delete().catch(() => {}), db.doc(`destekMesaj/${uid}`).delete().catch(() => {}), db.doc(`coachNotes/${uid}`).delete().catch(() => {})]);
+    await Promise.all([ref.delete(), db.doc(`destek/${uid}`).delete().catch(() => {}), db.doc(`destekMesaj/${uid}`).delete().catch(() => {}), db.collection("destekSes").where("uid", "==", uid).get().then(q => Promise.all(q.docs.map(d => d.ref.delete()))).catch(() => {}), db.doc(`coachNotes/${uid}`).delete().catch(() => {})]);
     return { ok: true, hesapSilindi: !!user };
   }
   throw new HttpsError("invalid-argument", "Bilinmeyen işlem.");

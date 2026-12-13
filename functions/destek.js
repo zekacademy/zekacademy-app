@@ -128,7 +128,7 @@ export function yahyaKocVeri(kampDocs, destekDocs, iletiler, bugun){
   }).sort((a, b) => b.oncelik - a.oncelik).slice(0, 150);
   const ad = new Map(kampDocs.map(d => [d.id, (d.data() || {}).name || "?"]));
   const D = destekDocs.map(d => { const x = d.data() || {}; const S = (x.m || []).slice(-8);
-    return S.length ? `${ad.get(d.id) || "?"}: ` + S.map(m => `[${(m.at || "").slice(5, 16)}${m.e ? " " + m.e : ""}] ${m.r === "u" ? "Ö" : m.r === "k" ? "Hoca" : "Y"}: ${String(m.t).slice(0, 160)}`).join(" | ") : ""; }).filter(Boolean).slice(0, 40);
+    return S.length ? `${ad.get(d.id) || "?"}: ` + S.map(m => `[${(m.at || "").slice(5, 16)}${m.e ? " " + m.e : ""}] ${m.r === "u" ? "Ö" : m.r === "k" ? "Hoca" : "Y"}: ${m.ses ? "(sesli mesaj) " : ""}${String(m.t).slice(0, 160)}`).join(" | ") : ""; }).filter(Boolean).slice(0, 40);
   const I = iletiler.map(n => `${(n.at || "").slice(5, 16)} ${n.name || "?"}: ${String(n.metin || "").slice(0, 200)}`).slice(0, 30);
   return `BUGÜN ${bugun}\nÖĞRENCİLER (${kampDocs.length} kişi, önemliler önce)\n${L.map(x => x.t).join("\n")}\n\nYAHYA'NIN KOÇA İLETTİKLERİ (yeni → eski)\n${I.join("\n") || "yok"}\n\nSON DESTEK KONUŞMALARI (son 7 gün)\n${D.join("\n") || "yok"}`;
 }

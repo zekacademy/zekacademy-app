@@ -168,6 +168,11 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ogrYeni']) && request.resource.data.ogrYeni == 0);
     }
     // Yahya konuşması (öğrenci, Yahya ve koç mesajları): yalnız sunucu yazar
+    // Koçun Yahya konuşmasındaki sesli mesajları: yalnız sunucu yazar; koç ve sahibi öğrenci okur
+    match /destekSes/{id} {
+      allow read: if isCoach() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
     match /destekMesaj/{uid} {
       allow read: if isCoach() || (signedIn() && request.auth.uid == uid);
     }
