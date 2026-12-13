@@ -793,7 +793,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
     return { ok: true };
   }
   if (!mesajlar.length) throw new HttpsError("invalid-argument", "Mesaj boş.");
-  if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Acil bir şeyse "Koçuma ilet"i kullan.`);
+  if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Yarın yine yazabilirsin; Zekeriya Hoca konuşmalarını okuyor.`);
   const program = await kampProgramOku((k.kamp || {}).surum);
   const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) }];
   const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
@@ -801,6 +801,13 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const em = cevap.match(/\[ETIKET:\s*([a-zçğıöşü]+)\]\s*$/i), etiket = em ? em[1].toLowerCase().slice(0, 12) : "";
   cevap = cevap.replace(/\s*\[ETIKET:[^\]]*\]\s*$/i, "").trim();
   const kriz = /^\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz"; cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "").slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+  if (!kriz && (etiket === "sikayet" || etiket === "ozel")) { /* öğrencinin kendisi iletemez: şikâyet ve özel durumda koça bildirim */
+    const son = mesajlar[mesajlar.length - 1].content.slice(0, 600);
+    await db.collection("notifs").add({ type: "destek", sid: uid, name: k.name || "", metin: (etiket === "sikayet" ? "Şikâyet · " : "Özel durum · ") + son, at: new Date().toISOString(), read: false });
+    const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, `💬 Kamp destek · ${String(k.name || "Öğrenci")}`, son.slice(0, 140), "/?ac=bildirim", mid);
+    await kocBildirimDurum("Kamp destek", tokens, r, mid);
+  }
   if (kriz) { /* kriz belirtisi: koça hemen, öncelikli bildirim */
     const son = mesajlar[mesajlar.length - 1].content.slice(0, 600);
     await db.collection("notifs").add({ type: "destek", acil: true, sid: uid, name: k.name || "", metin: "ACİL · " + son, at: new Date().toISOString(), read: false });

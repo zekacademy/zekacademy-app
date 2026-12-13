@@ -1112,12 +1112,12 @@ function kmDestek(s){ kdYukle();
   const son = [...KD.m].reverse().find(m => m.r==="u");
   return `${topbar(`<button class="iconbtn" data-act="go" data-v="home" aria-label="Geri">${icon("back")}</button><img src="/yahya.svg" alt="" width="34" height="34" class="kdav"><div class="kdbas"><h1 class="ttl">Yahya</h1><small>Kamp Programı Destek Asistanı</small></div>`, KD.m.length ? `<button class="btn sm" data-act="kdtemizle">Temizle</button>` : "")}
   <div class="page kmdes">
-    <p class="kdgiz">${icon("eye","xs")} Bu konuşmaları Zekeriya Hoca da okur. Sorunu ona doğrudan iletmek için aşağıdaki bağlantıyı kullanabilirsin.</p>
+    <p class="kdgiz">${icon("eye","xs")} Bu konuşmaları Zekeriya Hoca da okur ve sorunlarınla bizzat ilgilenir.</p>
     <div class="kddm a"><img src="/yahya.svg" alt="" width="30" height="30"><div>Merhaba${s.name?`, ${esc(firstName(s.name))}`:""}! Ben <b>Yahya</b>, kampın yapay zekâ destekli program destek asistanıyım. Programın, bloklar, durak ve telafi günleri, föyler, uygulama… takıldığın her şeyi sorabilirsin. Soru çözümü için ZEK AI'ı kullan.</div></div>
     ${KD.m.map((m, x) => `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/yahya.svg" alt="" width="30" height="30">` : ""}<div>${esc(m.t).replace(/\n/g,"<br>")}</div></div>${m.r==="u" && m.gor && x === KD.m.map(y => y.r).lastIndexOf("u") ? `<small class="kdgor">Görüldü</small>` : ""}`).join("")}
     ${KD.yuk && KD.yazi ? `<div class="kddm a kdyz"><img src="/yahya.svg" alt="" width="30" height="30"><div><span class="kdnok"><i></i><i></i><i></i></span><small>Yahya yazıyor…</small></div></div>` : ""}
     ${!KD.m.length ? `<div class="pills">${oneri.map(o => `<button type="button" class="btn sm" data-act="kdoneri" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : ""}
-    ${son && !KD.yuk ? `<button type="button" class="link small" data-act="kdilet">Cevap işine yaramadıysa: son sorunu Zekeriya Hoca'ya ilet</button>` : ""}
+    
     <form class="kdform" data-kd="form"><textarea name="t" rows="2" maxlength="1000" placeholder="Sorunu yaz…" ${KD.yuk?"disabled":""}></textarea><button class="btn pri" ${KD.yuk?"disabled":""}>Gönder</button></form>
     ${KD.kalan != null ? `<p class="faint small" style="text-align:center;margin:0">Bugün ${KD.kalan} soru hakkın kaldı</p>` : ""}
   </div>`; }
