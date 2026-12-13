@@ -995,7 +995,7 @@ function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = 
   const foy = kmFoyDosyalar(x.metin);
   const video = !x.url || yt ? "" : /^demo:/.test(x.url) ? `<button type="button" class="kmvid" data-act="kmdemovid">${icon("play","xs")} Aç</button>` /* demo programında gerçek video yok */
     : href ? `<a class="kmvid" href="${href}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
-  const foyBtn = foy.map((f, i) => `<button type="button" class="kmvid kmfoy" data-act="kmfoyac" data-v="${esc(f)}" data-t="${esc(x.metin)}">${icon("book","xs")} ${foy.length > 1 ? `${i+1}. kısım` : "Föyü aç"}</button>`).join("");
+  const foyBtn = foy.map((f, i) => `<button type="button" class="kmvid kmfoy" data-act="kmfoyac" data-v="${esc(f)}" data-t="${esc(x.metin)}">${icon("book","xs")} ${foy.length > 1 ? `${i+1}. kısım` : "Föyü aç"}</button><button type="button" class="kmvid kmfoy kmfoyin" data-act="kmfoyindir" data-v="${esc(f)}" aria-label="Föyü indir${foy.length > 1 ? ` (${i+1}. kısım)` : ""}">${icon("download","xs")} İndir</button>`).join("");
   const metin = yt && !href ? `<button type="button" class="kmmt" data-act="kmdemovid">${esc(x.metin)}</button>` : href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener">${esc(x.metin)}</a>` : foy.length ? `<button type="button" class="kmmt" data-act="kmfoyac" data-v="${esc(foy[0])}" data-t="${esc(x.metin)}">${esc(x.metin)}</button>` : `<span>${esc(x.metin)}</span>`;
   return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${duzenle?"":"disabled"} data-act="kmisle" data-g="${gun}" data-id="${x.id}" role="checkbox" aria-checked="${ok}" aria-label="${esc(x.metin)}"></button>
     <div class="kmat">${metin}${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${kapak}${video}${foyBtn ? `<div class="kmfoyl">${foyBtn}</div>` : ""}${/hata defter/i.test(x.metin) ? `<button type="button" class="kmvid kmhd" data-act="go" data-v="sorular">${icon("checkc","xs")} Hata defterini aç</button>` : /soru havuz/i.test(x.metin) ? `<button type="button" class="kmvid" data-act="go" data-v="havuz">${icon("book","xs")} Soru havuzunu aç</button>` : ""}</div><div class="kmsag"><em>${fmtMin(x.dk)}</em>${kmSayacBtn(s, x, gun, ok)}</div></div>`; }
@@ -1221,6 +1221,7 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmsurum": S.kmTd = kmK(s).durum; S.kmTk = kmK(s).kitap; S.kmSecim = true; window.scrollTo(0,0); render(); return true; /* seçim yalnız bellekte açılır; kayda "Kampa başla"/"Kaydet" ile yazılır */
     case "kmsecvazgec": S.kmSecim = false; render(); return true;
     case "kmyeniden": KP.hataAt = 0; KP.surum = null; render(); return true;
+    case "kmfoyindir": { const [kod, dosya] = String(v||"").split("/"); if(kod && dosya) kmFoyIndir(kod, dosya); return true; }
     case "kmfoyac": { const [kod, dosya] = String(v||"").split("/"), bas = String(b.dataset.t||"").replace(/^Föy: /, ""); if(!kod || !dosya) return true;
       /* Föyün konusu Hızlı Tekrar'da varsa uygulama sayfası olarak açılır (koçluktaki gibi); PDF "Föyü aç (PDF)" düğmesinde. Yoksa PDF açılır. */
       const k = kmFoyKonu(kod, dosya); if(k){ HT.foy = {kod, dosya, baslik:bas, ders:k.ders, don:S.view, y:window.scrollY}; HT.ders = k.ders; htAc(); S.view = "hizli"; htHedef(k.id); return true; }
@@ -2660,6 +2661,12 @@ async function notYaz(k, v){ try{ const db = await notDb(); db.transaction("n", 
 const KT_RENK = { kalem:["#111827","#1D4ED8","#DC2626","#16A34A","#7C3AED"], fosfor:["#FDE047","#86EFAC","#F9A8D4","#93C5FD"] };
 const KT_KAL = { kalem:[0.0032, 0.0055, 0.009], fosfor:[0.018, 0.028, 0.04], silgi:[0.015, 0.03, 0.055] };
 /* Kamp föyü indirme: dosya sunucuda öğrencinin adıyla damgalı gelir; telefonda paylaş menüsü ("Dosyalara kaydet"), bilgisayarda indirme */
+/* Programdaki "İndir": föyü açmadan, öğrencinin adıyla damgalı PDF'i indirir */
+async function kmFoyIndir(kod, dosya){ const key = kod+"/"+dosya; if(KT.indiriyor) return; KT.indiriyor = key;
+  try{ let u = KT.pdf[key]; if(!u){ toast("Föyün hazırlanıyor…"); const r = await callFn("kitapIndir", {kod, dosya}), bin = atob(r.pdf); u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); KT.pdf[key] = u; }
+    await foyIndir({veri:u, ad:dosya}); }
+  catch(e){ toast(e && /^functions\//.test(e.code||"") && !/internal/i.test(e.code) && e.message ? e.message : "Föy indirilemedi, biraz sonra tekrar dene"); }
+  KT.indiriyor = ""; }
 async function foyIndir(o){ const f = new File([o.veri], o.ad, {type:"application/pdf"});
   try{ if(navigator.canShare && navigator.canShare({files:[f]}) && /android|iphone|ipad/i.test(navigator.userAgent)){ await navigator.share({files:[f], title:o.ad}); return; } throw 0; }
   catch(e){ if(e && e.name==="AbortError") return; const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = o.ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Föy indirildi"); } }
