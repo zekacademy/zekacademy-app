@@ -1107,19 +1107,19 @@ function kmYahyaKart(){ return `<button class="card kmdesk" data-act="go" data-v
 const KD = { m:null, yuk:false, kalan:null };
 function kdYukle(){ if(KD.m) return; try{ KD.m = JSON.parse(localStorage.getItem("zk-destek-"+S.me) || "[]"); }catch(e){ KD.m = []; } if(!Array.isArray(KD.m)) KD.m = []; }
 function kdKaydet(){ try{ localStorage.setItem("zk-destek-"+S.me, JSON.stringify(KD.m.slice(-40))); }catch(e){} }
-function kmDestek(s){ kdYukle();
-  const oneri = ["Bugün neler kaldı, hangisinden başlayayım?", "Sarı blok ne demek, telafi günü nasıl işliyor?", "Föyü nasıl açarım?", "Hata defterine soru nasıl eklerim?"];
+function kmDestek(s){ kdYukle(); const koc = A();
+  const oneri = koc ? ["Bugün kimlerin önemli bir sorunu var?", "Kırmızı ya da telafideki öğrenciler kim?", "Son günlerde en çok neye takılıyorlar?", "Kimler birkaç gündür ilerlemiyor?"] : ["Bugün neler kaldı, hangisinden başlayayım?", "Sarı blok ne demek, telafi günü nasıl işliyor?", "Föyü nasıl açarım?", "Hata defterine soru nasıl eklerim?"];
   const son = [...KD.m].reverse().find(m => m.r==="u");
-  return `${topbar(`<button class="iconbtn" data-act="go" data-v="home" aria-label="Geri">${icon("back")}</button><img src="/yahya.svg" alt="" width="34" height="34" class="kdav"><div class="kdbas"><h1 class="ttl">Yahya</h1><small>Kamp Programı Destek Asistanı</small></div>`, KD.m.length ? `<button class="btn sm" data-act="kdtemizle">Temizle</button>` : "")}
+  return `${topbar(`<button class="iconbtn" data-act="go" data-v="${koc?"kamp":"home"}" aria-label="Geri">${icon("back")}</button><img src="/yahya.svg" alt="" width="34" height="34" class="kdav"><div class="kdbas"><h1 class="ttl">Yahya</h1><small>${koc ? "Kişisel kamp asistanın" : "Kamp Programı Destek Asistanı"}</small></div>`, KD.m.length ? `<button class="btn sm" data-act="kdtemizle">Temizle</button>` : "")}
   <div class="page kmdes">
-    <p class="kdgiz">${icon("eye","xs")} Bu konuşmaları Zekeriya Hoca da okur ve sorunlarınla bizzat ilgilenir.</p>
-    <div class="kddm a"><img src="/yahya.svg" alt="" width="30" height="30"><div>Merhaba${s.name?`, ${esc(firstName(s.name))}`:""}! Ben <b>Yahya</b>, kampın yapay zekâ destekli program destek asistanıyım. Programın, bloklar, durak ve telafi günleri, föyler, uygulama… takıldığın her şeyi sorabilirsin. Soru çözümü için ZEK AI'ı kullan.</div></div>
+    ${koc ? "" : `<p class="kdgiz">${icon("eye","xs")} Bu konuşmaları Zekeriya Hoca da okur ve sorunlarınla bizzat ilgilenir.</p>`}
+    <div class="kddm a"><img src="/yahya.svg" alt="" width="30" height="30"><div>${koc ? `Merhaba Hocam! Kamp öğrencilerinin durumunu ve bana anlattıkları sorunları takip ediyorum. Kimin takıldığını, kimin geride kaldığını ya da bir öğrencinin ne sorduğunu sorabilirsin. Önemli bir şey olduğunda sana bildirim de gönderiyorum.` : `Merhaba${s.name?`, ${esc(firstName(s.name))}`:""}! Ben <b>Yahya</b>, kampın yapay zekâ destekli program destek asistanıyım. Programın, bloklar, durak ve telafi günleri, föyler, uygulama… takıldığın her şeyi sorabilirsin. Soru çözümü için ZEK AI'ı kullan.`}</div></div>
     ${KD.m.map((m, x) => `<div class="kddm ${m.r}">${m.r==="a" ? `<img src="/yahya.svg" alt="" width="30" height="30">` : ""}<div>${esc(m.t).replace(/\n/g,"<br>")}</div></div>${m.r==="u" && m.gor && x === KD.m.map(y => y.r).lastIndexOf("u") ? `<small class="kdgor">Görüldü</small>` : ""}`).join("")}
     ${KD.yuk && KD.yazi ? `<div class="kddm a kdyz"><img src="/yahya.svg" alt="" width="30" height="30"><div><span class="kdnok"><i></i><i></i><i></i></span><small>Yahya yazıyor…</small></div></div>` : ""}
     ${!KD.m.length ? `<div class="pills">${oneri.map(o => `<button type="button" class="btn sm" data-act="kdoneri" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : ""}
     
-    <form class="kdform" data-kd="form"><textarea name="t" rows="2" maxlength="1000" placeholder="Sorunu yaz…" ${KD.yuk?"disabled":""}></textarea><button class="btn pri" ${KD.yuk?"disabled":""}>Gönder</button></form>
-    ${KD.kalan != null ? `<p class="faint small" style="text-align:center;margin:0">Bugün ${KD.kalan} soru hakkın kaldı</p>` : ""}
+    <form class="kdform" data-kd="form"><textarea name="t" rows="2" maxlength="1000" placeholder="${koc ? "Yahya'ya sor…" : "Sorunu yaz…"}" ${KD.yuk?"disabled":""}></textarea><button class="btn pri" ${KD.yuk?"disabled":""}>Gönder</button></form>
+    ${KD.kalan != null && !koc ? `<p class="faint small" style="text-align:center;margin:0">Bugün ${KD.kalan} soru hakkın kaldı</p>` : ""}
   </div>`; }
 /* Gerçekçi akış: mesaj önce "görüldü", sonra "yazıyor…"; uzun cevap 2-4 balona bölünür, her balon boyuna göre gecikir */
 const kdBekle = ms => new Promise(ok => setTimeout(ok, ms));
@@ -1130,12 +1130,13 @@ function kdBol(t){ const P = String(t).split(/\n\s*\n/).map(x => x.trim()).filte
 async function kdGonder(t){ t = String(t||"").trim(); if(!t || KD.yuk) return; kdYukle();
   const u = {r:"u", t}; KD.m.push(u); KD.yuk = true; KD.yazi = false; kdKaydet(); render(); kdAsagi();
   const bas = Date.now(); let cevap;
-  const istek = callFn("destekSor", {mesajlar: KD.m.slice(-10).map(m => ({r:m.r, t:m.t}))}).then(r => { cevap = r.cevap; KD.kalan = r.kalan; })
+  const koc = A();
+  const istek = callFn(koc ? "yahyaKoc" : "destekSor", {mesajlar: KD.m.slice(-10).map(m => ({r:m.r, t:m.t}))}).then(r => { cevap = r.cevap; KD.kalan = r.kalan; })
     .catch(e => { cevap = e && e.message && !/internal/i.test(e.message) ? e.message : "Şu an bağlanamadım. Biraz sonra tekrar dener misin?"; });
   await kdBekle(900 + Math.random()*1200); u.gor = 1; KD.yazi = true; render(); kdAsagi();
-  await istek; const parca = kdBol(cevap);
+  await istek; const parca = koc ? [cevap] : kdBol(cevap); /* koça bekleme yok, tek balon */
   for(const [k, p] of parca.entries()){
-    const sure = kdSure(p) - (k === 0 ? Date.now() - bas : 0); if(k > 0){ KD.yazi = false; render(); await kdBekle(600 + Math.random()*900); KD.yazi = true; render(); kdAsagi(); }
+    const sure = koc ? 0 : kdSure(p) - (k === 0 ? Date.now() - bas : 0); if(k > 0){ KD.yazi = false; render(); await kdBekle(600 + Math.random()*900); KD.yazi = true; render(); kdAsagi(); }
     if(sure > 0) await kdBekle(k === 0 ? sure : Math.min(sure, 2000 + Math.random()*4000));
     KD.m.push({r:"a", t:p}); kdKaydet(); render(); kdAsagi(); }
   KD.yuk = false; KD.yazi = false; kdKaydet(); render(); kdAsagi(); }
@@ -1170,9 +1171,6 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmsecvazgec": S.kmSecim = false; render(); return true;
     case "kmyeniden": KP.hataAt = 0; KP.surum = null; render(); return true;
     case "kmfoyac": { const [kod, dosya] = String(v||"").split("/"); if(kod && dosya){ toast("Föyün hazırlanıyor…"); kitapIndir(kod, dosya, String(b.dataset.t||"").replace(/^Föy: /, "")); } return true; }
-    case "kdoneri": kdGonder(v); return true;
-    case "kdtemizle": KD.m = []; KD.kalan = null; kdKaydet(); render(); return true;
-    case "kdilet": { kdYukle(); callFn("destekSor", {mesajlar: KD.m.slice(-10), ilet:true}).then(()=>toast("Zekeriya Hoca'ya iletildi")).catch(e=>toast(e.message || "İletilemedi")); return true; }
     case "kmtbasla": { const gun = +b.dataset.g, id = b.dataset.id, x = kmAdimlar(kmGunVeri(gun)).find(y => y.id===id); if(!x) return true;
       const s0 = st(); if(s0 && s0.timer){ const r = sayacDurdur(false); if(r.added>0) toast(`Önceki sayaç durdu · +${fmtMin(r.added)}`); }
       const kod = KM_DERS_KOD[x.ders] || "";
@@ -1260,6 +1258,7 @@ function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
   const renk = r => r ? `<i class="kmkr" style="background:${KM_RENK[r.renk].r}" title="${KM_RENK[r.renk].ad} · %${r.uyum}"></i>` : `<i class="kmkr"></i>`;
   return `${topbar(`<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button><h1 class="ttl">45 Günde TYT</h1>`, `<button class="iconbtn" data-act="kmkyenile" aria-label="Yenile">${icon("trend")}</button>`)}
   <div class="page wide">
+    <button class="card kmdesk" data-act="go" data-v="yahya"><img src="/yahya.svg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya <span class="kmdesb">Kişisel asistanın</span></b><small>Öğrencilerin durumu, takıldıkları ve Yahya'ya anlattıkları sorunlar hakkında sor.</small></div>${icon("chev","sm")}</button>
     <h3 class="msec">Program</h3><div class="card kmkprog">
       ${[...KM_DOSYA, "notlar", "foy"].map(k => `<div class="kmkpr"><span class="dot ${P[k]?"ok":""}"></span><b>${surumAd[k]}</b><span class="spacer"></span><small class="muted">${P[k] ? (k==="notlar" ? "yüklü" : k==="foy" ? `${P[k].adim} föy adımı` : `${P[k].gun} gün`) + ` · ${esc(String(P[k].at||"").slice(0,10))}` : KMK.prog ? "yüklenmedi" : "…"}</small></div>`).join("")}
       <p class="muted small">Kamp klasöründeki <b>onay/surum</b> içindeki 4 json dosyasını, <b>BLOK_NOTU_HAVUZU.md</b>'yi ve <b>app_foy/kamp_foy.json</b>'u seç. Yeniden yüklersen öğrencilerin işaretleri korunur, kartları yenisiyle değişir.</p>
@@ -2937,7 +2936,7 @@ function odemeTaslak(){ const fark = [-9,-3,2,0,12,-6,5,1,20,-2], t = today(); l
 /* ---------- Koç ---------- */
 function coachShell(){
   const unread = [...S.notifs.values()].filter(n=>!n.read).length;
-  const pages = {mesajlar:cMesajlar, sohbet:cSohbet, socoz:pSoruCoz, aipanel:cAiPanel, ozet:cOzet, ogrenciler:cList, detay:cDetail, program:cProgram, bildirim:cBell, daha:cMore, ayarlar:cSettings, odeme:cOdeme, basvuru:cBasvuru, giris:cGiris, gorusme:cGorusme, gelir:cOdeme, gmod:cGmod, gruplar:()=>cGruplar(false), sinif:()=>cGruplar(true), havuz:cHavuz, kitap:pKitap, hikaye:cHikayeler, kamp:cKamp};
+  const pages = {yahya:()=>kmDestek({name:"Zekeriya"}), mesajlar:cMesajlar, sohbet:cSohbet, socoz:pSoruCoz, aipanel:cAiPanel, ozet:cOzet, ogrenciler:cList, detay:cDetail, program:cProgram, bildirim:cBell, daha:cMore, ayarlar:cSettings, odeme:cOdeme, basvuru:cBasvuru, giris:cGiris, gorusme:cGorusme, gelir:cOdeme, gmod:cGmod, gruplar:()=>cGruplar(false), sinif:()=>cGruplar(true), havuz:cHavuz, kitap:pKitap, hikaye:cHikayeler, kamp:cKamp};
   if(S.view==="sohbet") return `<div class="shell msgshell">${cSohbet()}</div>`;
   let govde; try{ govde = (pages[S.view]||cOzet)(); }catch(e){ console.error(e); const yer = String(e && e.stack || "").split("\n").slice(0,3).join(" · "); govde = `${topbar(`<h1 class="ttl">Sayfa açılamadı</h1>`)}<div class="page"><div class="card"><p>Bu sayfa çizilirken bir hata oldu. Bu ekranın görüntüsünü Claude'a gönder.</p><p class="small faint" style="word-break:break-all">${esc(S.view)} · ${esc(String(e && e.message || e))}</p><p class="small faint" style="word-break:break-all">${esc(yer)}</p><button class="btn pri" data-act="go" data-v="ozet">Özet'e dön</button></div></div>`; }
   return `<div class="shell">${govde}</div>` + navHTML([["ozet","home","Özet"],["sinif","users","Sınıf"],["program","cal","Haftalık Program",true],["gorusme","clock","Görüşmeler",false,gunGorusme(today()).filter(g=>g.durum==="planli").length],["daha","more","Daha Fazla",false,unread]]);
@@ -4927,6 +4926,8 @@ document.addEventListener("click", e=>{
   if(a && a.startsWith("msg") && msgAct(a, b, v)) return;
   if(a && a.startsWith("kmk") && A()){ if(a==="kmkyenile"){ KMK.prog = null; KMK.ogr = null; kmkYukle(); render(); } else if(a==="kmkekle") kmkEkleSheet(); else if(a==="kmkdetay") kmkDetay(b.dataset.id); else if(a==="kmkis") kmkIslem(b.dataset.id, b.dataset.v, b.dataset.d); return; }
   if(a==="kacaksil" && A()){ const uid = b.dataset.id, nid = b.dataset.n; sheet(`<h3>Kaçak hesabı sil</h3><p class="muted">Bu hesap senin açmadığın bir kayıt. Silersen giriş yapamaz.</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Sil</button></div>`, async ()=>{ closeSheet(); try{ await callFn("ogrenciSil", {uid}); if(nid && S.notifs.has(nid)) await deleteDoc(doc(fdb,"notifs",nid)); toast("Hesap silindi"); }catch(e){ toast("Silinemedi: " + (e.message||"")); } }); return; }
+  if(a==="kdoneri"){ kdGonder(v); return; }
+  if(a==="kdtemizle"){ kdYukle(); KD.m = []; KD.kalan = null; kdKaydet(); render(); return; }
   if(a && a.startsWith("km") && kmAct(a, b, v)) return;
   if(a==="aiekhak" && A()){ aiEkHak(b.dataset.id); return; }
   if(a==="aipyenile" && A()){ aipYukle(); render(); return; }

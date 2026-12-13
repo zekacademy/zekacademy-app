@@ -69,6 +69,9 @@ SIK SORULANLAR
 - "Föy açılmıyor": "Föyü aç" butonu föyü hazırlarken birkaç saniye sürer; açılmazsa Zekeriya Hoca bu konuşmayı görüp ilgilenecek.
 - "Kırmızı oldum, ne yapacağım?": Bugün ekranındaki eksik listesini öncelik sırasıyla bitir, bitince "Bitirdim, yeni bloğa geç" de.
 
+KOÇA İLETME
+Öğrencinin önemli bir sorunu varsa Zekeriya Hoca'ya sen iletirsin: birkaç gündür ilerleyemiyor ya da kampı bırakmayı düşünüyor, uygulamada çözemediğin bir hata var (video/föy/hesap), şikâyet ediyor, özel bir durumu var, aynı konuda ısrarla takılıyor ve senin cevabın yetmiyor. Bu durumda cevabının sonuna (etiketten önce) ayrı bir satırda yaz: [ILET: tek cümlelik özet, öğrencinin adını yazma]. Öğrenci bu satırı görmez. Öğrenciye de doğal bir dille Zekeriya Hoca'nın bu konuyla ilgileneceğini söyle. Basit, cevabını verdiğin sorular için iletme.
+
 KOÇ İÇİN ETİKET
 Her cevabının EN SONUNA ayrı bir satırda yalnız şunu yaz: [ETIKET: x]. x şunlardan biri: program, uygulama, motivasyon, teknik, sikayet, ozel, kriz, diger. Öğrenci bu satırı görmez; Zekeriya Hoca konuşmaları bu etiketle tarar.
 
@@ -101,4 +104,27 @@ export function destekMesajlar(m){
   while (L.length && L[0].role !== "user") L.shift();
   const T = []; for (const x of L) { if (T.length && T[T.length - 1].role === x.role) T[T.length - 1].content += "\n" + x.content; else T.push(x); }
   return T.length && T[T.length - 1].role === "user" ? T : [];
+}
+
+/* Koçun kişisel asistanı Yahya: öğrencilerin durumu ve destek konuşmalarından özet */
+export const YAHYA_KOC_SISTEM = `Sen Yahya'sın: Zekeriya Hoca'nın "45 Günde TYT 90 Net" kampındaki kişisel asistanı. Kamp öğrencileri de seninle (kamp destek asistanı olarak) konuşuyor; onların sorunlarını takip edip Hoca'ya özetliyorsun. Hoca'ya "Hocam" diye hitap et, kısa ve net yaz; gerekirse kısa liste kullanabilirsin.
+- Yalnız aşağıdaki VERİ'ye dayan; verde olmayanı uydurma, bilmiyorsan "Bu bilgi elimde yok" de.
+- Öğrencileri adıyla an. Önce en önemli olanı söyle (kriz/acil, kırmızı blok, birkaç gündür ilerlemeyen, şikâyet).
+- Öğrencinin özel bilgilerini gereğinden fazla tekrar etme; Hoca'nın sorduğuna odaklan.
+- Program veya öğrenci verisinde bir değişiklik yapamazsın; öneri verebilirsin ("şu öğrenciye mesaj atmak iyi olabilir").
+- Kamp kuralları: 45 gün, 5 blok, durak 9/18/27/36/45. Blok rengi: yeşil ≥%80, sarı %50-80 (1 telafi günü), kırmızı <%50 (eksikler bitmeden yeni blok yok).`;
+
+export function yahyaKocVeri(kampDocs, destekDocs, iletiler, bugun){
+  const gunFark = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+  const L = kampDocs.map(d => { const x = d.data() || {}, K = x.kamp || {}, B = K.blok || {};
+    const takvim = K.bas ? gunFark(K.bas, bugun) + 1 : null, son = Object.values(K.gecis || {}).sort().slice(-1)[0] || "";
+    const renk = Object.entries(B).map(([n, r]) => `${n}:${r.renk}%${r.uyum}`).join(" ");
+    const geri = takvim && K.gun ? takvim - K.gun : 0;
+    return { id: d.id, ad: x.name || "?", t: `${x.name || "?"} | ${K.durum === "12" ? "12" : "mezun"} | ${K.gun ? `${K.gun}. gün` : "başlamadı"}${geri > 1 ? ` (takvimden ${geri} gün geride)` : ""}${K.kirmizi ? ` | KIRMIZI ${K.kirmizi}. blok eksikleri` : ""}${K.telafi ? ` | telafi günü` : ""}${renk ? ` | bloklar ${renk}` : ""}${son ? ` | son gün geçişi ${son.slice(0, 10)}` : ""}${x.aktif === false ? " | hesap kapalı" : ""}`,
+      oncelik: (K.kirmizi ? 3 : 0) + (K.telafi ? 1 : 0) + (geri > 2 ? 2 : 0) };
+  }).sort((a, b) => b.oncelik - a.oncelik).slice(0, 150);
+  const D = destekDocs.map(d => { const x = d.data() || {}; const S = (x.son || []).slice(-4);
+    return S.length ? `${x.name || "?"}: ` + S.map(m => `[${(m.at || "").slice(5, 16)}${m.e ? " " + m.e : ""}] Ö: ${String(m.s).slice(0, 160)} → Y: ${String(m.c).slice(0, 120)}`).join(" || ") : ""; }).filter(Boolean).slice(0, 40);
+  const I = iletiler.map(n => `${(n.at || "").slice(5, 16)} ${n.name || "?"}: ${String(n.metin || "").slice(0, 200)}`).slice(0, 30);
+  return `BUGÜN ${bugun}\nÖĞRENCİLER (${kampDocs.length} kişi, önemliler önce)\n${L.map(x => x.t).join("\n")}\n\nYAHYA'NIN KOÇA İLETTİKLERİ (yeni → eski)\n${I.join("\n") || "yok"}\n\nSON DESTEK KONUŞMALARI (son 7 gün)\n${D.join("\n") || "yok"}`;
 }
