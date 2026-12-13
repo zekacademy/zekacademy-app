@@ -7,7 +7,7 @@ import { getFirestore, initializeFirestore, persistentLocalCache, persistentMult
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import { firebaseConfig, vapidKey } from "./firebase-config.js";
-import { ZEK, zekRng, zekGun } from "./zek.js";
+import { ZEK, zekRng, zekGun, KAMP_ZEK, kampZekGun } from "./zek.js";
 const fbApp = initializeApp(firebaseConfig);
 /* Koçun "Demo öğrenci" önizlemesi açıkken hiçbir şey veritabanına yazılmaz */
 const onzYok = () => Promise.resolve();
@@ -355,7 +355,7 @@ function bakimBekle(need, n=0){ if(!S.ready || S.role!=="admin") return; if(!nee
   setTimeout(()=>{ duzenSabitle(); kitapCizelgeTemizle(); organikBol(); setTimeout(kitapAyir, 800); }, 1500); }
 function checkReady(need){ if(!S.ready && need.every(k=>loaded[k])){ S.ready = true; geriKoruma(); if(S.role==="admin"){ bakimBekle(need); setTimeout(()=>watchSorular(query(collection(fdb,"sorular"), where("durum","==","bekliyor"))), 1200); } if(S.role==="student") startStudent(S.me); openDeepLink(); render(); pushSupported().then(()=>{ refreshPush(); render(); }); } }
 function openDeepLink(){ const v = new URLSearchParams(location.search).get("ac"); if(!v) return; if(v==="program"){ S.view="program"; S.pmode="gun"; S.day=today(); if(st()) S.week=curStart(st()); } else if(v==="bildirim") S.view="bildirim"; else if(v==="sorular" && !A()){ S.view="sorular"; S.sqf="bekliyor"; } else if(v==="hikaye" && A()) S.view="hikaye"; else if(v==="karne" && !A()){ S.view="daha"; setTimeout(()=>openSheet("hkarne"), 300); } else if(v==="grup" && !A()) S.view="grup"; else if(v==="socoz"){ S.view="socoz"; setTimeout(szKullanimYukle, 1500); } else if(v==="mesaj"){ S.view = A() ? "mesajlar" : "mesaj"; } else if(v.startsWith("sohbet-") && A()){ S.msgSid = v.slice(7); S.view = "sohbet"; } else if(v==="ayarlar" && A()) S.view="ayarlar"; history.replaceState(null, "", "/"); }
-function stopWatching(){ OGR = "students"; msgKapat(); S.sohbet = new Map(); unsubs.forEach(u=>{ try{ u(); }catch(e){} }); unsubs = []; for(const k in SQK) delete SQK[k]; S.sorular = new Map(); BASE.clear(); for(const k in loaded) delete loaded[k]; for(const k in sunucu) delete sunucu[k]; S.students.clear(); S.notifs.clear(); S.cnotes.clear(); S.gorus.clear(); grupTemizle(); S.ready = false; }
+function stopWatching(){ OGR = "students"; KD.m = null; KD.kalan = null; KD.yuk = false; KD.sahip = ""; msgKapat(); S.sohbet = new Map(); unsubs.forEach(u=>{ try{ u(); }catch(e){} }); unsubs = []; for(const k in SQK) delete SQK[k]; S.sorular = new Map(); BASE.clear(); for(const k in loaded) delete loaded[k]; for(const k in sunucu) delete sunucu[k]; S.students.clear(); S.notifs.clear(); S.cnotes.clear(); S.gorus.clear(); grupTemizle(); S.ready = false; }
 
 /* Öğrencinin kaydı hangi koleksiyonda: koçluk (students) mı kamp mı. İkisi de varsa kamp adresinde kamp açılır (12 Aralık 2026). */
 const KAMP_HOST = /^kamp\./.test(location.hostname) || new URLSearchParams(location.search).get("kamp")==="1";
@@ -1105,8 +1105,10 @@ function kmProgram(s){ const K = kmK(s), gun = +K.gun || 1, sec = S.kmPg || gun,
 function kmYahyaKart(){ return `<button class="card kmdesk" data-act="go" data-v="destek"><img src="/yahya.jpg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya'ya sor <span class="kmdesb">Kamp asistanı</span></b><small>Programın ya da uygulamayla ilgili takıldığın her şeyi sor. Konuşmaları Zekeriya Hoca da görür.</small></div>${icon("chev","sm")}</button>`; }
 /* Destek asistanı (Claude): sohbet bu cihazda saklanır, son 10 mesaj bağlam olarak gider */
 const KD = { m:null, yuk:false, kalan:null };
-function kdYukle(){ if(KD.m) return; try{ KD.m = JSON.parse(localStorage.getItem("zk-destek-"+S.me) || "[]"); }catch(e){ KD.m = []; } if(!Array.isArray(KD.m)) KD.m = []; }
-function kdKaydet(){ try{ localStorage.setItem("zk-destek-"+S.me, JSON.stringify(KD.m.slice(-40))); }catch(e){} }
+/* Sohbet bu cihazda kişi ve role göre ayrı saklanır (koç ve öğrenci aynı cihazda girse de karışmaz) */
+const kdAnahtar = () => "zk-destek-" + (A() ? "koc" : "ogr") + "-" + (S.me || "");
+function kdYukle(){ if(KD.m && KD.sahip === kdAnahtar()) return; KD.sahip = kdAnahtar(); try{ KD.m = JSON.parse(localStorage.getItem(KD.sahip) || "[]"); }catch(e){ KD.m = []; } if(!Array.isArray(KD.m)) KD.m = []; KD.kalan = null; }
+function kdKaydet(){ try{ localStorage.setItem(KD.sahip || kdAnahtar(), JSON.stringify(KD.m.slice(-40))); }catch(e){} }
 function kmDestek(s){ kdYukle(); const koc = A();
   const oneri = koc ? ["Bugün kimlerin önemli bir sorunu var?", "Kırmızı ya da telafideki öğrenciler kim?", "Son günlerde en çok neye takılıyorlar?", "Kimler birkaç gündür ilerlemiyor?"] : ["Bugün neler kaldı, hangisinden başlayayım?", "Sarı blok ne demek, telafi günü nasıl işliyor?", "Föyü nasıl açarım?", "Hata defterine soru nasıl eklerim?"];
   const son = [...KD.m].reverse().find(m => m.r==="u");
@@ -1125,7 +1127,8 @@ function kmDestek(s){ kdYukle(); const koc = A();
 const kdBekle = ms => new Promise(ok => setTimeout(ok, ms));
 const kdSure = t => { const n = String(t).length, r = Math.random(); return n < 90 ? 3000 + r*2000 : n < 200 ? 6000 + r*4000 : Math.min(20000, 12000 + r*8000); };
 function kdBol(t){ const P = String(t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); const out = [];
-  for(const p of P){ const C = p.match(/[^.!?…]+[.!?…]+["”']?\s*|[^.!?…]+$/g) || [p]; if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join("").trim()); }
+  /* Cümle sonu: nokta/ünlem/soru + boşluk + büyük harf ya da tırnak ("9. gün", "1. blok" gibi sıra sayıları bölünmez) */
+  for(const p of P){ const C = p.split(/(?<=[.!?…]["”']?)\s+(?=["“'(]?[A-ZÇĞİÖŞÜ])/).filter(Boolean); if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join(" ").trim()); }
   while(out.length > 4){ const a = out.pop(); out[out.length-1] += " " + a; } return out.length ? out : [String(t)]; }
 async function kdGonder(t){ t = String(t||"").trim(); if(!t || KD.yuk) return; kdYukle();
   const u = {r:"u", t}; KD.m.push(u); KD.yuk = true; KD.yazi = false; kdKaydet(); render(); kdAsagi();
@@ -2050,13 +2053,13 @@ function grupTemizle(){ GR.list = new Map(); GR.canli = new Map(); GR.un = new M
 /* Öğrenci tarafında bir grubun üyeleri (sadece hâlâ üye olanlar; kendisi her zaman en güncel haliyle) */
 function grUyeler(gid){ const g = GR.list.get(gid); if(!g) return []; const C = GR.canli.get(gid) || new Map(), s = st();
   const L = (g.uyeler||[]).map(u=> u===S.me ? {...ogrOzet(u, s), ben:true} : C.has(u) ? {...uyeOzet({uid:u, ...C.get(u), av:C.get(u).avatar || avVarsayilan(u)})} : null).filter(Boolean).filter(x=>x.ben || x.takma);
-  L.forEach((x,i)=>{ x.sira = i*1.6; }); return zekVar(g) ? [...L, ...zekBotlar()] : L; }
+  L.forEach((x,i)=>{ x.sira = i*1.6; }); return zekVar(g) ? [...L, ...zekBotlar()] : KAMP() ? [...L, ...zekBotlar(KAMP_ZEK, kampZekGun, "__kzek")] : L; }
 /* Zek AI çalışma arkadaşları (Premium Sınıf): cihazda, tarih + kimlikten hesaplanır; veritabanına yazılmaz. Herkes aynı anda aynı şeyi görür. */
 const zekVar = g => !!(g && g.oto && g.zek !== false);
-function zekBotlar(){ const t = today(), simdi = new Date(), dkNow = simdi.getHours()*60 + simdi.getMinutes() + simdi.getSeconds()/60, gece = new Date(t+"T00:00:00").getTime();
-  return ZEK.map((z, i)=>{ const [takma, cins, , , cihaz, , av] = z, u = "__zek"+i, gunler = {};
-    for(let j=1;j<=13;j++){ const d = gEkle(t,-j); gunler[d] = zekGun(i, d).reduce((a,[b,e])=>a+e-b, 0); }
-    const O = zekGun(i, t); let bitti = 0, basla = null, ders = "";
+function zekBotlar(L0 = ZEK, gunF = zekGun, pfx = "__zek"){ const t = today(), simdi = new Date(), dkNow = simdi.getHours()*60 + simdi.getMinutes() + simdi.getSeconds()/60, gece = new Date(t+"T00:00:00").getTime();
+  return L0.map((z, i)=>{ const [takma, cins, , , cihaz, , av] = z, u = pfx+i, gunler = {};
+    for(let j=1;j<=13;j++){ const d = gEkle(t,-j); gunler[d] = gunF(i, d).reduce((a,[b,e])=>a+e-b, 0); }
+    const O = gunF(i, t); let bitti = 0, basla = null, ders = "";
     O.forEach(([b,e,ds])=>{ if(e <= dkNow) bitti += e-b; else if(b <= dkNow){ basla = gece + b*60000; ders = ds; } });
     const temel = avVarsayilan(u), sl = SAC_CINS[cins].filter(x=>x!=="bere" && x!=="kel");
     return {...uyeOzet({uid:u, takma, av:{...temel, cins, sac: sl.includes(av.sac) ? av.sac : sl[0], ...av}, basla, ders, cihaz: basla ? cihaz : "", gun:t, bugunDk:Math.round(bitti), gunler}), zek:true, sira:i*1.6+0.8}; }); }
@@ -2130,6 +2133,7 @@ function pGrup(s){ const head = topbar(`<h1 class="ttl">Sınıf</h1>`);
     ${GR.list.size>1 ? `<div class="pills">${[...GR.list].map(([id,x])=>`<button class="btn sm ${id===gid?"pri":""}" data-act="grsec" data-v="${id}">${esc(x.ad)}</button>`).join("")}</div>` : ""}
     ${(ODR = GR.odul.get(gid) || null, odulKart(L))}
     ${kocSinifKart(gid, g)}
+    ${KAMP() ? `<p class="faint" style="font-size:11px;text-align:center;margin:0 12px;opacity:.8">Sınıfta motivasyon için 20 Zek AI çalışma arkadaşı da var; haftalık ödüller yalnız gerçek öğrencilere verilir.</p>` : ""}
     <div class="card ghero"><div class="ghh"><div><small>ÇALIŞMA GRUBU</small><h2>${esc(g.ad)}</h2><span class="gonl"><i></i><b class="num">${on}</b> kişi şu an çalışıyor · ${L.length} üye</span></div>
       <div class="gyig">${L.filter(x=>x.canli).slice(0,4).map(x=>grAvatar(x.ben?(x.takma||"Sen"):x.takma, x.uid, true)).join("")}</div></div>
       ${ben ? `<div class="benk"><div class="ksah ${ben.canli?"on":""} ${ben.bugun>=ALEV_DK?"alev":""} ${ben.lig?"l-"+ben.lig.k:""}" style="--gc:${avRenk(S.me)}">${ben.bugun>=ALEV_DK?`<span class="kalev">${ALEV_SVG}</span>`:""}${ben.canli?"":`<span class="kzz">z<small>z</small></span>`}<span class="kisik"></span>${ligArka(ben)}${karakterSVG(ben.av, ben.canli)}${masaSVG(ben)}</div>
