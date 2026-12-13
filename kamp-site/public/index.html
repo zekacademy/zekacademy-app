@@ -569,11 +569,11 @@ footer.f a{color:var(--neon)}
 #sim>.st2:nth-child(n+5){display:none}#sim.all>.st2{display:block}
 }
 @media(max-width:600px){#rv{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px!important;margin:0 -16px;padding:4px 16px 14px;scroll-padding-inline:16px}#rv>.rv2{flex:0 0 84%;scroll-snap-align:center}.rv2 p{font-size:13.5px!important}}
-#gal .shot{flex:0 0 250px;padding:14px;background:linear-gradient(180deg,#F3FAF5,#fff)}
+#gal .shot{flex:0 0 250px;min-width:0;max-width:250px;padding:14px;background:linear-gradient(180deg,#F3FAF5,#fff)}
 #gal .tf{background:#0B1F14;border-radius:34px;padding:7px;box-shadow:0 22px 40px -22px rgba(11,59,36,.6)}
-#gal .tf img{border-radius:28px;border:0}
+#gal .tf img{width:100%;height:auto;display:block;border-radius:28px;border:0}
 #gal .shot h3{font-size:17px;margin:14px 4px 4px}#gal .shot p{font-size:13.5px;margin:0 4px 4px;line-height:1.45}
-@media(max-width:600px){#gal .shot{flex-basis:200px;padding:10px}#gal .tf{border-radius:28px;padding:6px}#gal .tf img{border-radius:23px}#gal .shot h3{font-size:15px}#gal .shot p{font-size:12.5px}}
+@media(max-width:600px){#gal .shot{flex-basis:200px;max-width:200px;padding:10px}#gal .tf{border-radius:28px;padding:6px}#gal .tf img{border-radius:23px}#gal .shot h3{font-size:15px}#gal .shot p{font-size:12.5px}}
 .qgrid{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .qa{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px -24px rgba(11,59,36,.45);transition:transform .25s,box-shadow .25s;overflow:hidden}
 .qa:hover{transform:translateY(-3px);box-shadow:0 20px 40px -22px rgba(11,59,36,.5)}
@@ -960,13 +960,13 @@ footer.f a{display:inline-block;padding:11px 0}
 </style>
 <style id="anim">
 /* Hafif geçiş animasyonları (13 Aralık 2026): bölümler kaydırdıkça yumuşakça belirir, kartlar sırayla gelir */
-.rv{opacity:0;transform:translateY(22px);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--rvi,0)*80ms)}
-.rv.in{opacity:1;transform:none}
+.zka{opacity:0;transform:translateY(22px);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--zki,0)*80ms)}
+.zka.zkin{opacity:1;transform:none}
 .hx>*{animation:hxIn .8s cubic-bezier(.2,.7,.2,1) both}.hx>*:nth-child(2){animation-delay:.08s}.hx>*:nth-child(3){animation-delay:.16s}.hx>*:nth-child(4){animation-delay:.24s}.hx>*:nth-child(5){animation-delay:.32s}.hx>*:nth-child(n+6){animation-delay:.4s}
 @keyframes hxIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:hover{transform:translateY(-2px);filter:brightness(1.05)}
-.rv.in.kart{transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .3s ease,box-shadow .3s ease}.rv.in.kart:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.08)}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.hx>*{animation:none}a.pill:hover,.rv.in.kart:hover{transform:none}}
+.zka.zkin.kart{transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .3s ease,box-shadow .3s ease}.zka.zkin.kart:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.08)}
+@media (prefers-reduced-motion:reduce){.zka{opacity:1;transform:none;transition:none}.hx>*{animation:none}a.pill:hover,.zka.zkin.kart:hover{transform:none}}
 </style>
 <script>
 (function(){ if(!('IntersectionObserver' in window)) return;
@@ -979,10 +979,10 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
         if((cs.display==='grid' || cs.display==='flex') && n >= 2 && n <= 9 && !/auto|scroll/.test(cs.overflowX)){ var i = 0; L.pop(); [].forEach.call(el.children, function(c){ L.push([c, i++, 1]); }); }
       });
     });
-    var ob = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); ob.unobserve(e.target); } }); }, {rootMargin:'0px 0px -6% 0px', threshold:0.01});
-    addEventListener('scroll', function(){ if(innerHeight + scrollY >= document.documentElement.scrollHeight - 40) document.querySelectorAll('.rv:not(.in)').forEach(function(e){ e.classList.add('in'); }); }, {passive:true});
+    var ob = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('zkin'); ob.unobserve(e.target); } }); }, {rootMargin:'0px 0px -6% 0px', threshold:0.01});
+    addEventListener('scroll', function(){ if(innerHeight + scrollY >= document.documentElement.scrollHeight - 40) document.querySelectorAll('.zka:not(.zkin)').forEach(function(e){ e.classList.add('zkin'); }); }, {passive:true});
     L.forEach(function(x){ var el = x[0], r = el.getBoundingClientRect(); if(r.top < innerHeight*0.92) return; /* ilk ekrandakiler hemen görünür */
-      el.classList.add('rv'); if(x[2]) el.classList.add('kart'); el.style.setProperty('--rvi', Math.min(x[1], 6)); ob.observe(el); });
+      el.classList.add('zka'); if(x[2]) el.classList.add('kart'); el.style.setProperty('--zki', Math.min(x[1], 6)); ob.observe(el); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', kur); else kur();
 })();
