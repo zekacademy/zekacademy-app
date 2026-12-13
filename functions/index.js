@@ -16,7 +16,6 @@ import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hati
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
 import { DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, destekBaglam, destekMesajlar } from "./destek.js";
-import * as functionsV1 from "firebase-functions/v1";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -838,16 +837,24 @@ export const kampYonet = onCall(async (req) => {
   throw new HttpsError("invalid-argument", "Bilinmeyen işlem.");
 });
 
-/* Kaçak kayıt alarmı: Firebase'de koçun açmadığı bir hesap oluşursa (2 dk içinde öğrenci/kamp kaydı yoksa) koça bildirim */
-export const kacakKayit = functionsV1.runWith({ timeoutSeconds: 200, memory: "256MB" }).region("europe-west3").auth.user().onCreate(async (user) => {
-  if (!user || user.email === COACH_EMAIL) return;
-  await new Promise(ok => setTimeout(ok, 120e3));
-  const [o, k] = await Promise.all([db.doc(`students/${user.uid}`).get(), db.doc(`kamp/${user.uid}`).get()]);
-  if (o.exists || k.exists) return;
-  const ad = String(user.email || user.uid).replace(/@app\.zekacademy\.com$/, "");
-  logger.warn("Kaçak kayıt", { uid: user.uid });
-  await db.collection("notifs").add({ type: "kacak", sid: user.uid, name: ad, at: new Date().toISOString(), read: false });
-  const tokens = await coachTokens(), mid = yeniMid();
-  const r = await pushTo(tokens, "⚠️ Kaçak kayıt", `Senin açmadığın bir hesap oluşturuldu: ${ad}. Bildirimler'den bakabilirsin.`, "/?ac=bildirim", mid);
-  await kocBildirimDurum("Kaçak kayıt", tokens, r, mid);
+/* Kaçak kayıt alarmı: 30 dakikada bir, son kontrolden beri açılan giriş hesaplarına bakar; koçun açmadığı
+   (öğrenci ya da kamp kaydı olmayan) hesap varsa koça bildirim gönderir. Yeni hesap 10 dakikadan gençse bir sonraki tura kalır. */
+export const kacakKayit = onSchedule({ schedule: "*/30 * * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+  const ref = db.doc("system/kacakKayit"), son = ((await ref.get()).data() || {}).son || Date.now() - 60 * 60e3;
+  const sinir = Date.now() - 10 * 60e3, yeni = [];
+  let sayfa;
+  do { const r = await getAuth().listUsers(1000, sayfa); sayfa = r.pageToken;
+    for (const u of r.users) { const t = Date.parse(u.metadata.creationTime); if (t > son && t <= sinir && u.email !== COACH_EMAIL) yeni.push(u); }
+  } while (sayfa);
+  for (const u of yeni) {
+    const [o, k] = await Promise.all([db.doc(`students/${u.uid}`).get(), db.doc(`kamp/${u.uid}`).get()]);
+    if (o.exists || k.exists) continue;
+    const ad = String(u.email || u.uid).replace(/@app\.zekacademy\.com$/, "");
+    logger.warn("Kaçak kayıt", { uid: u.uid });
+    await db.collection("notifs").add({ type: "kacak", sid: u.uid, name: ad, at: new Date().toISOString(), read: false });
+    const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, "⚠️ Kaçak kayıt", `Senin açmadığın bir hesap oluşturuldu: ${ad}. Bildirimler'den bakabilirsin.`, "/?ac=bildirim", mid);
+    await kocBildirimDurum("Kaçak kayıt", tokens, r, mid);
+  }
+  await ref.set({ son: sinir, at: new Date().toISOString() }, { merge: true });
 });
