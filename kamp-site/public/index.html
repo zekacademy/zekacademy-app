@@ -1238,7 +1238,7 @@ const S=[['Elif A.','M',22,70],['Zeynep K.','M',37,81],['Efe V.','M',42,84],['Bu
 const X=v=>(v/120*100).toFixed(2)+'%';
 /* Sonuç kartları + detay: 45 günlük deneme grafiği (başlangıçtan kamp sonuna, inişli çıkışlı; her öğrenci için sabit) */
 const SNG=[0,5,9,14,18,23,27,32,36,41,45];
-function snSeri(r,i){let t=(i+1)*9301+r[2]*49297;const rnd=()=>{t=(t*9301+49297)%233280;return t/233280};const a=r[2],b=r[3],L=SNG.map((g,k)=>{if(k===0)return a;if(k===SNG.length-1)return b;const p=g/45,taban=a+(b-a)*(1-Math.pow(1-p,1.35));const amp=Math.min(8,3+(b-a)*.14)+rnd()*2.5,salin=(k%2?1:-1)*amp*(k>7?.6:1);return Math.max(a-4,Math.min(b+3,Math.round(taban+salin)))});return L}
+function snSeri(r,i){let t=(i+1)*9301+r[2]*49297;const rnd=()=>{t=(t*9301+49297)%233280;return t/233280};const a=r[2],b=r[3],L=SNG.map((g,k)=>{if(k===0)return a;if(k===SNG.length-1)return b;const p=g/45,taban=a+(b-a)*(1-Math.pow(1-p,1.35));const amp=(2+(b-a)*.16)*(.35+rnd()*.9),salin=(rnd()*2-1)*amp;return Math.max(a+1,Math.min(b-1,Math.round(taban+salin)))});return L}
 function snGrafik(L){const W=520,H=230,pl=34,pr=14,pt=16,pb=30,mn=Math.max(0,Math.min(...L)-8),mx=Math.min(120,Math.max(...L,90)+6),x=k=>pl+(W-pl-pr)*SNG[k]/45,y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
 const d=L.map((v,k)=>(k?'L':'M')+x(k).toFixed(1)+','+y(v).toFixed(1)).join(' ');const ar=d+` L${x(L.length-1).toFixed(1)},${H-pb} L${x(0).toFixed(1)},${H-pb}Z`;
 let gr='';for(let v=Math.ceil(mn/20)*20;v<=mx;v+=20)gr+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#8FC4A1">${v}</text>`;
