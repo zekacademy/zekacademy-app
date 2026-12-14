@@ -93,6 +93,7 @@ const ADMIN_U = "zekacademy";
 
 /* ---------- İkonlar ---------- */
 const IC = {
+  download:'<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   pause:'<path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -849,7 +850,7 @@ function pSorular(s, sid_){ const L = soruList(sid_), f = S.sqf || "bekliyor", G
   const bek = L.filter(([,q])=>q.durum!=="cozuldu").length;
   const head = A() ? "" : topbar(`<h1 class="ttl">${KAMP() ? "Hata defteri" : "Takıldığım sorular"}</h1>`, `<button class="iconbtn" data-act="sheet" data-v="soruekle" aria-label="Soru ekle">${icon("plus")}</button>`, `<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button>`);
   return `${head}<div class="page ${A()?"wide":""}" style="${A()?"padding:0;max-width:none;width:100%":""}">
-    ${A()?"":KAMP()?`${bugunSorularKart()}<div class="card note"><span class="av">📒</span><div><b>Yanlışlarını ve önemli boşlarını biriktir</b><div class="muted small">Fotoğrafını çek, zor, orta ya da kolay diye işaretle. Zamanı gelince Periyodik Günlük Tekrar'da geri gelir. Çözemediğini ZEK AI'a çözdür.</div></div></div>`:`<div class="card note"><span class="av">❓</span><div><b>Çözemediğin soruyu biriktir</b><div class="muted small">Fotoğrafını çek, dersini seç ve burada biriktir. Çözdüğünde “çözüldü” yap.</div></div></div>
+    ${A()?"":KAMP()?`${bugunSorularKart()}<div class="card note"><span class="av">📒</span><div><b>Yanlışlarını ve önemli boşlarını biriktir</b><div class="muted small">Fotoğrafını çek, zor, orta ya da kolay diye işaretle. Zamanı gelince Periyodik Günlük Tekrar'da geri gelir. Çözemediğini ZEK AI'a çözdür.</div></div></div>${aiAcik(S.me) ? `<button class="zkders" data-act="go" data-v="socoz"><img src="/zekai-cozuyor.webp" alt="" width="84" height="84"><span><b>ZEK AI'a sor</b><em>ÇÖZEMEDİĞİN SORUNUN FOTOĞRAFINI ÇEK</em></span>${icon("chev")}</button>` : ""}`:`<div class="card note"><span class="av">❓</span><div><b>Çözemediğin soruyu biriktir</b><div class="muted small">Fotoğrafını çek, dersini seç ve burada biriktir. Çözdüğünde “çözüldü” yap.</div></div></div>
     <button class="btn pri full" data-act="sheet" data-v="soruekle">${icon("plus","sm")} Soru ekle</button>`}
     <div class="seg" style="width:100%;max-width:520px;align-self:center"><button data-act="sqf" data-v="bekliyor" aria-pressed="${f==="bekliyor"}">Bekleyen ${bek}</button><button data-act="sqf" data-v="cozuldu" aria-pressed="${f==="cozuldu"}">Çözülen ${L.length-bek}</button><button data-act="sqf" data-v="tum" aria-pressed="${f==="tum"}">Tümü</button></div>
     ${G.length ? `<div class="sqgrid">${G.map(([id,q])=>soruKart(id,q)).join("")}</div>` : `<div class="empty">${L.length ? "Bu filtrede soru yok." : (A() ? "Öğrenci henüz soru eklemedi." : "Henüz soru eklemedin. Takıldığın ilk soruyu ekle.")}</div>`}
@@ -995,7 +996,7 @@ function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = 
   const foy = kmFoyDosyalar(x.metin);
   const video = !x.url || yt ? "" : /^demo:/.test(x.url) ? `<button type="button" class="kmvid" data-act="kmdemovid">${icon("play","xs")} Aç</button>` /* demo programında gerçek video yok */
     : href ? `<a class="kmvid" href="${href}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
-  const foyBtn = foy.map((f, i) => `<button type="button" class="kmvid kmfoy" data-act="kmfoyac" data-v="${esc(f)}" data-t="${esc(x.metin)}">${icon("book","xs")} ${foy.length > 1 ? `${i+1}. kısım` : "Föyü aç"}</button>`).join("");
+  const foyBtn = foy.map((f, i) => `<button type="button" class="kmvid kmfoy" data-act="kmfoyac" data-v="${esc(f)}" data-t="${esc(x.metin)}">${icon("book","xs")} ${foy.length > 1 ? `${i+1}. kısım` : "Föyü aç"}</button><button type="button" class="kmvid kmfoy kmfoyin" data-act="kmfoyindir" data-v="${esc(f)}" aria-label="Föyü indir${foy.length > 1 ? ` (${i+1}. kısım)` : ""}">${icon("download","xs")} İndir</button>`).join("");
   const metin = yt && !href ? `<button type="button" class="kmmt" data-act="kmdemovid">${esc(x.metin)}</button>` : href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener">${esc(x.metin)}</a>` : foy.length ? `<button type="button" class="kmmt" data-act="kmfoyac" data-v="${esc(foy[0])}" data-t="${esc(x.metin)}">${esc(x.metin)}</button>` : `<span>${esc(x.metin)}</span>`;
   return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${duzenle?"":"disabled"} data-act="kmisle" data-g="${gun}" data-id="${x.id}" role="checkbox" aria-checked="${ok}" aria-label="${esc(x.metin)}"></button>
     <div class="kmat">${metin}${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${kapak}${video}${foyBtn ? `<div class="kmfoyl">${foyBtn}</div>` : ""}${/hata defter/i.test(x.metin) ? `<button type="button" class="kmvid kmhd" data-act="go" data-v="sorular">${icon("checkc","xs")} Hata defterini aç</button>` : /soru havuz/i.test(x.metin) ? `<button type="button" class="kmvid" data-act="go" data-v="havuz">${icon("book","xs")} Soru havuzunu aç</button>` : ""}</div><div class="kmsag"><em>${fmtMin(x.dk)}</em>${kmSayacBtn(s, x, gun, ok)}</div></div>`; }
@@ -1004,6 +1005,17 @@ function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = 
 function kmYtId(u){ const d = String(u||"").match(/^demo:video:([A-Za-z0-9_-]{11})$/); if(d) return d[1];
   const m = String(u||"").match(/^https:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([A-Za-z0-9_-]{11})/); return m ? m[1] : ""; }
 /* Föy adımının PDF'leri: koçun yüklediği eşleme (kampProgram/foy), "Föy: <ad>" → ["foy-fiz/01-1-....pdf"] */
+/* Föy dosyası → Hızlı Tekrar konusu: foy-mat/04-ebob-ekok.pdf → tyt-mat "04"; foy-fiz/03-2-….pdf → tyt-fiz "3-2" (föyler bu kitaptan) */
+const KM_FOY_HT = {"foy-mat":"tyt-mat","foy-geo":"geo","foy-fiz":"tyt-fiz","foy-kim":"tyt-kim","foy-bio":"tyt-bio","foy-tar":"tyt-tar","foy-cog":"tyt-cog","foy-fel":"tyt-fel","foy-din":"tyt-din"};
+/* 13 Aralık 2026 kontrolü: 237 föyün 222'si Hızlı Tekrar sayfasıyla birebir aynı (başlık ve öğrenme hedefi). Coğrafya 14-15 harita atlası,
+   Türkçe dil bilgisinin sayfası yok: bunlar PDF açılır. Geometri: TYT-NN → NN, AYT-NN → 19+NN. */
+function kmFoyKonu(kod, dosya){ const ders = KM_FOY_HT[kod]; if(!ders) return null; dosya = String(dosya);
+  let id; const g = dosya.match(/^(TYT|AYT)-(\d{2})-/);
+  if(ders === "geo"){ if(!g) return null; id = String(+g[2] + (g[1] === "AYT" ? 19 : 0)).padStart(2, "0"); }
+  else { const m = dosya.match(/^(\d{2})-(?:(\d{1,2})-)?/); if(!m) return null; id = m[2] ? `${+m[1]}-${+m[2]}` : m[1]; }
+  if(ders === "tyt-cog" && +id >= 14) return null;
+  if(HT.index){ const d = HT.index.dersler.find(x => x.kod === ders); if(!d || !d.uniteler.some(u => u.hedefler.some(h => h.id === id))) return null; }
+  return {ders, id}; }
 function kmFoyDosyalar(m){ if(!KP.foy || !/^Föy: /.test(m||"")) return []; return (KP.foy[m.slice(5)] || []).filter(f => /^foy-[a-z]+\/[A-Za-z0-9][A-Za-z0-9-]*\.pdf$/.test(f)); }
 const KM_DERS_KOD = { "Türkçe":"tr", "Matematik":"mat", "Geometri":"geo", "Fizik":"fiz", "Kimya":"kim", "Biyoloji":"bio", "Coğrafya":"cog" };
 function kmSayacBtn(s, x, gun, ok){ const K = kmK(s); if(ok || window.ZK_ONZ) return ""; if(K.kirmizi || K.telafi ? !kmEksikler(s, K.kirmizi || K.telafi).some(y => y.gun===gun && y.id===x.id) : gun !== (+K.gun || 1)) return "";
@@ -1243,17 +1255,22 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmsurum": S.kmTd = kmK(s).durum; S.kmTk = kmK(s).kitap; S.kmSecim = true; window.scrollTo(0,0); render(); return true; /* seçim yalnız bellekte açılır; kayda "Kampa başla"/"Kaydet" ile yazılır */
     case "kmsecvazgec": S.kmSecim = false; render(); return true;
     case "kmyeniden": KP.hataAt = 0; KP.surum = null; render(); return true;
-    case "kmfoyac": { const [kod, dosya] = String(v||"").split("/"); if(kod && dosya){ toast("Föyün hazırlanıyor…"); kitapIndir(kod, dosya, String(b.dataset.t||"").replace(/^Föy: /, "")); } return true; }
+    case "kmfoyindir": { const [kod, dosya] = String(v||"").split("/"); if(kod && dosya) kmFoyIndir(kod, dosya); return true; }
+    case "kmfoyac": { const [kod, dosya] = String(v||"").split("/"), bas = String(b.dataset.t||"").replace(/^Föy: /, ""); if(!kod || !dosya) return true;
+      /* Föyün konusu Hızlı Tekrar'da varsa uygulama sayfası olarak açılır (koçluktaki gibi); PDF "Föyü aç (PDF)" düğmesinde. Yoksa PDF açılır. */
+      const k = kmFoyKonu(kod, dosya); if(k){ HT.foy = {kod, dosya, baslik:bas, ders:k.ders, don:S.view, y:window.scrollY}; HT.ders = k.ders; htAc(); S.view = "hizli"; htHedef(k.id); return true; }
+      toast("Föyün hazırlanıyor…"); kitapIndir(kod, dosya, bas); return true; }
     case "kmtbasla": { const gun = +b.dataset.g, id = b.dataset.id, x = kmAdimlar(kmGunVeri(gun)).find(y => y.id===id); if(!x) return true;
       const s0 = st(); if(s0 && s0.timer){ const r = sayacDurdur(false); if(r.added>0) toast(`Önceki sayaç durdu · +${fmtMin(r.added)}`); }
       const kod = KM_DERS_KOD[x.ders] || "";
       mutate(s=>{ s.timer = {start:Math.round(simdi()), cihaz:cihazTur(), cid:CIHAZ, ...(kod?{ders:kod}:{}), km:{gun, id}}; }); render(); toast("Kronometre başladı · bitince adımı işaretlemeyi unutma"); return true; }
     case "kmisle": { const gun = +b.dataset.g, id = b.dataset.id, x = kmAdimlar(kmGunVeri(gun)).find(y => y.id===id); if(!x) return true;
       const i = kmIsaret(s, gun, id);
-      if(i && typeof i === "object"){ sheet(`<h3>Test sonucun</h3><p class="muted small" style="margin:0">${esc(x.metin)}</p><p>${i.t?i.t+" test · ":""}${i.d||0} doğru · ${i.y||0} yanlış · ${i.b||0} boş</p><div class="acts"><button type="button" class="btn" data-act="kmisaretsil" data-g="${gun}" data-id="${id}">İşareti kaldır</button><button type="button" class="btn pri" data-act="kmtestduzen" data-g="${gun}" data-id="${id}">Düzenle</button></div>`); return true; }
+      if(i && typeof i === "object"){ sheet(`<h3>Test sonucun</h3><p class="muted small" style="margin:0">${esc(x.metin)}</p><p>${i.t?i.t+" test · ":""}${i.d||0} doğru · ${i.y||0} yanlış · ${i.b||0} boş</p>${i.y ? `<button type="button" class="btn full kmhdbtn" data-act="kmhdgit">${icon("checkc","sm")} Hata Defteri'ne git</button>` : ""}<div class="acts"><button type="button" class="btn" data-act="kmisaretsil" data-g="${gun}" data-id="${id}">İşareti kaldır</button><button type="button" class="btn pri" data-act="kmtestduzen" data-g="${gun}" data-id="${id}">Düzenle</button></div>`); return true; }
       if(i){ kmIsle(gun, id, null); return true; }
       if(x.tur==="test"){ openSheet("kmtest", b); return true; }
       kmSayacKapat(gun, id); kmIsle(gun, id, 1); return true; }
+    case "kmhdgit": closeSheet(); S.view = "sorular"; render(); window.scrollTo(0,0); return true;
     case "kmisaretsil": closeSheet(); kmIsle(+b.dataset.g, b.dataset.id, null); return true;
     case "kmtestduzen": closeSheet(); setTimeout(()=>openSheet("kmtest", b), 0); return true;
     case "kmtestatla": closeSheet(); kmSayacKapat(+b.dataset.g, b.dataset.id); kmIsle(+b.dataset.g, b.dataset.id, 1); return true;
@@ -1283,11 +1300,15 @@ function kmTestSheet(el){ const gun = +el.dataset.g, id = el.dataset.id, x = kmA
   const n = (x.metin.match(/ortalama (\d+) test/) || [])[1], o = kmIsaret(st(), gun, id), e = o && typeof o === "object" ? o : {};
   sheet(`<h3>Test sonucun</h3><p class="muted small" style="margin:0">${esc(x.metin)}</p>
     <div class="kmdybf">${n ? `<label>Kaç test<input name="t" type="number" min="1" max="20" inputmode="numeric" value="${e.t || n}"></label>` : ""}<label>Doğru<input name="d" type="number" min="0" max="400" inputmode="numeric" placeholder="0" value="${e.d ?? ""}"></label><label>Yanlış<input name="y" type="number" min="0" max="400" inputmode="numeric" placeholder="0" value="${e.y ?? ""}"></label><label>Boş<input name="b" type="number" min="0" max="400" inputmode="numeric" placeholder="0" value="${e.b ?? ""}"></label></div>
-    <p class="faint small">Yanlışlarını hata defterine eklemeyi unutma.</p>
+    <p class="faint small" style="margin-bottom:0">Kaydettikten sonra yanlışlarını Hata Defteri'ne eklersin.</p>
     <div class="acts"><button type="button" class="btn" data-act="kmtestatla" data-g="${gun}" data-id="${id}">Sonuç girmeden işaretle</button><button type="submit" class="btn pri">Kaydet</button></div>`,
     fd => { const v = k => Math.max(0, Math.min(400, Math.round(num(fd.get(k))||0))); const r = { d:v("d"), y:v("y"), b:v("b") }; if(n) r.t = Math.min(20, v("t")) || +n;
       const ust = (r.t || +n || 3) * 40; if(r.d + r.y + r.b > ust){ toast(`Toplam ${r.d+r.y+r.b} soru çok fazla görünüyor; sayıları kontrol et`); return; }
-      closeSheet(); kmSayacKapat(gun, id); kmIsle(gun, id, r.d+r.y+r.b ? r : 1); }); }
+      closeSheet(); kmSayacKapat(gun, id); kmIsle(gun, id, r.d+r.y+r.b ? r : 1);
+      if(r.y > 0) setTimeout(() => kmHataDefteriSor(r.y), 350); }); }
+/* Test sonucunda yanlış varsa: Hata Defteri'ne geçiş (yanlışları fotoğrafıyla eklemek için) */
+function kmHataDefteriSor(y){ sheet(`<div class="kmhds"><span class="kmhdi">${icon("checkc")}</span><h3>${y} yanlışın var</h3><p class="muted">Yanlışlarını şimdi Hata Defteri'ne ekle; zamanı gelince Periyodik Günlük Tekrar'da karşına çıkar. Çözemediğini ZEK AI'a sorabilirsin.</p></div>
+  <div class="acts"><button type="button" class="btn" data-close>Sonra</button><button type="button" class="btn pri" data-act="kmhdgit">Hata Defteri'ne ekle</button></div>`); }
 
 /* ---------- 45 Günde TYT · koç paneli (12 Aralık 2026) ----------
    Program dosyaları (mezun_acil.json, mezun_bs.json, 12_acil.json, 12_bs.json) ve blok notu havuzu (BLOK_NOTU_HAVUZU.md) buradan yüklenir.
@@ -2662,7 +2683,7 @@ KT.pdf = {};
 async function kitapIndir(kod, dosya, baslik){ if(KT.ilerle) return; const key = kod+"/"+dosya; KT.ilerle = key; render();
   try{ const lib = pdfjsYukle(); let u = KT.pdf[key];
     if(!u){ const r = await callFn("kitapIndir", {kod, dosya}), bin = atob(r.pdf); u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); KT.pdf[key] = u; }
-    const m = KT.man[kod], t = m && m.konular.find(x=>x.dosya===dosya); await kitapGoster(await lib, u.slice(), baslik || (t ? t.konu : dosya), (KITAPLAR.find(x=>x.kod===kod)||{}).ad || (/^foy-/.test(kod) ? "45 Günde TYT · Föy" : "Kitap"), `${S.me||"koc"}|${key}`);
+    const m = KT.man[kod], t = m && m.konular.find(x=>x.dosya===dosya); await kitapGoster(await lib, u.slice(), baslik || (t ? t.konu : dosya), (KITAPLAR.find(x=>x.kod===kod)||{}).ad || (/^foy-/.test(kod) ? "45 Günde TYT · Föy" : "Kitap"), `${S.me||"koc"}|${key}`, /^foy-/.test(kod) ? {veri:u, ad:dosya} : null);
     try{ localStorage.setItem(`zk-kt-${key}`, nowISO()); }catch(e){}
   }catch(e){ toast(e && /^functions\//.test(e.code||"") && !/internal/i.test(e.code) && e.message ? e.message : "Kitap açılamadı, biraz sonra tekrar dene"); }
   KT.ilerle = ""; render(); }
@@ -2673,12 +2694,22 @@ async function notOku(k){ try{ const db = await notDb(); return await new Promis
 async function notYaz(k, v){ try{ const db = await notDb(); db.transaction("n", "readwrite").objectStore("n").put(v, k); }catch(e){} }
 const KT_RENK = { kalem:["#111827","#1D4ED8","#DC2626","#16A34A","#7C3AED"], fosfor:["#FDE047","#86EFAC","#F9A8D4","#93C5FD"] };
 const KT_KAL = { kalem:[0.0032, 0.0055, 0.009], fosfor:[0.018, 0.028, 0.04], silgi:[0.015, 0.03, 0.055] };
-async function kitapGoster(lib, veri, konu, kitap, notKey){ document.getElementById("ktgor")?.remove();
+/* Kamp föyü indirme: dosya sunucuda öğrencinin adıyla damgalı gelir; telefonda paylaş menüsü ("Dosyalara kaydet"), bilgisayarda indirme */
+/* Programdaki "İndir": föyü açmadan, öğrencinin adıyla damgalı PDF'i indirir */
+async function kmFoyIndir(kod, dosya){ const key = kod+"/"+dosya; if(KT.indiriyor) return; KT.indiriyor = key;
+  try{ let u = KT.pdf[key]; if(!u){ toast("Föyün hazırlanıyor…"); const r = await callFn("kitapIndir", {kod, dosya}), bin = atob(r.pdf); u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); KT.pdf[key] = u; }
+    await foyIndir({veri:u, ad:dosya}); }
+  catch(e){ toast(e && /^functions\//.test(e.code||"") && !/internal/i.test(e.code) && e.message ? e.message : "Föy indirilemedi, biraz sonra tekrar dene"); }
+  KT.indiriyor = ""; }
+async function foyIndir(o){ const f = new File([o.veri], o.ad, {type:"application/pdf"});
+  try{ if(navigator.canShare && navigator.canShare({files:[f]}) && /android|iphone|ipad/i.test(navigator.userAgent)){ await navigator.share({files:[f], title:o.ad}); return; } throw 0; }
+  catch(e){ if(e && e.name==="AbortError") return; const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = o.ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Föy indirildi"); } }
+async function kitapGoster(lib, veri, konu, kitap, notKey, indir){ document.getElementById("ktgor")?.remove();
   const doc = await lib.getDocument({data: veri}).promise, p1 = await doc.getPage(1), oran = p1.getViewport({scale:1}).height / p1.getViewport({scale:1}).width;
   const N = { olcek:1, arac:"el", renk:{kalem:KT_RENK.kalem[0], fosfor:KT_RENK.fosfor[0]}, kal:{kalem:0, fosfor:1, silgi:1}, notlar: await notOku(notKey), geri:[], ileri:[], kalemVar:false, cizgi:null };
   try{ const o = JSON.parse(localStorage.getItem("zk-kt-arac") || "{}"); if(o.renk) N.renk = {...N.renk, ...o.renk}; if(o.kal) N.kal = {...N.kal, ...o.kal}; }catch(e){}
   const kap = document.createElement("div"); kap.id = "ktgor"; kap.setAttribute("role", "dialog"); kap.setAttribute("aria-label", `${kitap} · ${konu}`);
-  kap.innerHTML = `<div class="ktgh"><div style="min-width:0;flex:1"><small>${esc(kitap)}</small><b>${esc(konu)}</b></div><button class="iconbtn sm" data-z="-1" aria-label="Küçült">−</button><button class="iconbtn sm" data-z="1" aria-label="Büyüt">+</button><button class="iconbtn" data-kapat aria-label="Kapat">${icon("x","sm")}</button></div>
+  kap.innerHTML = `<div class="ktgh"><div style="min-width:0;flex:1"><small>${esc(kitap)}</small><b>${esc(konu)}</b></div>${indir ? `<button class="btn sm ktindir" data-indir aria-label="Föyü indir">${icon("download","xs")} İndir</button>` : ""}<button class="iconbtn sm" data-z="-1" aria-label="Küçült">−</button><button class="iconbtn sm" data-z="1" aria-label="Büyüt">+</button><button class="iconbtn" data-kapat aria-label="Kapat">${icon("x","sm")}</button></div>
     <div class="ktgs" data-arac="el"><div class="ktgi"></div></div><div class="ktga"></div>`;
   document.body.appendChild(kap); document.body.style.overflow = "hidden";
   const alan = kap.querySelector(".ktgs"), ic = kap.querySelector(".ktgi"), bar = kap.querySelector(".ktga"), sayfalar = [];
@@ -2742,6 +2773,7 @@ async function kitapGoster(lib, veri, konu, kitap, notKey){ document.getElementB
   KTGOR_KAPAT = kapat;
   kap.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return;
     if(b.hasAttribute("data-kapat")){ kapat(); return; }
+    if(b.hasAttribute("data-indir") && indir){ foyIndir(indir); return; }
     if(b.dataset.z){ const r = alan.getBoundingClientRect(); olcekle(N.olcek + (+b.dataset.z)*0.5, r.left + r.width/2, r.top + r.height/2); return; }
     if(b.dataset.arac){ N.arac = b.dataset.arac; cubuk(); return; }
     if(b.dataset.renk){ N.renk[N.arac] = b.dataset.renk; aracKaydet(); cubuk(); return; }
@@ -2781,7 +2813,7 @@ function htHedef(id){ HT.hedef = id; HT.hHata = ""; window.scrollTo(0,0); const 
   render(); }
 function htGit(id){ const e = document.getElementById(id); if(e) e.scrollIntoView({behavior:"smooth", block:"start"}); }
 /* İlgili ünitenin kitabını Kitaplığım'dan aç (koç PDF'i yüklediyse) */
-async function htKitap(kod, unite){ const kk = kod+"-konu"; let m = KT.man[kk];
+async function htKitap(kod, unite){ if(HT.foy && HT.foy.ders === kod){ toast("Föyün hazırlanıyor…"); kitapIndir(HT.foy.kod, HT.foy.dosya, HT.foy.baslik); return; } const kk = kod+"-konu"; let m = KT.man[kk];
   if(!m){ try{ m = KT.man[kk] = await fetch(`/kitaplar/${kk}.json`).then(r=>r.json()); }catch(e){ toast("Kitap bulunamadı"); return; } }
   const t = m.konular.find(x=>x.sira===+unite); if(t) kitapIndir(kk, t.dosya); else toast("Kitap bulunamadı"); }
 function pHizli(){ const d = HT.index && HT.index.dersler.find(x=>x.kod===HT.ders);
@@ -2797,7 +2829,7 @@ function pHizli(){ const d = HT.index && HT.index.dersler.find(x=>x.kod===HT.der
       ${d.uniteler.map(u=>`<div class="htun">${u.no} · ${esc(u.ad)}</div><div class="card htl">${u.hedefler.map(x=>`<button class="htr" data-act="htk" data-v="${x.id}"><span class="htno num" style="background:${d.renk}">${htNo(x.id)}</span><span class="htrt"><b>${esc(x.baslik)}</b><small class="muted">${x.dk?`${x.dk} dk · `:""}${x.soru} soru${x.sik?` <i class="htsik">ÖSYM'de sık</i>`:""}${htOkundu(d.kod, x.id)?` <span class="htok">✓</span>`:""}</small></span>${icon("chev","xs")}</button>`).join("")}</div>`).join("")}`; }
   return `${topbar(`<h1 class="ttl">Hızlı Tekrar</h1>`, "", geri)}<div class="page">${body}</div>`; }
 function htSayfa(d, hm){ const key = d.kod+"/"+hm.id, D = HT.veri[key];
-  const ust = topbar(`<h1 class="ttl">${htNo(hm.id)} · ${esc(d.ad)}</h1>`, "", `<button class="iconbtn" data-act="htg" aria-label="Geri">${icon("back")}</button>`);
+  const ust = topbar(`<h1 class="ttl">${HT.foy ? "Föy · " : ""}${htNo(hm.id)} · ${esc(d.ad)}</h1>`, "", `<button class="iconbtn" data-act="htg" aria-label="Geri">${icon("back")}</button>`);
   if(!D) return `${ust}<div class="page">${HT.hHata ? `<div class="err" style="display:block">${esc(HT.hHata)}</div><button class="btn sm" data-act="htk" data-v="${hm.id}">Tekrar dene</button>` : `<div class="card"><div class="empty">Konu yükleniyor…</div></div>`}</div>`;
   if(D.tur==="mat") return htMat(d, hm, D, ust);
   if(D.tur==="tekrar") return htTekrar(d, hm, D, ust);
@@ -2821,7 +2853,7 @@ function htSayfa(d, hm){ const key = d.kod+"/"+hm.id, D = HT.veri[key];
       ${(D.notlar||[]).map(n=>`<p class="muted small" style="margin:8px 0 0">${esc(n)}</p>`).join("")}</section>
     <section class="card">${bas("tuzak","ÖSYM tuzakları")}${(D.tuzaklar||[]).map(([a,b])=>`<div class="kttz"><span>✕</span><p><s>${esc(a)}</s>${esc(b)}</p></div>`).join("")}</section>
     ${bas("soru","Soru ile hızlı tekrar")}${(D.sorular||[]).map((q,i)=>hvSoru(q, i+1, {})).join("")}
-    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
+    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">${HT.foy && HT.foy.ders === d.kod ? "Föyü aç (PDF)" : "Kitapta aç"}</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
 
 /* Matematik biçimi (geometride her kural kendi şekliyle: parcalar[].sekilli kartları, şekilli mini örnek): her parça kural tablosu + maddeler (+şekil) ve 2 mini örnek; sonra ÖSYM tuzakları ve bölüm sonu soruları */
 function htMat(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`;--kk:${R.k};--kz:${R.z};--kda:${R.da};--kdz:${R.dz}`, P = D.parcalar || [];
@@ -2839,7 +2871,7 @@ function htMat(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`;--
       <div class="ktmi">${(p.ornekler||[]).map(mini).join("")}</div></section>`).join("")}
     <section class="card"><h2 class="kth" id="kt-tuzak"><b class="kthn">${P.length+1}</b>ÖSYM tuzakları</h2>${(D.tuzaklar||[]).map(([a,b])=>`<div class="kttz"><span>✕</span><p><s>${a}</s>${b}</p></div>`).join("")}</section>
     <h2 class="kth" id="kt-soru"><b class="kthn">${P.length+2}</b>Bölüm sonu: ${(D.sorular||[]).length} soru</h2>${(D.sorular||[]).map((q,i)=>hvSoru(q, i+1, {})).join("")}
-    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
+    <div class="htalt"><button class="btn" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">${HT.foy && HT.foy.ders === d.kod ? "Föyü aç (PDF)" : "Kitapta aç"}</button><button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${(D.sorular||[]).length})</button></div></div>`; }
 
 /* Sözel hızlı tekrar biçimi (Tarih, Coğrafya, Felsefe, Din): sıralı bloklar — görsel (SVG + okuma), madde, tablo, kod, ÖSYM kalıbı, tuzak; varsa bölüm sonu soruları */
 function htTekrar(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`;--kk:${R.k};--kz:${R.z};--kda:${R.da};--kdz:${R.dz}`, B = D.bloklar || [], Q = D.sorular || [];
@@ -2858,7 +2890,7 @@ function htTekrar(d, hm, D, ust){ const R = D.renk || {}, renk = `--ka:${R.a}`+`
     <section class="card kthedef"><h3>🎯 Bu bölümde</h3><p class="ktb" style="font-weight:600">${D.hedef}</p></section>
     ${B.map((b,i)=>`<section class="card"><h2 class="kth" id="kt-b${i}"><b class="kthn">${i+1}</b>${esc(b.baslik)}</h2>${ic(b)}</section>`).join("")}
     ${Q.length?`<h2 class="kth" id="kt-soru"><b class="kthn">${B.length+1}</b>Soru ile hızlı tekrar</h2>${Q.map((q,i)=>hvSoru(q, i+1, {})).join("")}`:""}
-    <div class="htalt"><button class="btn${Q.length?"":" pri"}" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">Kitapta aç</button>${Q.length?`<button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${Q.length})</button>`:""}</div></div>`; }
+    <div class="htalt"><button class="btn${Q.length?"":" pri"}" data-act="htkitap" data-kod="${d.kod}" data-v="${hm.kitap||hm.unite}">${HT.foy && HT.foy.ders === d.kod ? "Föyü aç (PDF)" : "Kitapta aç"}</button>${Q.length?`<button class="btn pri" data-act="htgit" data-v="kt-soru">Sorulara geç (${Q.length})</button>`:""}</div></div>`; }
 
 /* ---------- Öğrenciye WhatsApp ---------- */
 const DEF_WMESAJ = ["Selam {Ad}, nasıl gidiyor hayat, nasılsın? 😊", "{Ad}, bugünkü görüşmemiz saat {Saat}'te. Görüşürüz! 👋", "{Ad}, yarınki görüşmemiz saat {Saat}'te. Görüşmeden önce programını işaretlemeyi unutma 📝", "{Ad}, bu haftanın programını uygulamada işaretlemeyi unutma 📝", "{Ad}, haftalık raporunu bekliyorum 📋 Gönderince yeni haftanın programını hazırlıyorum.", "Tebrikler {Ad}! Bu hafta harika gidiyorsun, aynen devam 👏"];
@@ -5041,7 +5073,7 @@ document.addEventListener("click", e=>{
     case "onzac": onzAc(); break;
     case "onzkapat": onzKapat(); break;
     case "pushon": enablePush(); break;
-    case "go": S.view=v; if(v==="socoz"){ szKullanimYukle(); if(!SZ.data) szGecmisYukle(SZG.ay || undefined); } if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="hizli") htAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
+    case "go": if(HT.foy && v!=="hizli"){ HT.foy = null; HT.hedef = null; } S.view=v; if(v==="socoz"){ szKullanimYukle(); if(!SZ.data) szGecmisYukle(SZG.ay || undefined); } if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="hizli") htAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
     case "bell": S.view="bildirim"; render(); window.scrollTo(0,0); break;
     case "open": if(!b.dataset.id) break; S.cur=b.dataset.id; S.week=curStart(st()); S.view="detay"; S.dtab="ozet"; render(); window.scrollTo(0,0); break;
     case "dtab": S.dtab=v; if(v==="program"){ S.pmode="gun"; S.day=today(); S.week=curStart(st()); } render(); break;
@@ -5068,7 +5100,7 @@ document.addEventListener("click", e=>{
     case "hvyeni": HV.hata = ""; havuzAc(); render(); break;
     case "htd": HT.ders = v; HT.hedef = null; render(); window.scrollTo(0,0); break;
     case "htk": htHedef(v); break;
-    case "htg": HT.hedef = null; render(); window.scrollTo(0,0); break;
+    case "htg": if(HT.foy){ const f = HT.foy; HT.foy = null; HT.hedef = null; S.view = f.don || "kprogram"; render(); window.scrollTo(0, f.y||0); break; } HT.hedef = null; render(); window.scrollTo(0,0); break;
     case "htgit": htGit(v); break;
     case "htkitap": htKitap(b.dataset.kod, v); break;
     case "htyeni": HT.hata = ""; htAc(); render(); break;
