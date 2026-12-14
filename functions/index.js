@@ -15,7 +15,7 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
-import { DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
+import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -788,9 +788,8 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const { date } = istanbulNow(), ref = db.doc(`destek/${uid}`), d = (await ref.get()).data() || {};
   const mRef = db.doc(`destekMesaj/${uid}`), md = (await mRef.get()).data() || {};
   const gelen = destekMesajlar((req.data || {}).mesajlar), yeniSoru = gelen.length ? gelen[gelen.length - 1].content : "";
-  /* Geçmiş sunucudaki konuşmadan alınır (koçun yazdıkları dahil); öğrencinin yeni mesajı sona eklenir */
-  const gecmis = (md.m || []).slice(-10).map(x => x.r === "u" ? { r: "u", t: x.t } : { r: "a", t: x.r === "k" ? `[Zekeriya Hoca öğrenciye yazdı]: ${x.t}` : x.t });
-  const mesajlar = yeniSoru ? destekMesajlar([...gecmis, { r: "u", t: yeniSoru }]) : [];
+  /* Geçmiş, kimin yazdığıyla (Öğrenci / Yahya / Zekeriya Hoca) sistem bağlamına konur; modele yalnız yeni mesaj gider */
+  const mesajlar = yeniSoru ? [{ role: "user", content: yeniSoru }] : [];
   if ((req.data || {}).ilet) {
     const son = mesajlar.filter(m => m.role === "user").slice(-1)[0]; if (!son) throw new HttpsError("invalid-argument", "İletilecek mesaj yok.");
     if (((d.iletGun || {})[date] || 0) >= 5) throw new HttpsError("resource-exhausted", "Bugün koça yeterince mesaj ilettin; yarın tekrar deneyebilirsin.");
@@ -804,7 +803,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   if (!mesajlar.length) throw new HttpsError("invalid-argument", "Mesaj boş.");
   if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Yarın yine yazabilirsin; Zekeriya Hoca konuşmalarını okuyor.`);
   const program = await kampProgramOku((k.kamp || {}).surum);
-  const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) }];
+  const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) }];
   const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
   await yahyaHarcama("ogrenci", c.usage);
   let cevap = String(c.text || "").trim();
@@ -813,7 +812,14 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const im = cevap.match(/\[ILET:\s*([^\]]{3,300})\]/i), ilet = im ? im[1].trim() : "";
   cevap = cevap.replace(/\s*\[ILET:[^\]]*\]\s*/gi, " ").trim();
   const iade = /^\s*\[[İI]ADE\]/i.test(cevap) || etiket === "iade"; cevap = cevap.replace(/^\s*\[[İI]ADE\]\s*/i, "");
-  const kriz = /^\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz"; cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "").slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+  const kriz = /^\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz"; cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "");
+  /* Öğrenci Hoca'ya yazdıysa Yahya araya girmez: mesaj Hoca'ya gider (kriz ve iade hariç) */
+  const sessiz = !kriz && !iade && /^\s*\[SESS[İI]Z\]/i.test(cevap); cevap = sessiz ? "" : cevap.replace(/\[SESS[İI]Z\]/gi, "").trim().slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+  if (sessiz) {
+    const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, `💬 ${String(k.name || "Öğrenci")} sana yazdı`, yeniSoru.slice(0, 140), "/?ac=bildirim", mid);
+    await kocBildirimDurum("Kamp öğrencisi Hoca'ya yazdı", tokens, r, mid);
+  }
   if (iade && !kriz) { /* iade / ödeme talebi: kriz gibi hemen bildirim */
     const son = mesajlar[mesajlar.length - 1].content.slice(0, 600);
     await db.collection("notifs").add({ type: "destek", acil: true, sid: uid, name: k.name || "", metin: "İADE / ÖDEME · " + son, at: new Date().toISOString(), read: false });
@@ -837,23 +843,30 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   /* Konuşma: destekMesaj/{uid}.m (son 200 mesaj; öğrenci ve koç okur), özet: destek/{uid} (koçun gelen kutusu) */
   const t0 = new Date(), t1 = new Date(t0.getTime() + 1);
   await db.runTransaction(async tx => { const m0 = ((await tx.get(mRef)).data() || {}).m || [];
-    tx.set(mRef, { m: [...m0, { r: "u", t: yeniSoru.slice(0, 1200), at: t0.toISOString() }, { r: "a", t: cevap.slice(0, 3000), at: t1.toISOString(), ...(etiket ? { e: etiket } : {}), ...(ilet ? { i: ilet.slice(0, 300) } : {}) }].slice(-200), at: t1.toISOString() }); });
-  await ref.set({ gun: { [date]: FieldValue.increment(1) }, name: k.name || "", at: t1.toISOString(), sonMesaj: yeniSoru.slice(0, 160), sonR: "u", sonEtiket: etiket, kocYeni: FieldValue.increment(1),
+    const yeni = sessiz ? [{ r: "u", t: yeniSoru.slice(0, 1200), at: t0.toISOString(), h: 1 }]
+      : [{ r: "u", t: yeniSoru.slice(0, 1200), at: t0.toISOString() }, { r: "a", t: cevap.slice(0, 3000), at: t1.toISOString(), ...(etiket ? { e: etiket } : {}), ...(ilet ? { i: ilet.slice(0, 300) } : {}) }];
+    tx.set(mRef, { m: [...m0, ...yeni].slice(-200), at: t1.toISOString() }); });
+  await ref.set({ gun: { [date]: FieldValue.increment(1) }, name: k.name || "", at: t1.toISOString(), sonMesaj: yeniSoru.slice(0, 160), sonR: "u", sonEtiket: sessiz ? "hoca" : etiket, kocYeni: FieldValue.increment(1),
     ...(iade || kriz || ilet ? { onemli: t1.toISOString() } : {}),
     giris: FieldValue.increment(c.usage.input_tokens || 0), cikis: FieldValue.increment(c.usage.output_tokens || 0) }, { merge: true });
-  return { cevap, kalan: Math.max(0, DESTEK_GUNLUK - ((d.gun || {})[date] || 0) - 1) };
+  return { cevap, sessiz, kalan: Math.max(0, DESTEK_GUNLUK - ((d.gun || {})[date] || 0) - 1) };
 });
 
 /* Koç, Yahya konuşmasına öğrenciye mesaj yazar: öğrencinin sohbetinde koçun fotoğrafıyla görünür, öğrenciye bildirim gider */
 export const kocDestekYaz = onCall(async (req) => {
   requireCoach(req);
-  const { uid, metin } = req.data || {}, t = String(metin || "").trim().slice(0, 1500);
-  if (typeof uid !== "string" || !uid || !t) throw new HttpsError("invalid-argument", "Mesaj boş.");
+  const { uid, metin, ses } = req.data || {}, t = String(metin || "").trim().slice(0, 1500);
+  /* Sesli mesaj: data:audio/… (en fazla ~650 KB kayıt); ayrı belgede durur, konuşmada yalnız kimliği */
+  const sesVar = ses && typeof ses === "object";
+  if (sesVar && (typeof ses.url !== "string" || !/^data:audio\/[a-z0-9.+-]+(;[a-z0-9=.+-]+)*;base64,/i.test(ses.url) || ses.url.length > 900000)) throw new HttpsError("invalid-argument", "Ses kaydı geçersiz.");
+  if (typeof uid !== "string" || !uid || (!t && !sesVar)) throw new HttpsError("invalid-argument", "Mesaj boş.");
   const kd = await db.doc(`kamp/${uid}`).get(); if (!kd.exists) throw new HttpsError("not-found", "Kamp öğrencisi bulunamadı.");
-  const mRef = db.doc(`destekMesaj/${uid}`), at = new Date().toISOString();
-  await db.runTransaction(async tx => { const m0 = ((await tx.get(mRef)).data() || {}).m || []; tx.set(mRef, { m: [...m0, { r: "k", t, at }].slice(-200), at }); });
-  await db.doc(`destek/${uid}`).set({ name: (kd.data() || {}).name || "", at, sonMesaj: t.slice(0, 160), sonR: "k", kocYeni: 0, ogrYeni: FieldValue.increment(1) }, { merge: true });
-  const s = kd.data() || {}; await pushTo(studentTokens(s), "💬 Zekeriya Hoca yazdı", t.slice(0, 140), "/?ac=destek").catch(e => logger.warn("destek push", e.message));
+  const mRef = db.doc(`destekMesaj/${uid}`), at = new Date().toISOString(), sn = sesVar ? Math.max(1, Math.min(180, Math.round(+ses.sn || 1))) : 0;
+  let sesId = ""; if (sesVar) { const r = db.collection("destekSes").doc(); await r.set({ uid, url: ses.url, sn, at }); sesId = r.id; }
+  await db.runTransaction(async tx => { const m0 = ((await tx.get(mRef)).data() || {}).m || []; tx.set(mRef, { m: [...m0, { r: "k", t, at, ...(sesId ? { ses: sesId, sn } : {}) }].slice(-200), at }); });
+  const ozet = sesId ? `🎤 Sesli mesaj${t ? " · " + t : ""}` : t;
+  await db.doc(`destek/${uid}`).set({ name: (kd.data() || {}).name || "", at, sonMesaj: ozet.slice(0, 160), sonR: "k", kocYeni: 0, ogrYeni: FieldValue.increment(1) }, { merge: true });
+  const s = kd.data() || {}; await pushTo(studentTokens(s), sesId ? "🎤 Zekeriya Hoca sesli mesaj gönderdi" : "💬 Zekeriya Hoca yazdı", sesId ? "Dinlemek için dokun." : t.slice(0, 140), "/?ac=destek").catch(e => logger.warn("destek push", e.message));
   return { ok: true };
 });
 
@@ -884,7 +897,7 @@ export const kampYonet = onCall(async (req) => {
     const oda = (snap.data() || {}).oda;
     if (oda) await db.doc(`kampOdalar/${oda}`).update({ uyeler: FieldValue.arrayRemove(uid) }).catch(e => logger.warn("oda çıkarma", e.message));
     if (user) await getAuth().deleteUser(uid);
-    await Promise.all([ref.delete(), db.doc(`destek/${uid}`).delete().catch(() => {}), db.doc(`destekMesaj/${uid}`).delete().catch(() => {}), db.doc(`coachNotes/${uid}`).delete().catch(() => {})]);
+    await Promise.all([ref.delete(), db.doc(`destek/${uid}`).delete().catch(() => {}), db.doc(`destekMesaj/${uid}`).delete().catch(() => {}), db.collection("destekSes").where("uid", "==", uid).get().then(q => Promise.all(q.docs.map(d => d.ref.delete()))).catch(() => {}), db.doc(`coachNotes/${uid}`).delete().catch(() => {})]);
     return { ok: true, hesapSilindi: !!user };
   }
   throw new HttpsError("invalid-argument", "Bilinmeyen işlem.");

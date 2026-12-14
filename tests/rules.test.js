@@ -296,3 +296,13 @@ test("Yahya konuşmaları: öğrenci yalnız kendini okur, yazamaz; koç hepsini
   await assertSucceeds(updateDoc(doc(coach(), "destek/kemal"), { kocYeni: 0 }));
   await assertFails(setDoc(doc(coach(), "destekMesaj/kemal"), { m: [] }));
 });
+
+test("Yahya sesli mesajları: yalnız sahibi öğrenci ve koç okur, kimse yazamaz", async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), "destekSes/s1"), { uid: "kemal", url: "data:audio/webm;base64,AAAA", sn: 3 }); });
+  const kemal = () => env.authenticatedContext("kemal", { email: "kemal@app.zekacademy.com" }).firestore();
+  await assertSucceeds(getDoc(doc(kemal(), "destekSes/s1")));
+  await assertFails(getDoc(doc(ali(), "destekSes/s1")));
+  await assertSucceeds(getDoc(doc(coach(), "destekSes/s1")));
+  await assertFails(setDoc(doc(kemal(), "destekSes/s2"), { uid: "kemal", url: "x" }));
+  await assertFails(setDoc(doc(coach(), "destekSes/s2"), { uid: "kemal", url: "x" }));
+});
