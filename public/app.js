@@ -1876,7 +1876,7 @@ function kadranSVG(s, d){ const L = gunOturumlari(s, d), cx = 170, cy = 170, R =
   h += `<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="36" font-weight="800" fill="var(--fg)">${top>=60?`${Math.floor(top/60)} sa ${top%60}`:`${top} dk`}</text>
     <text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="13" fill="var(--mu2,#6B7280)">${d===today()?"bugün toplam":shortDate(d)}</text>
     ${GUN_BAS_SAAT ? `<text x="${cx}" y="${cy+40}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ac)">gün ${String(GUN_BAS_SAAT).padStart(2,"0")}.00'te başlar</text>` : ""}`;
-  return `<svg viewBox="-14 -4 368 348" width="100%" role="img" aria-label="Günün çalışma kadranı">${h}</svg>`; }
+  return `<svg class="kdsaat24" viewBox="-14 -4 368 348" width="100%" role="img" aria-label="Günün çalışma kadranı">${h}</svg>`; }
 const saatYaz = ms => new Date(ms).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
 function kadranKart(s){ const t = today(), d = S.kdGun && S.kdGun <= t ? S.kdGun : t, L = gunOturumlari(s, d), SZ0 = saatsizler(s, d), dersler = [...new Set(L.map(o=>o.d||""))];
   const odak = enUzunOdak(L), gercek = L.filter(o=>!o.elle), ilk = L[0], gunler = [...Array(7)].map((_,i)=>addDays(t, i-6));
