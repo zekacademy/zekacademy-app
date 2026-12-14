@@ -42,12 +42,12 @@ function istanbulNow(){
 }
 
 /* Bir öğrencinin cihazlarına bildirim gönderir, geçersiz cihaz anahtarlarını temizler */
-async function pushTo(tokens, title, body, link = "/", mid = ""){
+async function pushTo(tokens, title, body, link = "/", mid = "", icon = ""){
   const list = [...new Set(tokens)].filter(Boolean);
   if (!list.length) return { sent: 0, bad: [] };
   const res = await getMessaging().sendEachForMulticast({
     tokens: list,
-    data: { title, body, link, ...(mid ? { mid } : {}) },
+    data: { title, body, link, ...(mid ? { mid } : {}), ...(icon ? { icon } : {}) },
     webpush: { headers: { Urgency: "high", TTL: "21600" }, fcmOptions: { link } },
   });
   const bad = [], errors = [];
@@ -613,6 +613,48 @@ export const tekrarHatirlat = onSchedule({ schedule: "0 9 * * *", timeZone: TZ, 
     if (!kamp) await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
     catch (e) { logger.error("tekrar bildirimi", e); } }
   logger.info("tekrar hatırlatma", { ogrenci: say.size, soru: q.size, giden });
+});
+
+/* Kamp uyum bildirimleri (15 Aralık 2026, koçun isteği; metinler kamp sitesindeki örneklerle aynı). Her akşam 20:00, öğrenci başına
+   günde en fazla bir bildirim, öncelik sırası: kopma > gün sonu > geride kalma. Durum kamp/{uid}.kampUyari'da (yalnız sunucu yazar).
+   - Kopma: 2+ gündür uygulamaya girmedi ve gün geçmedi → öğrenciye + koça; aynı kopukluk için bir kez.
+   - Gün sonu: bugünkü günün adımlarının yarısından azı bitti → "N adım kaldı" (kırmızı/telafi kilidinde ve bugün gün geçtiyse gönderilmez).
+   - Geride: takvime göre 3+ gün geride → haftada en fazla bir kez. */
+const trTarih = iso => { const d = new Date(iso || ""); return isNaN(d) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d); };
+const gunFark = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+export function kampUyumKarar(x, G, bugun) {
+  const K = x.kamp || {}, U = x.kampUyari || {}, gun = +K.gun || 1, gecis = K.gecis || {};
+  if (!K.surum || x.aktif === false || x.silindi || (gun >= 45 && gecis[45])) return null;
+  const sonGecis = Object.values(gecis).map(trTarih).filter(Boolean).sort().pop() || "";
+  const son = [trTarih(x.sonGiris), x.lastSeen || "", sonGecis, K.bas || ""].filter(Boolean).sort().pop() || "";
+  const yok = son ? gunFark(son, bugun) : 0;
+  if (yok >= 2 && !(U.kopma && U.kopma >= son)) return { tur: "kopma", n: yok, baslik: `Seni ${yok} gündür göremedim`, metin: "Kaldığın yerden devam edelim; bugün sadece Periyodik Günlük Tekrar'ı yapsan bile yeter." };
+  if (U.gun === bugun || yok >= 2) return null; /* kopukken her akşam ayrıca hatırlatma yok */
+  const g = (G || []).find(o => +o.gun === gun);
+  if (g && !K.kirmizi && !K.telafi && sonGecis !== bugun) {
+    const L = []; (Array.isArray(g.b) ? g.b : []).forEach((b, bi) => (Array.isArray(b && b.a) ? b.a : []).forEach((a, ai) => { if (Array.isArray(a) && +a[1] > 0) L.push(`${bi}-${ai}`); }));
+    const A0 = (K.adim || {})[gun] || {}, bit = L.filter(id => A0[id]).length, kalan = L.length - bit;
+    if (L.length && kalan > 0 && bit / L.length < 0.5) return { tur: "gun", n: kalan, baslik: `Bugünün programında ${kalan} adım kaldı`, metin: "Gün bitmeden yetişebilirsin. Önce testleri bitir, vakit kalmazsa videonun yerine föyü oku." };
+  }
+  const takvim = K.bas ? gunFark(K.bas, bugun) + 1 : 0, geri = takvim - gun;
+  if (geri >= 3 && !(U.geri && gunFark(U.geri, bugun) < 7)) return { tur: "geri", n: geri, baslik: `Programda ${geri} gün gerisin`, metin: "Sorun değil, programı sen ilerletiyorsun. Bugün bir günü bitirip aradaki farkı azaltalım." };
+  return null;
+}
+export const kampUyum = onSchedule({ schedule: "0 20 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+  const { date } = istanbulNow(), q = await db.collection("kamp").get(), PG = {}; let giden = 0, sayi = { kopma: 0, gun: 0, geri: 0 };
+  const program = async sur => { if (!(sur in PG)) { try { const d = (await db.doc(`kampProgram/${sur}`).get()).data(); PG[sur] = d && d.gunler ? JSON.parse(d.gunler) : []; } catch (e) { PG[sur] = []; } } return PG[sur]; };
+  const koc = [];
+  for (const d of q.docs) { try {
+    const x = d.data(), K = x.kamp || {}; if (!K.surum) continue;
+    const k = kampUyumKarar(x, await program(K.surum), date); if (!k) continue;
+    const tk = studentTokens(x); if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", `${k.baslik}. ${k.metin}`, "/", "", "/zekeriya.jpg"); giden += r.sent; /* koçun fotoğrafıyla */ }
+    await d.ref.update({ [`kampUyari.gun`]: date, ...(k.tur === "kopma" ? { "kampUyari.kopma": date } : {}), ...(k.tur === "geri" ? { "kampUyari.geri": date } : {}) });
+    sayi[k.tur]++; if (k.tur === "kopma") koc.push(`${x.name || "Öğrenci"} (${k.n} gün)`);
+  } catch (e) { logger.error("kamp uyum", d.id, e); } }
+  if (koc.length) { const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, `📉 ${koc.length === 1 ? koc[0].replace(/ \((\d+) gün\)$/, " $1 gündür kampa girmedi") : koc.length + " kamp öğrencisi 2+ gündür girmedi"}`, koc.length === 1 ? "Kendisine hatırlatma gitti." : koc.slice(0, 6).join(", "), "/?ac=kamp", mid);
+    await kocBildirimDurum("Kamp kopma", tokens, r, mid); }
+  logger.info("kamp uyum", { ...sayi, giden });
 });
 
 /* ===================== Mesajlaşma: yeni mesajda karşı tarafa bildirim ===================== */
