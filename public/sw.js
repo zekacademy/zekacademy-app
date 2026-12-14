@@ -16,7 +16,7 @@ self.addEventListener("push", e => {
   const d = p.data || p.notification || p;
   const title = d.title || "Zekacademy";
   const goster = self.registration.showNotification(title, {
-    body: d.body || "", icon: "/icons/icon-192-v2.png", badge: "/icons/badge-96.png",
+    body: d.body || "", icon: /^\/[a-z0-9/_.-]+\.(png|jpe?g|webp)$/i.test(d.icon || "") ? d.icon : "/icons/icon-192-v2.png", badge: "/icons/badge-96.png",
     data: { link: d.link || "/" }, tag: d.tag || undefined
   });
   /* Koç bildirimleri: telefona ulaştığını sunucuya bildir (teşhis için) */
