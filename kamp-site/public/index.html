@@ -301,6 +301,10 @@ nav .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);ma
 .kkt{display:flex;gap:14px;align-items:flex-start}.kkt h3{font-size:clamp(19px,2vw,22px);letter-spacing:-.01em}.kkt p{margin-top:6px;color:var(--mut);font-size:15.5px}
 .kkn{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--deep);color:var(--neon);font-weight:800}
 .kkc img{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--line);background:#F2F7F3;max-width:440px;margin-inline:auto}
+.kk5{grid-column:1/-1}@media(min-width:900px){.kk5{grid-template-columns:1fr 1fr;align-items:center}}
+.kkb{display:grid;gap:10px;max-width:440px;width:100%;margin-inline:auto;padding:18px;border-radius:18px;background:linear-gradient(160deg,#0B3B24,#14603A)}
+.kkbi{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 8px 20px -12px rgba(0,0,0,.5)}.kkbi img{flex:none;width:36px;height:36px;border-radius:9px}
+.kkbi b{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-weight:700}.kkbi b small{font-weight:600}.kkbi strong{display:block;font-size:14.5px;margin-top:2px;color:var(--ink)}.kkbi span{display:block;font-size:13.5px;color:#3B4650;margin-top:2px;line-height:1.35}
 .kkv{display:grid;gap:8px}.kkv>div{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#F2F7F3;border:1px solid var(--line)}.kkv i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:var(--neon);font-style:normal;font-size:12px}.kkv b{font-size:14px}.kkv small{display:block;color:var(--mut);font-size:12.5px}
 .pill.big{min-height:54px;padding:0 30px;font-size:17px}
 .ghost2{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
@@ -1047,7 +1051,7 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 <h1 aria-label="45 Günde TYT 90 Net · Kamp Koçluğu"><span aria-hidden="true">45 Günde TYT</span><b aria-hidden="true">90 Net</b><span aria-hidden="true">Kamp Koçluğu</span></h1>
 <p class="sub">Bu bir PDF program değil.<br><span class="subx">Bu bir kamp + kamp koçluğu sistemi.</span></p>
 <p class="lead">Programı ben hazırladım; 45 gün boyunca her bölümde notumla, her durakta videomla, takıldığın her yerde cevabımla yanındayım.</p>
-<ul class="hkk"><li>Her bölümde koç notu</li><li>Video kamp koçluğu</li><li>Kampla ilgili her sorun cevaplanır</li><li>Gün gün takip</li></ul>
+<ul class="hkk"><li>Her bölümde koç notu</li><li>Video kamp koçluğu</li><li>Kampla ilgili her sorun cevaplanır</li><li>Gün gün takip ve hatırlatma</li></ul>
 <div class="cta"><a class="pill go big" href="#katil">Kampa katıl</a><a class="pill ghost2" href="#simulasyon">Sonuçları gör</a></div>
 
 </div>
@@ -1070,6 +1074,11 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 <article class="card kkc"><div class="kkt"><span class="kkn">2</span><div><h3>Kampla ilgili her sorun cevaplanır</h3><p>Programla, föyle ya da uygulamayla ilgili takıldığın her şeyi kamp asistanı Yahya'ya yazarsın, hemen cevap gelir. Yazdıklarını ben de okurum; gerektiğinde sana yazıyla ya da sesli mesajla kendim dönerim.</p></div></div><img src="img/kk-yahya.webp" width="780" height="1136" loading="lazy" decoding="async" alt="Uygulamada kamp asistanı Yahya ile yazışma, Zekeriya Hoca'nın yazılı ve sesli mesajı"></article>
 <article class="card kkc"><div class="kkt"><span class="kkn">3</span><div><h3>Video kamp koçluğu</h3><p>Kampa başlarken ve her durak gününde, bir sonraki bloğa geçmeden önce karşına ben çıkarım: neye dikkat edeceksin, nerede zorlanacaksın, nasıl çalışacaksın. Programın içinde ayrıca 133 konu videosu var.</p></div></div><div class="kkv" id="kkvids"></div></article>
 <article class="card kkc"><div class="kkt"><span class="kkn">4</span><div><h3>Seni gün gün takip ediyorum</h3><p>45 günün her birinde programının ne kadarını bitirdiğini, ne kadar çalıştığını görürüm. Geride kalırsan bilirim, blok sonunda programını ona göre ayarlarım.</p></div></div><img src="img/kk-takip.webp" width="716" height="512" loading="lazy" decoding="async" alt="Koç panelinde bir öğrencinin 45 günlük ilerleme haritası"></article>
+<article class="card kkc kk5"><div class="kkt"><span class="kkn">5</span><div><h3>Programdan koparsan haberin olur</h3><p>Akşam günün programında eksik kaldıysa uygulama sana hatırlatır. İki gün uygulamaya girmezsen hem sana hem bana bildirim gelir. Takvimin gerisine düşersen haftada bir, nazikçe yeniden yola çağırır.</p></div></div>
+<div class="kkb" aria-label="Kamp bildirimlerinden örnekler">
+<div class="kkbi"><img src="img/logo.png" alt="" width="36" height="36"><div><b>Zekacademy <small>20:00</small></b><strong>Bugünün programında 4 adım kaldı</strong><span>Gün bitmeden yetişebilirsin. Önce testleri bitir, vakit kalmazsa videonun yerine föyü oku.</span></div></div>
+<div class="kkbi"><img src="img/logo.png" alt="" width="36" height="36"><div><b>Zekacademy <small>dün</small></b><strong>Seni 2 gündür göremedim</strong><span>Kaldığın yerden devam edelim; bugün sadece Periyodik Günlük Tekrar'ı yapsan bile yeter.</span></div></div>
+</div></article>
 </div>
 </div></section>
 
