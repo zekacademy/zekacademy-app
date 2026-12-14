@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
-import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK, GUN_BAS_SAAT, trGun, gunBasi, bekleyenler } from "./sayac-isle.js";
+import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK, GUN_BAS_SAAT, trGun, gunSonu as gunSinirMs, gunBasi, bekleyenler } from "./sayac-isle.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc as fsSetDoc, updateDoc as fsUpdateDoc, deleteDoc as fsDeleteDoc, deleteField, increment, FieldPath, collection, onSnapshot, query, where, getDoc, getDocs, getDocFromServer, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported as messagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
@@ -150,7 +150,10 @@ const CIHAZ = (()=>{ try{ let c = localStorage.getItem("zk-cihaz"); if(!c){ c = 
 const num = v => { if(v===""||v==null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = n => n == null ? "—" : (Math.round(n*100)/100).toLocaleString("tr-TR");
 const iso = d => { const x = new Date(d); if(isNaN(x)) return ""; x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); }; /* bozuk tarih ekranı çökertmesin */
-const today = () => iso(new Date());
+/* Uygulamanın "bugün"ü 04.00'te değişir (11 Aralık 2026): gece 01.00'de hâlâ dünün görevleri ve süresi. takvimGunu: gerçek takvim (mesaj saatleri gibi) */
+const today = () => iso(new Date(Date.now() - GUN_BAS_SAAT*3600e3));
+const takvimGunu = () => iso(new Date());
+const gunOfMs = ms => iso(new Date(ms - GUN_BAS_SAAT*3600e3));
 const monday = d => { const x = new Date(typeof d==="string"? d+"T12:00:00" : d); x.setHours(12,0,0,0); const w = (x.getDay()+6)%7; x.setDate(x.getDate()-w); return iso(x); };
 const addDays = (s,n) => { const x = new Date(s+"T12:00:00"); x.setDate(x.getDate()+n); return iso(x); };
 const dIdx = s => (new Date(s+"T12:00:00").getDay()+6)%7;
@@ -520,23 +523,23 @@ const curStart = s => pStart(s, today());
 const dayTasks = (s, date) => ((s.weeks||{})[pStart(s,date)]||{})[pIdx(s,date)] || [];
 function setDayTasks(s, date, list){ const w = pStart(s,date); s.weeks = s.weeks||{}; s.weeks[w] = s.weeks[w]||{}; s.weeks[w][pIdx(s,date)] = list; }
 function timerMin(s){ return s.timer && typeof s.timer.start==="number" ? Math.max(0, Math.min(kronTavan(), (simdi()-s.timer.start)/60000)) : 0; } /* tavan: ayarlardan (varsayılan 4 saat) */
-/* Çalışan kronometrenin süresini günlere böler: gece 00.00'ı geçen kısım yeni güne yazılır (30 Kasım 2026). {gün: dakika} döner; 4 saat tavanı korunur. */
+/* Çalışan kronometrenin süresini günlere böler: gün sınırını (04.00) geçen kısım yeni güne yazılır. {gün: dakika} döner; 4 saat tavanı korunur. */
 function timerGunler(s, bitis){ const T = s.timer; if(!T || typeof T.start!=="number" || !isFinite(T.start)) return {};
   const bas = T.start, son = Math.min(bitis||simdi(), bas + kronTavan()*60000), out = {}; let t = bas;
-  while(t < son){ const d = iso(new Date(t)); if(!d) break; const ertesi = new Date(t); ertesi.setHours(24,0,0,0); const k = Math.min(son, ertesi.getTime()); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
+  while(t < son){ const d = trGun(t); if(!d) break; const k = Math.min(son, gunSinirMs(t)); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
   return out; }
 function minutes(s, date, live=true){ let m = ((s.gunluk||{})[date]||0) + bekleyenGunDk(s, date); /* sunucunun henüz işlemediği kronometre kayıtları da sayılır */ if(live && s.timer && s.timer.start) m += timerGunler(s)[date]||0; return m; }
-/* gecen=true: uyum gece 00:00'da skorlanır — sadece biten günler (haftanın başından dünkü güne kadar) sayılır; çalışma süresi bugün dahil. "hepsi": haftanın tüm görevleri */
+/* gecen=true: uyum gün bitince (04.00) skorlanır — sadece biten günler (haftanın başından dünkü güne kadar) sayılır; çalışma süresi bugün dahil. "hepsi": haftanın tüm görevleri */
 function weekStats(s, w, gecen=false){ let all=0,done=0,min=0,hepsi=0; const t = today(); for(const d of pDays(s,w)){ const l=dayTasks(s,d); hepsi += l.length; if(gecen && d > t) continue; min+=minutes(s,d); if(gecen && d===t) continue; all+=l.length; done+=l.filter(x=>x.done).length; } return {all,done,min,hepsi,pct: all? done/all : null}; }
-function active(s, d){ return minutes(s,d,false)>0 || dayTasks(s,d).some(t=>t.done) || (s.timer && iso(new Date(s.timer.start))===d); }
+function active(s, d){ return minutes(s,d,false)>0 || dayTasks(s,d).some(t=>t.done) || (s.timer && trGun(s.timer.start)===d); }
 function streak(s){ let c=0, d=today(); if(!active(s,d)) d=addDays(d,-1); while(active(s,d) && c<400){ c++; d=addDays(d,-1); } return c; }
 /* ---------- Giriş takibi (koç) ---------- */
 function girisGunleri(s){ const g = new Set(Object.keys(s.girisGun||{})); if(s.lastSeen) g.add(s.lastSeen);
   Object.entries(s.gunluk||{}).forEach(([d,m])=>{ if(m>0) g.add(d); }); return g; }
 function girisDurum(s){ const son = s.sonGiris || "", gun = s.lastSeen || ([...girisGunleri(s)].sort().pop() || "");
   if(!son && !gun) return {k:"hic", gun:null, yazi:"Hiç girmedi"};
-  const g = son ? iso(new Date(son)) : gun, fark = Math.round((new Date(today()+"T12:00:00")-new Date(g+"T12:00:00"))/864e5);
-  const saat = son && iso(new Date(son))===g ? " "+new Date(son).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "";
+  const g = son ? gunOfMs(new Date(son).getTime()) : gun, fark = Math.round((new Date(today()+"T12:00:00")-new Date(g+"T12:00:00"))/864e5);
+  const saat = son && gunOfMs(new Date(son).getTime())===g ? " "+new Date(son).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "";
   const yazi = fark<=0 ? "Bugün"+saat : fark===1 ? "Dün"+saat : `${fark} gün önce`;
   return {k: fark<=1 ? "iyi" : fark<3 ? "orta" : "kotu", gun:fark, yazi}; }
 function girisHatirlat(x, d){ const ad = ilkAd(x.name);
@@ -1163,7 +1166,7 @@ function kySesBitir(gonder){ const k = KYSES.kayit; if(!k) return; KYSES.kayit =
     try{ await callFn("kocDestekYaz", {uid:k.uid, metin:"", ses:{url, sn}}); toast("Sesli mesaj gönderildi"); }catch(e){ toast("Sesli mesaj gönderilemedi: " + (e.message||"")); }
     KYSES.gonderiyor = false; render(); setTimeout(kdAsagi, 80); };
   try{ k.rec.stop(); }catch(e){ k.akis.getTracks().forEach(t => t.stop()); render(); } }
-const kdSaat = s => { const d = new Date(s); if(isNaN(d)) return ""; const g = iso(d) === today() ? "" : d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"})+" "; return g + d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}); };
+const kdSaat = s => { const d = new Date(s); if(isNaN(d)) return ""; const g = iso(d) === takvimGunu() ? "" : d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"})+" "; return g + d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}); };
 /* Koç: Yahya gelen kutusu (öğrenci bazlı konuşmalar) ve kişisel asistan sekmesi */
 const KY = { L:null, un:null, m:null, tun:null, uid:"", sekme:"ogr" };
 function kyIzle(){ if(KY.un) return; KY.un = onSnapshot(collection(fdb,"destek"), q => { KY.L = q.docs.map(d => ({id:d.id, ...d.data()})).filter(x => x.at).sort((a,b) => (b.at||"").localeCompare(a.at||"")); if(/^yahya|^ozet$|^kamp$/.test(S.view)) render(true); }, ()=>{ KY.L = []; }); }
@@ -1353,7 +1356,7 @@ function kmkOgrSayfa(){ const id = KMK.sec, x = (KMK.ogr||[]).find(o => o.id ===
       + `<div class="koglej"><span><i class="y"></i>%80+</span><span><i class="s"></i>%50–80</span><span><i class="k"></i>%50 altı</span><span><i class="b"></i>hiç</span><span><i class="dd"></i>durak</span></div>`; }
   else if(G) harita = `<p class="muted small">Bu öğrencinin programı (${esc(K.surum||"")}) yüklenmemiş.</p>`;
   /* çalışma süresi: kamp başından bugüne, son 14 gün grafiği */
-  const gl = x.gunluk || {}, gunTop = d => +gl[d] || 0, son14 = Array.from({length:14}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return iso(d); });
+  const gl = x.gunluk || {}, gunTop = d => +gl[d] || 0, son14 = Array.from({length:14}, (_, i) => addDays(today(), i - 13));
   const kampG = Object.keys(gl).filter(d => !K.bas || d >= K.bas), topDk = kampG.reduce((t,d)=>t+gunTop(d), 0), maks = Math.max(60, ...son14.map(gunTop));
   const hafta = son14.slice(-7).reduce((t,d)=>t+gunTop(d), 0), gunSay = takvim ? Math.max(1, Math.min(takvim, 45)) : Math.max(1, kampG.length);
   const sa = dk => dk >= 60 ? `${Math.floor(dk/60)} sa${dk%60 ? " " + dk%60 + " dk" : ""}` : `${dk} dk`;
@@ -2042,7 +2045,7 @@ const LIGLER = [
 /* Seri ve lig için geriye bakılan gün sayısı: en uzun lig (Elmas, 14 gün) bugün henüz dolmamışken dünden geriye sayıldığında da sığsın */
 const LIG_GUN = 30;
 function seriSay(gunler, esik, bitenGun){ const t = today(); let n = 0, d = t; if(bitenGun || (gunler[t]||0) < esik) d = gEkle(t,-1); while((gunler[d]||0) >= esik && n < 60){ n++; d = gEkle(d,-1); } return n; }
-/* Lig yalnız biten günlere bakar: bugün gece 00.00 geçmeden sayılmaz (koçun kararı, 29 Kasım 2026) */
+/* Lig yalnız biten günlere bakar: bugün, gün bitmeden (04.00) sayılmaz (koçun kararı, 29 Kasım 2026) */
 function ligOf(gunler){ let lig = null; for(const L of LIGLER){ if(seriSay(gunler, L.dk, true) >= L.gun) lig = L; } const i = lig ? LIGLER.indexOf(lig) : -1, sonraki = LIGLER[i+1] || null;
   return {lig, sonraki, seri: sonraki ? seriSay(gunler, sonraki.dk, true) : seriSay(gunler, lig.dk, true)}; }
 const ligRozet = (x, kisa) => x.lig ? `<span class="lrz l-${x.lig.k}">${x.lig.ik}${kisa?"":" "+x.lig.ad}</span>` : `<span class="lrz l-yok">${x.seriGun ? `Seri ${x.seriGun} gün` : "Lig yok"}</span>`;
@@ -2182,8 +2185,8 @@ const gecenSn = basla => Math.max(0, Math.min(kronTavan()*60, (simdi()-basla)/10
 const gEkle = (d, n) => iso(new Date(new Date(d+"T12:00:00").getTime()+n*864e5));
 /* Seviye: son 7 günün toplamına göre (günde ort. <1 sa → 1 … 4+ sa → 5) */
 function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli = canliMi(c.basla), canliDk = canli ? gecenSn(c.basla)/60 : 0;
-  const gece = new Date(); gece.setHours(0,0,0,0); /* gece 00.00'ı geçen sayaçta yalnız bugüne düşen kısım */
-  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (simdi() - Math.max(c.basla, gece.getTime()))/60000)) : 0);
+  const gece = gunBasi(t); /* gün sınırını (04.00) geçen sayaçta yalnız bugüne düşen kısım */
+  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (simdi() - Math.max(c.basla, gece))/60000)) : 0);
   const tum = {}, ondort = {}; Object.entries(c.gunler||{}).forEach(([d,v])=>{ if(d<t){ ondort[d] = v; if(d>=y7) tum[d] = v; } }); tum[t] = c.gun===t ? (c.bugunDk||0) : 0; ondort[t] = bugun;
   const gunler = {}; Object.entries(tum).forEach(([d,v])=>{ if(d>=w) gunler[d] = v; });
   const hafta = Object.values(gunler).reduce((a,b)=>a+b,0) + canliDk, yedi = Object.values(tum).reduce((a,b)=>a+b,0) + canliDk;
@@ -2227,7 +2230,7 @@ function grUyeler(gid){ const g = GR.list.get(gid); if(!g) return []; const C = 
   L.forEach((x,i)=>{ x.sira = i*1.6; }); return zekVar(g) ? [...L, ...zekBotlar()] : KAMP() ? [...L, ...zekBotlar(KAMP_ZEK, kampZekGun, "__kzek")] : L; }
 /* Zek AI çalışma arkadaşları (Premium Sınıf): cihazda, tarih + kimlikten hesaplanır; veritabanına yazılmaz. Herkes aynı anda aynı şeyi görür. */
 const zekVar = g => !!(g && g.oto && g.zek !== false);
-function zekBotlar(L0 = ZEK, gunF = zekGun, pfx = "__zek"){ const t = today(), simdi = new Date(), dkNow = simdi.getHours()*60 + simdi.getMinutes() + simdi.getSeconds()/60, gece = new Date(t+"T00:00:00").getTime();
+function zekBotlar(L0 = ZEK, gunF = zekGun, pfx = "__zek"){ const t = today(), gece = new Date(t+"T00:00:00").getTime(), dkNow = (Date.now() - gece)/60000; /* gün 04.00'te değiştiği için gece 01.00'de dkNow 1500 gibi olabilir */
   return L0.map((z, i)=>{ const [takma, cins, , , cihaz, , av] = z, u = pfx+i, gunler = {};
     for(let j=1;j<=13;j++){ const d = gEkle(t,-j); gunler[d] = gunF(i, d).reduce((a,[b,e])=>a+e-b, 0); }
     const O = gunF(i, t); let bitti = 0, basla = null, ders = "";
@@ -2324,7 +2327,7 @@ function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.se
 /* Kronometre otomatik kapanma (4 saat) */
 function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(simdi()-s.timer.start < kronTavan()*60000) return;
   if(s.timer.cid && s.timer.cid !== CIHAZ && simdi()-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
-  const d = iso(new Date(s.timer.start)); sayacDurdur(false); mutate(x=>{ x.kronOto = d; }); render(); toast(`Kronometre ${kronTavan()/60} saat açık kaldığı için kendiliğinden kapandı`); }
+  const d = trGun(s.timer.start); sayacDurdur(false); mutate(x=>{ x.kronOto = d; }); render(); toast(`Kronometre ${kronTavan()/60} saat açık kaldığı için kendiliğinden kapandı`); }
 function otoKapanmaKart(s){ if(!s.kronOto) return ""; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
 /* ---------- Koç sınıfta: "Zekeriya Hoca" kartı, koçun kronometresi, sınıf duyurusu ve koçun yıldızı ----------
    gruplar/{gid}/canli/koc: koçun çalışma durumu (koç yazar, üyeler okur). Sıralamaya ve ödüllere GİRMEZ (yalnız uyeler sıralanır).
@@ -2337,7 +2340,7 @@ const bitisOf = x => x && (x.bitis || (x.at ? x.at + KOC_GUN*864e5 : 0)), tazeMi
 const gunSonu = n => { const d = new Date(); d.setHours(24,0,0,0); return d.getTime() + (n-1)*864e5; };
 const DSURE = [[1,"Sadece bugün (gece 00:00'a kadar)"],[2,"2 gün"],[3,"3 gün"],[7,"1 hafta"],[14,"2 hafta"],[30,"1 ay"]];
 function kocDurum(gid){ return A() ? (GR.koc.get(gid) || null) : ((GR.canli.get(gid) || new Map()).get(KOC_UID) || null); }
-function kocBugun(k){ if(!k) return 0; const t = today(); return (k.gun===t ? (k.bugunDk||0) : 0) + (canliMi(k.basla) && iso(new Date(k.basla))===t ? gecenSn(k.basla)/60 : 0); }
+function kocBugun(k){ if(!k) return 0; const t = today(); return (k.gun===t ? (k.bugunDk||0) : 0) + (canliMi(k.basla) && gunOfMs(k.basla)===t ? gecenSn(k.basla)/60 : 0); }
 function kocSinifKart(gid, g){ const k = kocDurum(gid), not = tazeMi(g.kocNot) ? g.kocNot : null, yil = tazeMi(g.kocYildiz) ? g.kocYildiz : null, on = k && canliMi(k.basla), bg = kocBugun(k), goster = bg >= KOC_TOPLAM_ESIK;
   if(!on && !goster && !not && !yil) return ""; /* koçun günlük toplamı öğrencilere yalnız 6 saati geçince gösterilir (koçun isteği) */
   const benim = yil && yil.uid===S.me;
@@ -2356,7 +2359,7 @@ function kocCalisiyor(){ return [...GR.koc.values()].some(k=>k && canliMi(k.basl
 async function kocKronometre(){ const t = today(), now = Date.now(), on = kocCalisiyor();
   const isler = [...GR.list.keys()].map(gid=>{ const k = GR.koc.get(gid) || {}, bugun = k.gun===t ? (k.bugunDk||0) : 0;
     let yeni;
-    if(on){ const ek = canliMi(k.basla) ? Math.min(KRON_TAVAN, (now - k.basla)/60000) : 0; yeni = {takma:"Zekeriya Hoca", basla:null, gun:t, bugunDk:Math.round(bugun + (iso(new Date(k.basla||now))===t ? ek : 0)), at:now}; }
+    if(on){ const ek = canliMi(k.basla) ? Math.min(KRON_TAVAN, (now - k.basla)/60000) : 0; yeni = {takma:"Zekeriya Hoca", basla:null, gun:t, bugunDk:Math.round(bugun + (gunOfMs(k.basla||now)===t ? ek : 0)), at:now}; }
     else yeni = {takma:"Zekeriya Hoca", basla:now, gun:t, bugunDk:Math.round(bugun), at:now};
     GR.koc.set(gid, yeni); return setDoc(doc(fdb,"gruplar",gid,"canli",KOC_UID), yeni); });
   render(); try{ await Promise.all(isler); toast(on ? "Kronometren durdu; sınıfta bugünkü süren güncellendi" : "Sınıflarda “Zekeriya Hoca şu an çalışıyor” görünüyor"); }catch(e){ toast("Kaydedilemedi, internetini kontrol et"); } }
@@ -4243,7 +4246,7 @@ async function msgGonder(sid, metin, foto, duyuru, ses){
   S.sohbet.set(sid, {...c, ...ust}); /* okunmadı sayacı sunucuda artırılır: eski kopyadan sayı yanlış yazılmasın */
   const sv = {...ust}; if("okunmadiOgr" in sv) sv.okunmadiOgr = increment(1); if("okunmadiKoc" in sv) sv.okunmadiKoc = increment(1);
   await setDoc(doc(fdb,"sohbetler",sid), sv, {merge:true}); return true; }
-function msgGun(d){ const t = today(); return d===t ? "Bugün" : d===addDays(t,-1) ? "Dün" : `${GUN[dIdx(d)]}, ${trDate(d)}`; }
+function msgGun(d){ const t = takvimGunu(); return d===t ? "Bugün" : d===addDays(t,-1) ? "Dün" : `${GUN[dIdx(d)]}, ${trDate(d)}`; }
 const msgSaat = at => new Date(at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
 const msgLink = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 function msgBaloncuklar(sid){ const c = (S.sohbet && S.sohbet.get(sid)) || {}, ben = A() ? "koc" : "ogr", karsiGordu = A() ? c.ogrGordu||"" : c.kocGordu||"";
@@ -4294,7 +4297,7 @@ function cMesajlar(){ msgKapat(); const q = (S.msgAra||"").toLocaleLowerCase("tr
   const L = sortedStudents().map(([id,x])=>({id, x, c:(S.sohbet && S.sohbet.get(id)) || {}})).filter(o=>!q || o.x.name.toLocaleLowerCase("tr").includes(q))
     .sort((a,b)=>((b.c.okunmadiKoc||0)>0)-((a.c.okunmadiKoc||0)>0) || ((b.c.son&&b.c.son.at)||"").localeCompare((a.c.son&&a.c.son.at)||"") || a.x.name.localeCompare(b.x.name,"tr"));
   const satir = o => { const n = o.c.okunmadiKoc||0, s = o.c.son;
-    return `<button class="msgrow" data-act="msgsohbet" data-id="${o.id}"><span class="msgav">${esc(initials(o.x.name))}</span><div class="msgrm"><div class="msgr1"><b>${esc(o.x.name)}</b>${s?`<span class="${n?"yeni":""}">${iso(new Date(s.at))===today()?msgSaat(s.at):shortDate(iso(new Date(s.at)))}</span>`:""}</div><div class="msgr2"><span>${s ? (s.kim==="koc"?"Sen: ":"")+esc(s.metin) : `<i class="faint">Henüz mesaj yok</i>`}</span>${n?`<em>${n}</em>`:""}</div></div></button>`; };
+    return `<button class="msgrow" data-act="msgsohbet" data-id="${o.id}"><span class="msgav">${esc(initials(o.x.name))}</span><div class="msgrm"><div class="msgr1"><b>${esc(o.x.name)}</b>${s?`<span class="${n?"yeni":""}">${iso(new Date(s.at))===takvimGunu()?msgSaat(s.at):shortDate(iso(new Date(s.at)))}</span>`:""}</div><div class="msgr2"><span>${s ? (s.kim==="koc"?"Sen: ":"")+esc(s.metin) : `<i class="faint">Henüz mesaj yok</i>`}</span>${n?`<em>${n}</em>`:""}</div></div></button>`; };
   return `${topbar(`<h1 class="ttl">Mesajlar</h1>`, `<button class="btn sm pri" data-act="sheet" data-v="duyuru">📢 Duyuru</button>`, `<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button>`)}
   <div class="page wide"><label class="search">${icon("search","sm")}<input type="search" id="msgAra" placeholder="Öğrenci ara" value="${esc(S.msgAra||"")}"></label>
     <div class="card" style="padding:4px 0">${L.length ? L.map(satir).join("") : `<div class="empty">Öğrenci bulunamadı.</div>`}</div></div>`; }

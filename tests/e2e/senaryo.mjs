@@ -32,13 +32,14 @@ async function ac(ctx) {
   pg.hata = hata; return pg;
 }
 const act = (pg, a, ek = {}) => pg.evaluate(([a, ek]) => { const e = document.createElement("button"); e.dataset.act = a; Object.assign(e.dataset, ek); document.body.appendChild(e); e.click(); e.remove(); }, [a, ek]);
-const bugun = pg => pg.evaluate(() => { const x = new Date(); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
+/* Uygulamanın günü 04.00'te değişir (15 Aralık 2026): "bugün" ve günün başlangıcı buna göre */
+const bugun = pg => pg.evaluate(() => { const x = new Date(Date.now() - 4 * 3600e3); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
 const sunucuOku = (pg) => pg.evaluate(K => JSON.parse(localStorage.getItem("mockDb"))[K], K);
 /* sunucuda değiştir ama sayfaya haber verme (başka cihaz yazdı, bu cihaz henüz görmedi) */
 const sessizYaz = (pg, fn) => pg.evaluate(([K, fn]) => { const d = window.__db[K]; new Function("d", fn)(d); localStorage.setItem("mockDb", JSON.stringify(window.__db)); }, [K, fn]);
 const bildir = pg => pg.evaluate(() => (window.__fsl || []).forEach(l => l()));
 const sayacBaslat = async (pg, dkOnce, gece) => { await act(pg, "tstart"); await pg.waitForTimeout(900);
-  await pg.evaluate(([K, dk, gece]) => { const g0 = new Date(); g0.setHours(0, 0, 0, 0); window.__db[K].timer.start = (gece ? g0.getTime() : Date.now()) - dk * 60000; localStorage.setItem("mockDb", JSON.stringify(window.__db)); window.__fsl.forEach(l => l()); }, [K, dkOnce, !!gece]);
+  await pg.evaluate(([K, dk, gece]) => { const g0 = new Date(Date.now() - 4 * 3600e3); g0.setHours(4, 0, 0, 0); window.__db[K].timer.start = (gece ? g0.getTime() : Date.now()) - dk * 60000; localStorage.setItem("mockDb", JSON.stringify(window.__db)); window.__fsl.forEach(l => l()); }, [K, dkOnce, !!gece]);
   await pg.waitForTimeout(900); };
 
 await sina("Kronometre: başka cihazın eklediği süre silinmez", async () => {
@@ -124,7 +125,7 @@ await sina("Kronometre: cihaz saati 3 saat geri olsa da süre doğru hesaplanır
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   await ctx.addInitScript(() => { const gercek = Date.now.bind(Date); Date.now = () => gercek() - 3 * 3600e3; });
   const pg = await ac(ctx); await pg.waitForTimeout(800);
-  const t = await pg.evaluate(() => { const x = new Date(Date.now() + 3 * 3600e3); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
+  const t = await pg.evaluate(() => { const x = new Date(Date.now() + 3 * 3600e3 - 4 * 3600e3); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
   await act(pg, "tstart"); await pg.waitForTimeout(900);
   const g0 = ((await sunucuOku(pg)).gunluk || {})[t] || 0;
   await pg.evaluate(K => { window.__db[K].timer.start = Date.now() + 3 * 3600e3 - 30 * 60000; localStorage.setItem("mockDb", JSON.stringify(window.__db)); window.__fsl.forEach(l => l()); }, K);
@@ -155,11 +156,11 @@ await sina("Deneme: pencere açıkken uygulamadan çıkıp dönünce de deneme k
   esit(((await sunucuOku(pg)).denemeler || []).length, n0 + 1, "deneme sayısı"); await pg.context().close();
 });
 
-await sina("Kronometre: gece 00.00'ı geçen süre iki güne bölünür", async () => {
+await sina("Kronometre: gün sınırını (04.00) geçen süre iki güne bölünür", async () => {
   const pg = await ac(), t = await bugun(pg);
-  const dun = await pg.evaluate(() => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setMinutes(-60 - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); });
+  const dun = await pg.evaluate(t => { const x = new Date(t + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); }, t);
   const g0 = { ...((await sunucuOku(pg)).gunluk || {}) }; await sayacBaslat(pg, 40, true); /* 4 saati aştığı için kendiliğinden de kapanabilir; sonuç aynı olmalı */
-  const bugunDk = await pg.evaluate(() => { const g = new Date(); g.setHours(0, 0, 0, 0); return Math.min(200, Math.round((Date.now() - g.getTime()) / 60000)); });
+  const bugunDk = await pg.evaluate(() => { const g = new Date(Date.now() - 4 * 3600e3); g.setHours(4, 0, 0, 0); return Math.min(200, Math.round((Date.now() - g.getTime()) / 60000)); });
   await act(pg, "tstop"); await pg.waitForTimeout(1500); const s = await sunucuOku(pg);
   esit(s.gunluk[dun], (g0[dun] || 0) + 40, "dünkü kısım");
   if (Math.abs(s.gunluk[t] - ((g0[t] || 0) + bugunDk)) > 1) throw new Error(`bugünkü kısım: ${s.gunluk[t]} / beklenen ${(g0[t] || 0) + bugunDk}`);
