@@ -2,7 +2,7 @@
    Açmak: ?demo=1   Kapatmak: ?demo=0
    Koç girişi: zekacademy / demo1234   Öğrenci girişi: demo / 123456 */
 (function(){
-  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "15") return;
+  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "16") return;
   var gun = 864e5, bugun = new Date(); bugun.setHours(12,0,0,0);
   function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
   function ekle(d, n){ return iso(new Date(new Date(d + "T12:00:00").getTime() + n*gun)); }
@@ -155,7 +155,7 @@
     for (var gg = 1; gg <= 5; gg++) { adim[gg] = {}; var G = gunler[gg-1]; G.b.forEach(function(x, bi){ x.a.forEach(function(a, ai){ if ((bi + ai + gg) % 5 !== 0) adim[gg][bi + "-" + ai] = /tarama/.test(a[0]) ? {t:2, d:16 + gg, y:6, b:2} : 1; }); }); }
     adim[6] = {"0-0":1, "0-1":1, "1-0":{d:15, y:4, b:1}, "2-0":1};
     db["kamp/kamp1"] = {name:"Kemal Demo", kullanici:"kamp", ilkSifre:false, tanitim:true, aiHak:300,
-      kamp:{durum:"mezun", kitap:"acil", surum:"mezun_acil", bas:ekle(t, -6), gun:6, adim:adim, gecis:{}}, gunluk:{}, oturum:{}};
+      kamp:{durum:"mezun", kitap:"acil", surum:"mezun_acil", bas:ekle(t, -6), gun:6, adim:adim, gecis:{}}, gunluk:(function(){ var o = {}; [0,385,420,290,510,365,140].forEach(function(dk, i){ o[ekle(t, -6 + i)] = dk; }); return o; })(), oturum:{}, sonGiris:new Date().toISOString(), lastSeen:t};
     db["kamp/kamp1"].oda = "oda1";
     var oda = ["kamp1"]; ["dg1","dg2","dg4","dg6","dg7","dg8"].forEach(function(u){ var c = db["gruplar/g1/canli/" + u]; if (c) { db["kampOdalar/oda1/canli/" + u] = JSON.parse(JSON.stringify(c)); oda.push(u); } });
     db["kampOdalar/oda1"] = {ad:"Kamp Salonu 1", uyeler: oda, at: Date.now(), kamp: true};
@@ -164,7 +164,7 @@
   localStorage.setItem("mockUsers", JSON.stringify({"zekacademy@app.zekacademy.com":{uid:"coach1", p:"demo1234"}, "demo@app.zekacademy.com":{uid:"demo1", p:"123456"},
     "mertornek@app.zekacademy.com":{uid:"demo2", p:"123456"}, "zeynepornek@app.zekacademy.com":{uid:"demo3", p:"123456"}, "kamp@app.zekacademy.com":{uid:"kamp1", p:"123456"}}));
   localStorage.removeItem("mockUser");
-  localStorage.setItem("zk-demo-v", "15");
+  localStorage.setItem("zk-demo-v", "16");
 })();
 document.addEventListener("DOMContentLoaded", function(){
   var b = document.createElement("div");
