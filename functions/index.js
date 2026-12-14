@@ -4,7 +4,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
-import { sayacIsle, GUN_BAS_SAAT } from "./sayac.js";
+import { sayacIsle, GUN_BAS_SAAT, trGun as trGunMs } from "./sayac.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -620,7 +620,7 @@ export const tekrarHatirlat = onSchedule({ schedule: "0 9 * * *", timeZone: TZ, 
    - Kopma: 2+ gündür uygulamaya girmedi ve gün geçmedi → öğrenciye + koça; aynı kopukluk için bir kez.
    - Gün sonu: bugünkü günün adımlarının yarısından azı bitti → "N adım kaldı" (kırmızı/telafi kilidinde ve bugün gün geçtiyse gönderilmez).
    - Geride: takvime göre 3+ gün geride → haftada en fazla bir kez. */
-const trTarih = iso => { const d = new Date(iso || ""); return isNaN(d) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d); };
+const trTarih = iso => { const t = Date.parse(iso || ""); return isNaN(t) ? "" : trGunMs(t); }; /* uygulama günü (04.00'te değişir) */
 const gunFark = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 export function kampUyumKarar(x, G, bugun) {
   const K = x.kamp || {}, U = x.kampUyari || {}, gun = +K.gun || 1, gecis = K.gecis || {};
