@@ -4,7 +4,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
-import { sayacIsle } from "./sayac.js";
+import { sayacIsle, GUN_BAS_SAAT } from "./sayac.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -33,10 +33,12 @@ const PROJECT = process.env.GCLOUD_PROJECT || "zekacademy-59b2f";
 const TZ = "Europe/Istanbul";
 
 /* İstanbul saatine göre bugünün tarihi (YYYY-MM-DD) ve dakikası */
+/* date: uygulamanın günü (04.00'te değişir, 11 Aralık 2026), takvim: gerçek takvim günü, minutes: gerçek saat (dakika) */
 function istanbulNow(){
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-    .formatToParts(new Date()).map(x => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, minutes: (+p.hour) * 60 + (+p.minute) };
+  const f = t => Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  const p = f(Date.now()), g = f(Date.now() - GUN_BAS_SAAT * 3600e3);
+  return { date: `${g.year}-${g.month}-${g.day}`, takvim: `${p.year}-${p.month}-${p.day}`, minutes: (+p.hour) * 60 + (+p.minute) };
 }
 
 /* Bir öğrencinin cihazlarına bildirim gönderir, geçersiz cihaz anahtarlarını temizler */
@@ -84,7 +86,7 @@ export const zamanliBildirim = onSchedule({ schedule: "*/15 * * * *", timeZone: 
   const odemeVakti = c.odemeAcik && due(c.odemeSaat, minutes, mark.odeme, date);
   const waKeys = Array.isArray(settings.paketler) ? settings.paketler.filter(p => p.tur === "whatsapp").map(p => p.k) : ["whatsapp"];
   await formNabizKontrol().catch(e => logger.error("form nabız kontrol", e));
-  if (c.gorusmeHatirlat) await gorusmeHatirlatmalari(date, minutes, waKeys).catch(e => logger.error("görüşme hatırlatma", e));
+  if (c.gorusmeHatirlat) await gorusmeHatirlatmalari(istanbulNow().takvim, minutes, waKeys) /* görüşmeler takvim gününe göre */.catch(e => logger.error("görüşme hatırlatma", e));
   if (!jobs.length && !odemeVakti) return;
   if (odemeVakti) { await markRef.set({ odeme: date }, { merge: true }); await odemeBildirimleri(c, date); }
   if (!jobs.length) return;
@@ -126,7 +128,7 @@ async function gorusmeHatirlatmalari(date, minutes, waKeys){
 
 /* Haftalık yedek: her pazar 03:30, tüm veriler Storage'a JSON olarak (son 12 hafta tutulur) */
 export const haftalikYedek = onSchedule({ schedule: "30 3 * * *", /* 28 Kasım 2026: haftalıktan günlüğe (koçun isteği) */ timeZone: TZ, retryCount: 1, memory: "512MiB", timeoutSeconds: 300 }, async () => {
-  const { date } = istanbulNow();
+  const date = istanbulNow().takvim;
   const kol = ["students", "coachNotes", "notifs", "gorusmeler", "settings"], veri = { tarih: new Date().toISOString() };
   for (const k of kol) veri[k] = Object.fromEntries((await db.collection(k).get()).docs.filter(d => !(k === "settings" && d.id === "foto")).map(d => [d.id, d.data()]));
   const bucket = getStorage().bucket(), ad = `yedekler/zekacademy-${date}.json`, icerik = JSON.stringify(veri);
@@ -547,7 +549,7 @@ export const denemeOku = onCall({ timeoutSeconds: 540, memory: "512MiB", maxInst
 export const aiGunluk = onSchedule({ schedule: "20 3 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
   const settings = (await db.doc("settings/main").get()).data() || {}, c = aiCfg(settings);
   if (c.acik === "kapali") return;
-  const { date } = istanbulNow(), ay = ayOf(date), gRef = db.doc(`aiKullanim/${ay}_genel`);
+  const date = istanbulNow().takvim, ay = ayOf(date), gRef = db.doc(`aiKullanim/${ay}_genel`); /* 03.20'de çalışır: uygulama günü (04.00) henüz dün, pazartesiyi takvimden anla */
   const g = (await gRef.get()).data() || {};
   const pazartesi = new Date(date + "T12:00:00Z").getUTCDay() === 1;
   if (!pazartesi || !c.bonusAcik || c.sinirsiz || g.bonusTarih === date) return; /* sınırsız düzende bonus hak dağıtılmaz */
@@ -589,7 +591,7 @@ export const veliRapor = onSchedule({ schedule: "30 9 * * 1", timeZone: TZ, retr
 });
 
 /* Haftalık karne: Pazar gecesi 00:00 (Pazartesi'ye geçerken) her öğrenciye "karnen hazır" bildirimi; karne görseli telefonda çizilir, öğrenci dilerse velisine gönderir */
-export const karneHazir = onSchedule({ schedule: "0 0 * * 1", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+export const karneHazir = onSchedule({ schedule: "5 4 * * 1", /* gün 04.00'te değiştiği için hafta da pazartesi 04.00'te biter */ timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
   const q = await db.collection("students").get(); let giden = 0;
   for (const d of q.docs) { const s = d.data(), tk = studentTokens(s); if (!tk.length) continue;
     try { const r = await pushTo(tk, "📊 Haftalık veli özetin hazır", "İstersen veline WhatsApp'tan gönderebilirsin: Daha Fazla → Haftalık karnem (bildirime dokununca açılır).", "/?ac=karne"); await dropBadStudentTokens(d.id, r.bad); giden++; }

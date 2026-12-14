@@ -12,12 +12,13 @@
 export const SAYAC_TAVAN_DK = 240;
 export const SAYAC_ISLENEN_GUN = 14;
 const TR_MS = 3 * 3600e3; /* Türkiye: UTC+3, yaz saati yok */
-/* Günün başladığı saat (Türkiye). Şimdilik 0 (gece yarısı); 04.00'e alınması koçun pilotundan sonra (gun-0400 dalı). */
-export const GUN_BAS_SAAT = 0;
+/* Gün 04.00'te başlar (koçun kararı, 11 Aralık 2026): gece 00.00–03.59 arası bir önceki güne sayılır; gece çalışması iki güne bölünmez. */
+export const GUN_BAS_SAAT = 4;
 const KAYMA = TR_MS - GUN_BAS_SAAT * 3600e3;
 export const trGun = ms => new Date(ms + KAYMA).toISOString().slice(0, 10);
-/* ms anının içinde bulunduğu günün bittiği an; bir günün (YYYY-AA-GG) başladığı an */
+/* ms anının içinde bulunduğu günün bittiği an (bir sonraki 04.00) */
 export const gunSonu = ms => Math.floor((ms + KAYMA) / 864e5 + 1) * 864e5 - KAYMA;
+/* Bir günün (YYYY-AA-GG) başladığı an: o tarihin 04.00'ü (Türkiye) */
 export const gunBasi = d => Date.parse(d + "T00:00:00Z") - KAYMA;
 export const OTURUM_GUN = 120; /* saat kadranı için oturumlar bu kadar gün saklanır */
 export function sayacParca(bas, son, tavanDk = SAYAC_TAVAN_DK){ const out = {}; if(!(typeof bas === "number" && isFinite(bas))) return out;

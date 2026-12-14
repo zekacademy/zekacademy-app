@@ -3,7 +3,7 @@
    Koç girişi: zekacademy / demo1234   Öğrenci girişi: demo / 123456 */
 (function(){
   if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "16") return;
-  var gun = 864e5, bugun = new Date(); bugun.setHours(12,0,0,0);
+  var gun = 864e5, bugun = new Date(Date.now() - 4 * 3600e3); bugun.setHours(12,0,0,0); /* uygulamanın günü 04.00'te değişir */
   function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
   function ekle(d, n){ return iso(new Date(new Date(d + "T12:00:00").getTime() + n*gun)); }
   var t = iso(bugun), dow = (bugun.getDay() + 6) % 7, pzt = ekle(t, -dow), gecen = ekle(pzt, -7);
