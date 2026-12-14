@@ -86,7 +86,7 @@ for (const ayar of [
   { rol: "kamp", en: 390, boy: 844, koyu: false, derin: true },
   { rol: "kamp", en: 390, boy: 844, koyu: true },
   { rol: "kamp", en: 1440, boy: 900, koyu: false },
-]) await gez(b, ayar);
+]) if (!process.env.TARAMA_ROL || process.env.TARAMA_ROL.split(",").includes(ayar.rol)) await gez(b, ayar); /* CI'da roller paralel taranır */
 await b.close(); sunucu.close();
 
 const L = [...bulgular.values()];

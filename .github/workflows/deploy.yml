@@ -8,12 +8,40 @@ on:
 
 permissions:
   contents: read
+  actions: read
   checks: write
   pull-requests: write
 
 jobs:
+  # main'e birleştirilen kod, pull request'te testleri geçmiş kodun birebir aynısıysa testler tekrar çalışmaz, doğrudan yayına çıkar.
+  # Aynı değilse (araya başka bir değişiklik girdiyse, doğrudan main'e itildiyse) bütün testler yine çalışır.
+  kontrol:
+    name: Testler gerekli mi
+    runs-on: ubuntu-latest
+    outputs:
+      atla: ${{ steps.k.outputs.atla }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: k
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          atla=false
+          if [ "${{ github.event_name }}" = "push" ] && git rev-parse -q --verify HEAD^2 > /dev/null; then
+            p2=$(git rev-parse HEAD^2)
+            if [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse HEAD^2^{tree})" ]; then
+              n=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$p2&event=pull_request&status=success" --jq '[.workflow_runs[] | select(.name == "Test ve yayın")] | length' 2>/dev/null || echo 0)
+              if [ "${n:-0}" -gt 0 ]; then atla=true; echo "::notice::Bu kod pull request'te testlerden geçti ($p2); testler tekrar çalışmıyor."; fi
+            fi
+          fi
+          echo "atla=$atla" >> "$GITHUB_OUTPUT"
+
   kurallar:
     name: Güvenlik kuralları testi
+    needs: kontrol
+    if: needs.kontrol.outputs.atla != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,8 +62,10 @@ jobs:
         run: |
           cd functions && node --input-type=module -e "import { PDFDocument } from 'pdf-lib'; import { damgala } from './kitap.js'; const d = await PDFDocument.create(); d.addPage(); d.addPage(); const b = await damgala(await d.save(), 'Şükrü İğdeli Çağ', 1001); console.log('Damga tamam:', b.length, 'bayt')"
 
-  uygulama:
-    name: Uygulama testleri (senaryo + ekran taraması)
+  senaryo:
+    name: Senaryo testleri
+    needs: kontrol
+    if: needs.kontrol.outputs.atla != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,12 +81,39 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Senaryo testleri (kronometre, iki cihaz, eski kopya, program birleştirme)
         run: node tests/e2e/senaryo.mjs
-      - name: Ekran taraması (öğrenci + koç, telefon + bilgisayar, açık + koyu)
+
+  tarama:
+    name: Ekran taraması (${{ matrix.rol }})
+    needs: kontrol
+    if: needs.kontrol.outputs.atla != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        rol: [ogrenci, koc, kamp]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tarayıcı kurulumu
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Ekran taraması (telefon + bilgisayar, açık + koyu)
+        env:
+          TARAMA_ROL: ${{ matrix.rol }}
         run: node tests/e2e/tarama.mjs
 
   yayin:
     name: Yayın
-    needs: [kurallar, uygulama]
+    needs: [kontrol, kurallar, senaryo, tarama]
+    # Testler ya hepsi geçti, ya da bu kod zaten test edildiği için hepsi atlandı; başka her durumda yayın yok
+    if: >-
+      always() && needs.kontrol.result == 'success' && (
+        (needs.kurallar.result == 'success' && needs.senaryo.result == 'success' && needs.tarama.result == 'success') ||
+        (needs.kontrol.outputs.atla == 'true' && needs.kurallar.result == 'skipped' && needs.senaryo.result == 'skipped' && needs.tarama.result == 'skipped'))
     runs-on: ubuntu-latest
     env:
       PROJE: zekacademy-59b2f
