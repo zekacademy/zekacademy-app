@@ -1016,7 +1016,10 @@ function kmFoyKonu(kod, dosya){ const ders = KM_FOY_HT[kod]; if(!ders) return nu
   if(ders === "tyt-cog" && +id >= 14) return null;
   if(HT.index){ const d = HT.index.dersler.find(x => x.kod === ders); if(!d || !d.uniteler.some(u => u.hedefler.some(h => h.id === id))) return null; }
   return {ders, id}; }
-function kmFoyDosyalar(m){ if(!KP.foy || !/^Föy: /.test(m||"")) return []; return (KP.foy[m.slice(5)] || []).filter(f => /^foy-[a-z]+\/[A-Za-z0-9][A-Za-z0-9-]*\.pdf$/.test(f)); }
+/* Föy adımı: "Föy: X" ya da gece okuması "Sosyal: Tarih Hızlı Tekrar, 1. bölüm (…). Oku…" → kamp_foy eşlemesindeki dosyalar */
+function kmFoyDosyalar(m){ if(!KP.foy) return []; m = String(m||""); let k = null;
+  if(/^Föy: /.test(m)) k = m.slice(5); else { const r = m.match(/^Sosyal: (.+?\))(?=\.|\s|$)/); if(r) k = r[1]; }
+  return k ? (KP.foy[k] || []).filter(f => /^foy-[a-z]+\/[A-Za-z0-9][A-Za-z0-9-]*\.pdf$/.test(f)) : []; }
 const KM_DERS_KOD = { "Türkçe":"tr", "Matematik":"mat", "Geometri":"geo", "Fizik":"fiz", "Kimya":"kim", "Biyoloji":"bio", "Coğrafya":"cog" };
 function kmSayacBtn(s, x, gun, ok){ const K = kmK(s); if(ok || window.ZK_ONZ) return ""; if(K.kirmizi || K.telafi ? !kmEksikler(s, K.kirmizi || K.telafi).some(y => y.gun===gun && y.id===x.id) : gun !== (+K.gun || 1)) return "";
   const T = s.timer && s.timer.start ? s.timer : null;
@@ -1256,7 +1259,7 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmsecvazgec": S.kmSecim = false; render(); return true;
     case "kmyeniden": KP.hataAt = 0; KP.surum = null; render(); return true;
     case "kmfoyindir": { const [kod, dosya] = String(v||"").split("/"); if(kod && dosya) kmFoyIndir(kod, dosya); return true; }
-    case "kmfoyac": { const [kod, dosya] = String(v||"").split("/"), bas = String(b.dataset.t||"").replace(/^Föy: /, ""); if(!kod || !dosya) return true;
+    case "kmfoyac": { const [kod, dosya] = String(v||"").split("/"), bas = String(b.dataset.t||"").replace(/^Föy: /, "").replace(/^Sosyal: (.+?\)).*$/s, "$1"); if(!kod || !dosya) return true;
       /* Föyün konusu Hızlı Tekrar'da varsa uygulama sayfası olarak açılır (koçluktaki gibi); PDF "Föyü aç (PDF)" düğmesinde. Yoksa PDF açılır. */
       const k = kmFoyKonu(kod, dosya); if(k){ HT.foy = {kod, dosya, baslik:bas, ders:k.ders, don:S.view, y:window.scrollY}; HT.ders = k.ders; htAc(); S.view = "hizli"; htHedef(k.id); return true; }
       toast("Föyün hazırlanıyor…"); kitapIndir(kod, dosya, bas); return true; }
