@@ -893,6 +893,32 @@ export const kampYonet = onCall(async (req) => {
     const n = Math.round(+deger); if (!(n >= -300 && n <= 1000) || !n) throw new HttpsError("invalid-argument", "Geçersiz hak sayısı.");
     await ref.update({ aiHak: FieldValue.increment(n) }); return { ok: true };
   }
+  /* Koçun elle düzenlemesi: ad, durum/kitap/mat neti, kamp günü, başlangıç, kırmızı/telafi kilidi, ZEK AI hakkı.
+     Değişmeden önceki değerler kampDuzen'e yedeklenir (program değişip işaretler sıfırlanırsa eski işaretler de). */
+  if (islem === "duzenle") {
+    const v = deger || {}, x = snap.data() || {}, K = x.kamp || {}, yeni = {}, once = {};
+    const SUR = { "mezun|acil": "mezun_acil", "mezun|bs": "mezun_bs", "12|acil": "12_acil", "12|bs": "12_bs" };
+    if (v.name !== undefined) { const n = String(v.name || "").trim().replace(/\s+/g, " ").slice(0, 60); if (n.length < 2) throw new HttpsError("invalid-argument", "Ad soyad en az 2 harf olmalı."); if (n !== x.name) { yeni.name = n; once.name = x.name || ""; } }
+    const durum = v.durum !== undefined ? String(v.durum) : K.durum, kitap = v.kitap !== undefined ? String(v.kitap) : K.kitap;
+    if ((v.durum !== undefined || v.kitap !== undefined) && K.surum) {
+      const s2 = SUR[durum + "|" + kitap]; if (!s2) throw new HttpsError("invalid-argument", "Durum ya da kitap geçersiz.");
+      if (durum !== K.durum) { yeni["kamp.durum"] = durum; once.durum = K.durum; }
+      if (kitap !== K.kitap) { yeni["kamp.kitap"] = kitap; once.kitap = K.kitap; }
+      if (s2 !== K.surum) { yeni["kamp.surum"] = s2; once.surum = K.surum; if (Object.keys(K.adim || {}).length) { yeni["kamp.adim"] = {}; once.adim = K.adim; } }
+    }
+    if (v.matNet !== undefined && v.matNet !== null && v.matNet !== "") { const m = Math.round(+v.matNet * 4) / 4; if (!(m >= 0 && m <= 40)) throw new HttpsError("invalid-argument", "Mat neti 0-40 arası olmalı."); if (m !== K.matNet) { yeni["kamp.matNet"] = m; once.matNet = K.matNet ?? null; } }
+    if (v.gun !== undefined) { const g = Math.round(+v.gun); if (!(g >= 1 && g <= 45)) throw new HttpsError("invalid-argument", "Kamp günü 1-45 arası olmalı."); if (g !== +K.gun) { yeni["kamp.gun"] = g; once.gun = K.gun ?? null; } }
+    if (v.bas !== undefined) { const b = String(v.bas); if (!/^\d{4}-\d{2}-\d{2}$/.test(b) || isNaN(Date.parse(b))) throw new HttpsError("invalid-argument", "Başlangıç tarihi geçersiz."); if (b !== K.bas) { yeni["kamp.bas"] = b; once.bas = K.bas || null; } }
+    if (v.kirmiziKaldir && K.kirmizi) { yeni["kamp.kirmizi"] = FieldValue.delete(); once.kirmizi = K.kirmizi; }
+    if (v.telafiKaldir && K.telafi) { yeni["kamp.telafi"] = FieldValue.delete(); once.telafi = K.telafi; }
+    if (v.aiHak !== undefined) { const h = Math.round(+v.aiHak); if (!(h >= 0 && h <= 2000)) throw new HttpsError("invalid-argument", "ZEK AI hakkı 0-2000 arası olmalı."); if (h !== (x.aiHak ?? 300)) { yeni.aiHak = h; once.aiHak = x.aiHak ?? 300; } }
+    if (!Object.keys(yeni).length) return { ok: true, degisen: 0 };
+    const sonra = Object.fromEntries(Object.entries(yeni).map(([k, d]) => [k, d instanceof FieldValue ? null : d]));
+    await db.collection("kampDuzen").add({ uid, at: new Date().toISOString(), once, sonra });
+    await ref.update(yeni);
+    if (yeni.name) await Promise.all([getAuth().updateUser(uid, { displayName: yeni.name }).catch(() => {}), db.doc(`destek/${uid}`).set({ name: yeni.name }, { merge: true }).catch(() => {})]);
+    return { ok: true, degisen: Object.keys(yeni).length, sifirlandi: !!yeni["kamp.adim"] };
+  }
   if (islem === "sil") {
     const oda = (snap.data() || {}).oda;
     if (oda) await db.doc(`kampOdalar/${oda}`).update({ uyeler: FieldValue.arrayRemove(uid) }).catch(e => logger.warn("oda çıkarma", e.message));
