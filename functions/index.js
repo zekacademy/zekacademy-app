@@ -949,6 +949,20 @@ export const kampYonet = onCall(async (req) => {
     if (user) { await getAuth().updateUser(uid, { disabled: true }); await getAuth().revokeRefreshTokens(uid); }
     return { ok: true, tutar };
   }
+  /* Giriş bilgisi e-postasını yeniden gönder (ödemeyle gelen öğrenci, ilk şifre siparişte duruyorsa) */
+  if (islem === "eposta") {
+    const k = (await ref.get()).data() || {};
+    if (!k.siparis) throw new HttpsError("failed-precondition", "Bu öğrenci ödemeyle gelmedi.");
+    const sref = db.doc(`kampSiparis/${k.siparis}`), s = (await sref.get()).data() || {};
+    if (!s.eposta) throw new HttpsError("failed-precondition", "Siparişte e-posta yok.");
+    if (!k.ilkSifre || !s.sifre) throw new HttpsError("failed-precondition", "Öğrenci şifresini değiştirmiş ya da ilk şifre silinmiş; önce 'Şifreyi 123456 yap' de.");
+    const ep = (await db.doc("system/eposta").get()).data() || {};
+    if (!ep.kullanici || !ep.sifre) throw new HttpsError("unavailable", "E-posta hesabı sunucuda tanımlı değil.");
+    const e = girisEpostasi(k.name || s.ad, k.kullanici, s.sifre);
+    await nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }).sendMail({ from: `"Zekacademy" <${ep.kullanici}>`, to: s.eposta, subject: e.konu, text: e.text, html: e.html });
+    await sref.update({ epostaGitti: true, epostaYeniden: new Date().toISOString() });
+    return { ok: true, eposta: s.eposta };
+  }
   if (islem === "aktif") {
     const ac = !!deger; await ref.set({ aktif: ac }, { merge: true });
     if (user) { await getAuth().updateUser(uid, { disabled: !ac }); if (!ac) await getAuth().revokeRefreshTokens(uid); }

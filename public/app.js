@@ -1337,6 +1337,7 @@ function kmkHosgeldin(x){ if(x.kaynak !== "odeme" || !x.siparis) return "";
   return `<div class="card" style="${x.hosgeldin ? "" : "border:2px solid var(--good)"}"><h3 class="kogh">Ödemeyle katıldı${sp.test ? ` <span class="pill">test</span>` : ""}</h3>
     <p class="muted small" style="margin:-4px 0 10px">${esc(sp.eposta||"")} · ${esc(sp.tel||"")} · ${sp.odenen ? (sp.odenen/100).toLocaleString("tr-TR") + " TL" : ""} · e-posta ${sp.epostaGitti ? "gitti" : "gitmedi"}${sp.onay && sp.onay.yas18alti ? " · 18 yaş altı (veli onayı beyanı)" : ""}</p>
     ${x.hosgeldin ? `<p class="small" style="margin:0 0 8px">✓ Hoş geldin mesajı gönderildi (${esc(kmkTarih(String(x.hosgeldin).slice(0,10)))})</p>` : ""}
+    ${sp.durum==="hesap" ? `<button type="button" class="btn sm" style="margin-bottom:8px" data-act="kmkeposta" data-id="${esc(x.id)}">Giriş e-postasını ${sp.epostaGitti ? "yeniden " : ""}gönder</button><br>` : ""}
     <a class="btn ${x.hosgeldin ? "" : "pri"}" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(metin)}" target="_blank" rel="noopener" data-act="kmkwa" data-id="${esc(x.id)}">${x.hosgeldin ? "WhatsApp'tan yeniden yaz" : "WhatsApp'tan hoş geldin gönder"}</a></div>`; }
 /* Koç: kamp öğrencisinin sayfası (14 Aralık 2026): özet, 45 günlük ilerleme haritası, çalışma süresi, kullanım, düzenleme */
 KMK.pg = {}; /* öğrencinin program sürümü → günler (ilerleme haritası için) */
@@ -5159,6 +5160,8 @@ document.addEventListener("click", e=>{
   if(A() && b.closest("#settingsPage") && onSettingClick(a, b)) return;
   if(a && a.startsWith("sz") && szAct(a, b, v)) return;
   if(a && a.startsWith("msg") && msgAct(a, b, v)) return;
+  if(a==="kmkeposta" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(!x) return;
+    (async () => { try{ const r = await isTakip(callFn("kampYonet", {uid:x.id, islem:"eposta"})); if(KMK.sip[x.siparis]) KMK.sip[x.siparis].epostaGitti = true; toast(`Giriş e-postası gönderildi: ${r && r.eposta || ""}`); render(true); }catch(e){ toast("Gönderilemedi: " + (e.message || "tekrar dene")); } })(); return; }
   if(a==="kmkwa" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(x && !x.hosgeldin){ x.hosgeldin = nowISO(); updateDoc(doc(fdb,"kamp",x.id), {hosgeldin:x.hosgeldin}).catch(e => console.warn("hoşgeldin", e)); setTimeout(() => render(true), 300); } return false; }
   if(a && a.startsWith("kmk") && A()){ if(a==="kmkyenile"){ KMK.prog = null; KMK.ogr = null; kmkYukle(); render(); } else if(a==="kmkekle") kmkEkleSheet(); else if(a==="kmkdetay"){ closeSheet(); KMK.sec = b.dataset.id; KMK.gecmisV = null; S.view = "kmogr"; render(); window.scrollTo(0,0); } else if(a==="kmkduzenle") kmkDuzenle(b.dataset.id); else if(a==="kmkgun") kmkGunBilgi(b.dataset.id, +b.dataset.v); else if(a==="kmkis") kmkIslem(b.dataset.id, b.dataset.v, b.dataset.d); return; }
   if(a==="apidetay" && A()){ apiDetay(); return; }
