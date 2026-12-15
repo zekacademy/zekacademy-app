@@ -1,4 +1,5 @@
 /* GitHub sırlarındaki PayTR mağaza bilgilerini Firestore system/paytr belgesine yazar (istemciler okuyamaz). Bilgileri asla ekrana yazmaz.
+   (Sırlar eklendikten sonra main'e gelen ilk yayında sunucuya yazılır; yeniden çalıştırılan eski iş sırları görmez.)
    PAYTR_CANLI "1" olmadıkça ödemeler TEST modunda alınır (gerçek para çekilmez). */
 import { createRequire } from "node:module";
 const require = createRequire(new URL("../functions/package.json", import.meta.url));
