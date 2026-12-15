@@ -297,19 +297,21 @@ nav .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);ma
 .hp .sxr{display:grid;grid-template-columns:repeat(2,max-content);justify-content:center;gap:10px}
 .hero2 .cta{margin-top:22px;gap:10px}.hero2 .cta .pill{min-height:46px;padding:0 22px;font-size:15.5px}.hero2 .cta .pill.big{min-height:48px;padding:0 26px;font-size:16px}
 @media(max-width:520px){.hero2 .cta .pill{flex:1;justify-content:center;padding:0 14px}}
-.kkg{display:grid;gap:22px}
-.kkc{display:grid;gap:22px;min-width:0;padding:clamp(18px,2.6vw,34px);overflow:hidden;position:relative}
-.kkt{display:flex;gap:14px;align-items:flex-start}.kkt h3{font-size:clamp(20px,2.4vw,30px);letter-spacing:-.02em;line-height:1.2}.kkt p{margin-top:10px;color:var(--mut);font-size:16px;max-width:52ch}
-.kkn{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--deep);color:var(--neon);font-weight:800}
-.kkp{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:6px 12px;border-radius:999px;background:var(--gl);color:var(--gt);font-weight:700;font-size:13.5px}.kkp::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--g)}
-.kks{position:relative;display:grid;place-items:center;padding:clamp(10px,3vw,36px);border-radius:18px;background:radial-gradient(120% 90% at 85% 0%,#1d7a48 0%,#0B3B24 55%,#072a19 100%);isolation:isolate;min-width:0}
+.kkx{display:grid;gap:14px;align-items:stretch}@media(min-width:860px){.kkx{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px}}
+.kkl{display:grid;gap:6px;align-content:start}
+.kki{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid transparent;transition:background .2s,border-color .2s}
+.kki:hover{background:var(--card)}.kki[aria-selected=true]{background:var(--card);border-color:var(--line);box-shadow:0 6px 20px -14px rgba(11,59,36,.35)}
+.kki i{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--gl);color:var(--gt);font-style:normal;font-weight:800;font-size:14px}.kki[aria-selected=true] i{background:var(--deep);color:var(--neon)}
+.kki b{display:block;font-size:15.5px;line-height:1.3}.kki small{display:block;color:var(--mut);font-size:13.5px;line-height:1.4;margin-top:1px}
+.kks{position:relative;display:grid;place-items:center;padding:clamp(12px,2.4vw,28px);border-radius:20px;background:radial-gradient(120% 90% at 85% 0%,#1d7a48 0%,#0B3B24 55%,#072a19 100%);isolation:isolate;min-width:0;min-height:300px}
 .kks::before{content:"";position:absolute;inset:0;border-radius:inherit;background-image:radial-gradient(rgba(74,222,128,.18) 1px,transparent 1.4px);background-size:18px 18px;z-index:-1;mask-image:linear-gradient(160deg,#000 10%,transparent 75%)}
-.kks>img{width:100%;max-width:460px;height:auto;display:block;border-radius:16px;background:#F2F7F3;box-shadow:0 24px 50px -18px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12)}
-@media(min-width:900px){.kkc{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(28px,4vw,56px)}.kkc:nth-child(even) .kkt{order:2}.kkc .kkt{padding-block:8px}}
-.kkb{display:grid;gap:10px;max-width:440px;width:100%}
-.kkbi{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border-radius:16px;background:rgba(255,255,255,.95);box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}.kkbi img{flex:none;width:40px;height:40px;border-radius:10px;object-fit:cover}
-.kkbi b{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-weight:700}.kkbi b small{font-weight:600}.kkbi strong{display:block;font-size:14.5px;margin-top:2px;color:var(--ink)}.kkbi span{display:block;font-size:13.5px;color:#3B4650;margin-top:2px;line-height:1.35}
-.kkv{display:grid;gap:8px;width:100%;max-width:440px}.kkv>div{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.95);box-shadow:0 8px 20px -14px rgba(0,0,0,.6)}.kkv i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:var(--neon);font-style:normal;font-size:12px}.kkv b{font-size:14px}.kkv small{display:block;color:var(--mut);font-size:12.5px}
+.kkf{grid-area:1/1;width:100%;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .35s}.kkf.on{opacity:1;visibility:visible}
+.kkf>img{width:100%;max-width:440px;height:auto;display:block;border-radius:14px;background:#F2F7F3;box-shadow:0 20px 44px -18px rgba(0,0,0,.6)}
+.kkb{display:grid;gap:10px;max-width:420px;width:100%}
+.kkbi{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border-radius:16px;background:rgba(255,255,255,.95);box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}.kkbi img{flex:none;width:38px;height:38px;border-radius:10px;object-fit:cover}
+.kkbi b{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-weight:700}.kkbi b small{font-weight:600}.kkbi strong{display:block;font-size:14px;margin-top:1px;color:var(--ink)}.kkbi span{display:block;font-size:13px;color:#3B4650;margin-top:2px;line-height:1.35}
+.kkv{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:440px}.kkv>div{display:flex;gap:9px;align-items:center;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.95)}.kkv i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:var(--neon);font-style:normal;font-size:11px}.kkv b{font-size:13px;line-height:1.25}.kkv small{display:block;color:var(--mut);font-size:11.5px}
+@media(max-width:859px){.kki small{display:none}.kki[aria-selected=true] small{display:block}.kks{min-height:0}}
 .pill.big{min-height:54px;padding:0 30px;font-size:17px}
 .ghost2{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
 .pr{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -1040,6 +1042,10 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 @media (max-width:1100px){.snx{grid-template-columns:1fr;gap:28px}.sng{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.sng{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sng:not(.all) .snc:nth-child(n+7){display:none}.snc{padding:13px}.snc .sv{font-size:21px}.sns{grid-template-columns:1fr}.snbt b{font-size:72px}}
 @media (prefers-reduced-motion:reduce){.snbox{animation:none}.snc{transition:none}}
+
+/* sıkılaştırma: daha az boşluk, daha az kaydırma */
+.band{padding:clamp(30px,4vw,56px) max(5vw,16px)}.head{margin-bottom:22px}.lead{margin-top:8px}
+@media(max-width:600px){.band{padding:28px 16px}.head{margin-bottom:16px}h2{font-size:24px!important;line-height:1.2}.lead{font-size:15px}body{font-size:15px}}
 </style>
 </head>
 <body>
@@ -1072,18 +1078,12 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 </header>
 
 <section class="band" id="kocluk"><div class="wrap">
-<div class="head"><span class="tag">Kamp Koçluğu</span><h2 style="margin-top:12px">Kamp Koçluğunda neler var?</h2><p class="lead">Söz değil, uygulamadan gerçek ekranlar. Programı uygularken her gün bunlarla karşılaşırsın.</p></div>
-<div class="kkg">
-<article class="card kkc"><div class="kkt"><span class="kkn">1</span><div><h3>Her bölümde koç notu</h3><p>Programdaki 370'ten fazla bölümün her birinin altında notum var: o bölümde ne yapacağını, neden yaptığını ve nereye dikkat edeceğini yazdım.</p><span class="kkp">370+ bölümde not</span></div></div><div class="kks"><img src="img/kk-not.webp" width="1194" height="837" loading="lazy" decoding="async" alt="Uygulamada bir program bölümü ve altında Zekeriya Hoca'nın notu"></div></article>
-<article class="card kkc"><div class="kkt"><span class="kkn">2</span><div><h3>Kampla ilgili her sorun cevaplanır</h3><p>Programla, föyle ya da uygulamayla ilgili takıldığın her şeyi kamp asistanı Yahya'ya yazarsın, hemen cevap gelir. Bana sormak istediğin bir şey olursa Yahya hemen bana iletir; ben de sana yazıyla ya da sesli mesajla dönerim.</p><span class="kkp">Hoca'ya doğrudan ulaşırsın</span></div></div><div class="kks"><img src="img/kk-yahya.webp" width="1290" height="858" loading="lazy" decoding="async" alt="Uygulamada kamp asistanı Yahya ile yazışma, Zekeriya Hoca'nın sesli mesajı"></div></article>
-<article class="card kkc"><div class="kkt"><span class="kkn">3</span><div><h3>Video kamp koçluğu</h3><p>Kampa başlarken ve her durak gününde, bir sonraki bloğa geçmeden önce karşına ben çıkarım: neye dikkat edeceksin, nerede zorlanacaksın, nasıl çalışacaksın. Programın içinde ayrıca 133 konu videosu var.</p><span class="kkp">6 koç videosu + 133 konu videosu</span></div></div><div class="kks"><div class="kkv" id="kkvids"></div></div></article>
-<article class="card kkc"><div class="kkt"><span class="kkn">4</span><div><h3>Seni gün gün takip ediyorum</h3><p>45 günün her birinde programının ne kadarını bitirdiğini, ne kadar çalıştığını görürüm. Geride kalırsan bilirim; blok sonunda rengine göre programın ayarlanır.</p><span class="kkp">45 günün tamamı gözümün önünde</span></div></div><div class="kks"><img src="img/kk-takip.webp" width="1194" height="822" loading="lazy" decoding="async" alt="Koç panelinde bir öğrencinin 45 günlük ilerleme haritası"></div></article>
-<article class="card kkc"><div class="kkt"><span class="kkn">5</span><div><h3>Programdan koparsan haberin olur</h3><p>Akşam günün programında eksik kaldıysa uygulama sana hatırlatır. İki gün uygulamaya girmezsen hem sana hem bana bildirim gelir. Takvimin gerisine düşersen haftada bir, nazikçe yeniden yola çağırır.</p><span class="kkp">Akşam 20.00'de hatırlatma</span></div></div>
-<div class="kks"><div class="kkb" aria-label="Kamp bildirimlerinden örnekler">
-<div class="kkbi"><img src="img/logo.png" alt="" width="40" height="40"><div><b>Zekacademy <small>20:00</small></b><strong>Zekeriya Hoca</strong><span>Bugünün programında 4 adım kaldı. Gün bitmeden yetişebilirsin. Önce testleri bitir, vakit kalmazsa videonun yerine föyü oku.</span></div></div>
-<div class="kkbi"><img src="img/logo.png" alt="" width="40" height="40"><div><b>Zekacademy <small>dün</small></b><strong>Zekeriya Hoca</strong><span>Seni 2 gündür göremedim. Programın kaldığın yerde seni bekliyor. Bugün bir günü bitirip yeniden ritmi yakalayalım.</span></div></div>
-</div></div></article>
-</div>
+<div class="head"><span class="tag">Kamp Koçluğu</span><h2 style="margin-top:12px">Kamp Koçluğunda neler var?</h2><p class="lead">Uygulamadan gerçek ekranlar. Birine dokun, gör.</p></div>
+<div class="kkx"><div class="kkl" role="tablist"><button class="kki" role="tab" aria-selected="true" data-k="0"><i>1</i><span><b>Her bölümde koç notu</b><small>370+ bölümün her birinde ne yapacağını ve neye dikkat edeceğini yazdım.</small></span></button><button class="kki" role="tab" aria-selected="false" data-k="1"><i>2</i><span><b>Her sorun cevaplanır</b><small>Yahya hemen cevaplar; bana sorduğunu bana iletir, ben sesli dönerim.</small></span></button><button class="kki" role="tab" aria-selected="false" data-k="2"><i>3</i><span><b>Video kamp koçluğu</b><small>Her durak gününde karşına ben çıkarım. Ayrıca 133 konu videosu.</small></span></button><button class="kki" role="tab" aria-selected="false" data-k="3"><i>4</i><span><b>Gün gün takip</b><small>Geride kalırsan bilirim; blok sonunda rengine göre programın ayarlanır.</small></span></button><button class="kki" role="tab" aria-selected="false" data-k="4"><i>5</i><span><b>Koparsan haberin olur</b><small>Akşam eksik kaldıysan ya da 2 gün girmezsen bildirim gelir.</small></span></button></div>
+<div class="kks"><div class="kkf on" data-k="0"><img src="img/kk-not.webp" width="1194" height="837" loading="eager" decoding="async" alt="Program bölümü ve altında Zekeriya Hoca'nın notu"></div><div class="kkf" data-k="1"><img src="img/kk-yahya.webp" width="1290" height="858" loading="eager" decoding="async" alt="Yahya iletiyor, Zekeriya Hoca sesli mesajla dönüyor"></div><div class="kkf" data-k="2"><div class="kkv" id="kkvids"></div></div><div class="kkf" data-k="3"><img src="img/kk-takip.webp" width="1194" height="822" loading="eager" decoding="async" alt="Koç panelinde 45 günlük ilerleme haritası"></div><div class="kkf" data-k="4"><div class="kkb" aria-label="Kamp bildirimlerinden örnekler">
+<div class="kkbi"><img src="img/logo.png" alt="" width="38" height="38"><div><b>Zekacademy <small>20:00</small></b><strong>Zekeriya Hoca</strong><span>Bugünün programında 4 adım kaldı. Gün bitmeden yetişebilirsin. Önce testleri bitir, vakit kalmazsa videonun yerine föyü oku.</span></div></div>
+<div class="kkbi"><img src="img/logo.png" alt="" width="38" height="38"><div><b>Zekacademy <small>dün</small></b><strong>Zekeriya Hoca</strong><span>Seni 2 gündür göremedim. Programın kaldığın yerde seni bekliyor. Bugün bir günü bitirip yeniden ritmi yakalayalım.</span></div></div>
+</div></div></div></div></div>
 </div></section>
 
 <section class="band" id="harita" style="background:var(--card);border-block:1px solid var(--line)"><div class="wrap">
@@ -1232,6 +1232,7 @@ const DM={"ref": "<div class=\"dm dref\"><div class=\"dh\"><b>Blok 2 sonu</b><sp
 $('sys').innerHTML=sys.map(x=>`<div class="card sys ${x[0]=='cal'?'big':x[0]=='ai'?'wide':''}">${DM[x[0]]||''}<div class="ico"><svg viewBox="0 0 24 24">${I[x[0]]}</svg></div><h3>${x[1]}</h3><p>${x[2]}</p></div>`).join('');
 const vids=[['1. Gün','Kampa başlarken'],['9. Gün · 1. Durak','Blok 2’ye geçmeden önce'],['18. Gün · 2. Durak','Problemlere hazırlık'],['27. Gün · 3. Durak','Yarıyı geçtin, şimdi ne?'],['36. Gün · 4. Durak','Son blok stratejisi'],['45. Gün · 5. Durak','Kamp biterken']];
 $('kkvids').innerHTML=vids.map(v=>`<div><i>▶</i><div><b>${v[0]}</b><small>${v[1]}</small></div></div>`).join('');
+(()=>{const bs=[...document.querySelectorAll('.kki')],fs=[...document.querySelectorAll('.kkf')];let k=0,dur=false;const sec=i=>{k=i;bs.forEach((b,j)=>b.setAttribute('aria-selected',j===i));fs.forEach((f,j)=>f.classList.toggle('on',j===i))};bs.forEach((b,i)=>b.addEventListener('click',()=>{dur=true;sec(i)}));setInterval(()=>{if(!dur&&!document.hidden)sec((k+1)%bs.length)},5000)})();
 $('vids').innerHTML=vids.map(v=>`<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg)"><span class="ico" style="width:38px;height:38px;border-radius:12px"><svg viewBox="0 0 24 24" style="width:18px;height:18px">${I.vid}</svg></span><div><b style="font-size:15px">${v[1]}</b><div style="font-size:13px;color:var(--mut)">${v[0]}</div></div></div>`).join('');
 const shots=[['tel-ana','Ana Sayfa','Günün mesajım, bugünkü programın ve serin tek ekranda.'],['tel-kamp','Bugün','Kampın gerçek programı, günün bölümleri sırayla. Bitirdikçe işaretlersin, uyumun birikir.'],['tel-ders','Ders','Soru havuzu, Hızlı Tekrar ve kitapların tek yerde.'],['tel-sinif','Sanal sınıf','Arkadaşlarınla aynı salonda çalış, kim ne çalışıyor gör.'],['tel-tekrar','Hızlı Tekrar','Konu özetleri cebinde. Gece okuman buradan.'],['tel-kitap','Kitaplığım','Hediye e-kitapların burada açılır.']];
 const g=$('gal');g.innerHTML=shots.map(x=>`<figure class="card shot" style="margin:0"><div class="tf"><img src="img/${x[0]}.jpg" alt="${x[1]} ekranı" loading="lazy"></div><h3>${x[1]}</h3><p>${x[2]}</p></figure>`).join('');
