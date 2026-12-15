@@ -628,7 +628,7 @@ export function kampUyumKarar(x, G, bugun) {
   const sonGecis = Object.values(gecis).map(trTarih).filter(Boolean).sort().pop() || "";
   const son = [trTarih(x.sonGiris), x.lastSeen || "", sonGecis, K.bas || ""].filter(Boolean).sort().pop() || "";
   const yok = son ? gunFark(son, bugun) : 0;
-  if (yok >= 2 && !(U.kopma && U.kopma >= son)) return { tur: "kopma", n: yok, baslik: `Seni ${yok} gündür göremedim`, metin: "Kaldığın yerden devam edelim; bugün sadece Periyodik Günlük Tekrar'ı yapsan bile yeter." };
+  if (yok >= 2 && !(U.kopma && U.kopma >= son)) return { tur: "kopma", n: yok, baslik: `Seni ${yok} gündür göremedim`, metin: "Programın kaldığın yerde seni bekliyor. Bugün bir günü bitirip yeniden ritmi yakalayalım." };
   if (U.gun === bugun || yok >= 2) return null; /* kopukken her akşam ayrıca hatırlatma yok */
   const g = (G || []).find(o => +o.gun === gun);
   if (g && !K.kirmizi && !K.telafi && sonGecis !== bugun) {
@@ -647,7 +647,7 @@ export const kampUyum = onSchedule({ schedule: "0 20 * * *", timeZone: TZ, retry
   for (const d of q.docs) { try {
     const x = d.data(), K = x.kamp || {}; if (!K.surum) continue;
     const k = kampUyumKarar(x, await program(K.surum), date); if (!k) continue;
-    const tk = studentTokens(x); if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", `${k.baslik}. ${k.metin}`, "/", "", "/zekeriya.jpg"); giden += r.sent; /* koçun fotoğrafıyla */ }
+    const tk = studentTokens(x); if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", `${k.baslik}. ${k.metin}`, "/"); giden += r.sent; /* uygulama simgesiyle, Hoca'nın ağzından */ }
     await d.ref.update({ [`kampUyari.gun`]: date, ...(k.tur === "kopma" ? { "kampUyari.kopma": date } : {}), ...(k.tur === "geri" ? { "kampUyari.geri": date } : {}) });
     sayi[k.tur]++; if (k.tur === "kopma") koc.push(`${x.name || "Öğrenci"} (${k.n} gün)`);
   } catch (e) { logger.error("kamp uyum", d.id, e); } }

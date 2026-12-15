@@ -211,11 +211,6 @@ jobs:
           node tools/serbest-paket.mjs
           node tools/nuh-hafta-2.mjs
           node tools/muberra-geri.mjs
-      - name: 04.00 geçişi kronometre denetimi (main)
-        if: github.event_name != 'pull_request'
-        env:
-          KIP: denetim
-        run: node tools/gun0400-duzelt.mjs
       - name: Temizlik
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
