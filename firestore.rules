@@ -22,7 +22,7 @@ service cloud.firestore {
 
     // 45 Günde TYT kampı (12 Aralık 2026): kamp öğrencisinin kaydı koçluktan ayrı durur.
     // Öğrenci kendi kaydını okur/günceller; ödeme, hak ve hesap alanlarını yalnız koç (ya da sunucu) yazar.
-    function kampKocKeys() { return ['odeme', 'aiHak', 'kullanici', 'aktif', 'koctanNot', 'oda', 'name', 'kitapNo', 'silindi', 'siparis', 'kaynak', 'hosgeldin', 'testOdeme']; }
+    function kampKocKeys() { return ['odeme', 'aiHak', 'kullanici', 'aktif', 'koctanNot', 'oda', 'name', 'kitapNo', 'silindi', 'siparis', 'kaynak', 'hosgeldin', 'testOdeme', 'iade']; }
     function kampOgrencisi() { return signedIn() && exists(/databases/$(database)/documents/kamp/$(request.auth.uid)); }
     match /kamp/{uid} {
       allow read: if isCoach() || isSelf(uid);

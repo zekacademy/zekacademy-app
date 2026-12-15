@@ -41,6 +41,13 @@ export function bildirimGecerli(k, b){
   return fark === 0;
 }
 
+/* İade isteği (PayTR iade API): tutar kuruş; return_amount "2490.00" biçiminde */
+export const PAYTR_IADE_URL = "https://www.paytr.com/odeme/iade";
+export function iadeIstegi(k, oid, tutar){
+  const f = { merchant_id: String(k.merchant_id), merchant_oid: String(oid), return_amount: (tutar / 100).toFixed(2), reference_no: ("IADE" + oid).slice(0, 64) };
+  return { ...f, paytr_token: b64hmac(f.merchant_id + f.merchant_oid + f.return_amount + k.merchant_salt, k.merchant_key) };
+}
+
 /* Sipariş numarası: yalnız harf ve rakam (PayTR kuralı), tahmin edilemez */
 export const yeniSiparisNo = () => "ZK" + Date.now().toString(36).toUpperCase() + randomBytes(6).toString("hex").toUpperCase();
 export const gizliAnahtar = () => randomBytes(18).toString("hex");

@@ -21,7 +21,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { veliOzet, veliEposta, epostaGecerli } from "./veli.js";
-import { KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi } from "./odeme.js";
+import { PAYTR_IADE_URL, iadeIstegi, KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi } from "./odeme.js";
 import { KARNE_SISTEM, karneIstegi, karneDuzelt, karneZoraGec, jsonOnar } from "./karne.js";
 import { ODUL_BASLA, ODUL, UNVAN, gunEkle, haftaGunu, yarisanlar, siralama, tebrikMetni, duyuruMetni } from "./odul.js";
 import { aiCfg, aiAcikMi, ayOf, kullanimId, maliyet, kalanHak, toplamHak, adilKalan, zoraGec, jsonCikar, anahtarDurumu, haftalikPerformans, bonusDagit, bonusMesaj, SISTEM, cozIstegi, takipIstegi, COZ_SABIT, cozDegisken, sozelMi, turkceMi, TURKCE_BECERI, hakemIstegi, hakemSonucu, anahtarlaSec, sikOf } from "./soru.js";
@@ -928,6 +928,26 @@ export const kampYonet = onCall(async (req) => {
     if (!user) throw new HttpsError("not-found", "Giriş hesabı bulunamadı.");
     await getAuth().updateUser(uid, { password: "123456" }); await getAuth().revokeRefreshTokens(uid);
     await ref.set({ ilkSifre: true }, { merge: true }); return { ok: true };
+  }
+  /* Ödemeyle gelen öğrenciye iade (15 Aralık 2026): PayTR'de ödenen tutarın tamamı iade edilir, sonra kamp kapanır.
+     Koç panelde iki kez onaylar. Kısmi iade PayTR panelinden yapılır. */
+  if (islem === "iade") {
+    const k = (await ref.get()).data() || {};
+    if (!k.siparis) throw new HttpsError("failed-precondition", "Bu öğrenci ödemeyle gelmedi; iadeyi PayTR panelinden yap.");
+    const sref = db.doc(`kampSiparis/${k.siparis}`), s = (await sref.get()).data() || {};
+    if (s.iade) throw new HttpsError("already-exists", "Bu ödeme zaten iade edildi.");
+    if (!["hesap", "odendi"].includes(s.durum)) throw new HttpsError("failed-precondition", "Bu siparişte iade edilecek ödeme yok.");
+    const p = await paytrAyar(); if (!p.merchant_key) throw new HttpsError("unavailable", "PayTR bilgileri sunucuda yok.");
+    const tutar = +s.odenen || +s.tutar; if (!(tutar > 0)) throw new HttpsError("failed-precondition", "Ödenen tutar bulunamadı.");
+    let j = {};
+    try { const r = await fetch(PAYTR_IADE_URL, { method: "POST", body: new URLSearchParams(iadeIstegi(p, k.siparis, tutar)), signal: AbortSignal.timeout(20000) }); j = await r.json().catch(() => ({})); }
+    catch (e) { throw new HttpsError("unavailable", "PayTR'ye ulaşılamadı, biraz sonra yeniden dene."); }
+    if (j.status !== "success") { logger.warn("PayTR iade olmadı", { oid: k.siparis, no: j.err_no, msg: cut(j.err_msg, 200) }); throw new HttpsError("failed-precondition", "PayTR iadeyi yapmadı: " + (cut(j.err_msg, 200) || j.status || "bilinmeyen hata")); }
+    const simdi = new Date().toISOString();
+    await sref.update({ durum: "iade", iade: { at: simdi, tutar, test: String(j.is_test) === "1" } });
+    await ref.set({ aktif: false, iade: simdi }, { merge: true });
+    if (user) { await getAuth().updateUser(uid, { disabled: true }); await getAuth().revokeRefreshTokens(uid); }
+    return { ok: true, tutar };
   }
   if (islem === "aktif") {
     const ac = !!deger; await ref.set({ aktif: ac }, { merge: true });
