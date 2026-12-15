@@ -1046,6 +1046,15 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 /* sıkılaştırma: daha az boşluk, daha az kaydırma */
 .band{padding:clamp(30px,4vw,56px) max(5vw,16px)}.head{margin-bottom:22px}.lead{margin-top:8px}
 @media(max-width:600px){.band{padding:28px 16px}.head{margin-bottom:16px}h2{font-size:24px!important;line-height:1.2}.lead{font-size:15px}body{font-size:15px}}
+
+@media(max-width:600px){
+#sys,#tl,.sns,#rv,.subj{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px!important;margin-inline:-16px;padding:2px 16px 8px;scrollbar-width:none;columns:auto!important}
+#sys::-webkit-scrollbar,#tl::-webkit-scrollbar,.sns::-webkit-scrollbar,#rv::-webkit-scrollbar,.subj::-webkit-scrollbar{display:none}
+#sys>*,#tl>*,.sns>*,#rv>*,.subj>*{flex:0 0 84%;scroll-snap-align:center;grid-column:auto!important;grid-row:auto!important;margin:0!important;min-width:0}
+.subj>*{flex-basis:62%}
+.kis{max-height:460px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.kisb{display:block;margin:10px auto 0;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.yk{font-size:12.5px;color:var(--mut);margin:-2px 0 6px}}
 </style>
 </head>
 <body>
@@ -1189,12 +1198,6 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 <div class="qgrid" id="tl"></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
-<div class="card" style="padding:clamp(24px,4vw,40px);display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:center">
-<div><span class="tag">Videolu koçluk</span><h2 style="margin-top:12px;font-size:clamp(26px,3.4vw,38px)">Bloklar arasında karşına ben çıkıyorum</h2><p class="lead">Kampın ilk gününde başlangıç videosuyla tanışırız. Her durak gününde bir sonraki bloğa geçmeden önce o bloğun videosunu izlersin: neye dikkat edeceksin, nerede zorlanacaksın, nasıl çalışacaksın. Hepsini ben çekiyorum.</p></div>
-<div style="display:grid;gap:10px" id="vids"></div>
-</div>
-</div></section>
 
 
 <section class="band"><div class="wrap">
@@ -1233,7 +1236,9 @@ $('sys').innerHTML=sys.map(x=>`<div class="card sys ${x[0]=='cal'?'big':x[0]=='a
 const vids=[['1. Gün','Kampa başlarken'],['9. Gün · 1. Durak','Blok 2’ye geçmeden önce'],['18. Gün · 2. Durak','Problemlere hazırlık'],['27. Gün · 3. Durak','Yarıyı geçtin, şimdi ne?'],['36. Gün · 4. Durak','Son blok stratejisi'],['45. Gün · 5. Durak','Kamp biterken']];
 $('kkvids').innerHTML=vids.map(v=>`<div><i>▶</i><div><b>${v[0]}</b><small>${v[1]}</small></div></div>`).join('');
 (()=>{const bs=[...document.querySelectorAll('.kki')],fs=[...document.querySelectorAll('.kkf')];let k=0,dur=false;const sec=i=>{k=i;bs.forEach((b,j)=>b.setAttribute('aria-selected',j===i));fs.forEach((f,j)=>f.classList.toggle('on',j===i))};bs.forEach((b,i)=>b.addEventListener('click',()=>{dur=true;sec(i)}));setInterval(()=>{if(!dur&&!document.hidden)sec((k+1)%bs.length)},5000)})();
-$('vids').innerHTML=vids.map(v=>`<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg)"><span class="ico" style="width:38px;height:38px;border-radius:12px"><svg viewBox="0 0 24 24" style="width:18px;height:18px">${I.vid}</svg></span><div><b style="font-size:15px">${v[1]}</b><div style="font-size:13px;color:var(--mut)">${v[0]}</div></div></div>`).join('');
+if(matchMedia('(max-width:600px)').matches){['d5','cmp'].forEach(id=>{const e=$(id);if(!e)return;e.classList.add('kis');const b=document.createElement('button');b.type='button';b.className='kisb';b.textContent='Tamamını gör';b.onclick=()=>{e.classList.remove('kis');b.remove()};e.after(b)});
+['sys','tl','rv'].forEach(id=>{const e=$(id);if(!e)return;const h=document.createElement('p');h.className='yk';h.textContent='Kaydırarak gez →';e.before(h)})}
+if($('vids'))$('vids').innerHTML=vids.map(v=>`<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg)"><span class="ico" style="width:38px;height:38px;border-radius:12px"><svg viewBox="0 0 24 24" style="width:18px;height:18px">${I.vid}</svg></span><div><b style="font-size:15px">${v[1]}</b><div style="font-size:13px;color:var(--mut)">${v[0]}</div></div></div>`).join('');
 const shots=[['tel-ana','Ana Sayfa','Günün mesajım, bugünkü programın ve serin tek ekranda.'],['tel-kamp','Bugün','Kampın gerçek programı, günün bölümleri sırayla. Bitirdikçe işaretlersin, uyumun birikir.'],['tel-ders','Ders','Soru havuzu, Hızlı Tekrar ve kitapların tek yerde.'],['tel-sinif','Sanal sınıf','Arkadaşlarınla aynı salonda çalış, kim ne çalışıyor gör.'],['tel-tekrar','Hızlı Tekrar','Konu özetleri cebinde. Gece okuman buradan.'],['tel-kitap','Kitaplığım','Hediye e-kitapların burada açılır.']];
 const g=$('gal');g.innerHTML=shots.map(x=>`<figure class="card shot" style="margin:0"><div class="tf"><img src="img/${x[0]}.jpg" alt="${x[1]} ekranı" loading="lazy"></div><h3>${x[1]}</h3><p>${x[2]}</p></figure>`).join('');
 const step=d=>{const w=g.firstElementChild.getBoundingClientRect().width+18;g.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
