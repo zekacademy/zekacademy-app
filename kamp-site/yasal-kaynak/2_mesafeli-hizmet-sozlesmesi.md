@@ -3,7 +3,7 @@
 > **Kısaca**
 
 - Bu sözleşme 45 Günde TYT Kampı’nı satın alan alıcı ile Zekacademy arasındadır.
-- Kamp 2.490 TL’dir, tek seferde ödenir; erişim YKS 2027’nin son oturumuna kadar sürer.
+- Kamp {{FIYAT}} TL’dir, tek seferde ödenir; erişim YKS 2027’nin son oturumuna kadar sürer.
 - Hizmet ödeme onayıyla hemen başladığı için cayma hakkı kullanılamaz.
 - 90 net bir çalışma hedefidir, sonuç garantisi değildir.
 - Hesap kişiye özeldir, en çok 3 cihazda kullanılır; içerik paylaşılamaz, kopyalanamaz.
@@ -59,7 +59,7 @@ Bu sözleşme, aşağıda bilgileri yazılı taraflar arasında, Zekacademy’ni
 
 ## Madde 4 · Ücret ve ödeme
 
-4.1 Kampın ücreti 2.490 TL’dir. Ücrete KDV dahildir. Ayrıca kargo, kurulum ya da başka bir ücret alınmaz.
+4.1 Kampın ücreti {{FIYAT}} TL’dir. Ücrete KDV dahildir. Ayrıca kargo, kurulum ya da başka bir ücret alınmaz.
 
 4.2 Ödeme, PayTR güvenli ödeme sayfası üzerinden kredi ya da banka kartıyla tek çekim yapılır. Taksit yoktur. Havale, EFT ya da nakit ödeme kabul edilmez.
 

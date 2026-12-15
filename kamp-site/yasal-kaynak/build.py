@@ -11,6 +11,10 @@ DOCS = [
     ('6_acik-riza', 'acik-riza', 'Açık Rıza Metni'),
 ]
 GUN = '15 Aralık 2026'
+import json
+KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+FIYAT = json.load(open(os.path.join(KOK, 'functions', 'fiyat.json')))
+def tl(n): return f'{n:,}'.replace(',', '.')
 CSS = '''
 :root{--bg:#F5F6F8;--card:#fff;--ink:#0F1A14;--mut:#5B6670;--line:#E3E6EB;--g:#1E9E4A;--gl:#E2F5E8;--gt:#168A3F;--deep:#0B3B24;--neon:#4ADE80}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -38,6 +42,7 @@ table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{padding:9px 12p
 '''
 def page(src, slug, title):
     md = open(SRC + src + '.md').read().lstrip()
+    md = md.replace('{{FIYAT}}', tl(FIYAT['tutar']))
     if md.startswith('# '): md = md.split('\n', 1)[1]
     # “Kısaca” kutusu: > **Kısaca** + madde listesi
     body = markdown.markdown(md, extensions=['tables'])

@@ -1394,7 +1394,7 @@ fo.addEventListener('submit',async e=>{e.preventDefault();h.textContent='';
  }catch(err){h.textContent=err.message}finally{go.disabled=false;go.textContent='Ödemeye geç · 2.490 TL'}});
 })();
 }
-{const T=new Date('2026-12-31T23:59:59+03:00'),G=x=>document.getElementById(x),p=n=>String(n).padStart(2,'0'),f=()=>{const d=T-new Date();if(d<=0){G('yks').style.display='none';document.querySelectorAll('.dsc').forEach(x=>x.style.display='none');const a=document.querySelector('#katil .amt');if(a)a.textContent='5.990 TL';return}if(document.hidden)return;G('yd').textContent=Math.floor(d/864e5);G('yh').textContent=p(Math.floor(d/36e5)%24);G('ym').textContent=p(Math.floor(d/6e4)%60);G('ys').textContent=p(Math.floor(d/1e3)%60)};f();setInterval(f,1000)}
+{const T=new Date('2026-12-31T23:59:59+03:00'),G=x=>document.getElementById(x),p=n=>String(n).padStart(2,'0'),f=()=>{const d=T-new Date();if(d<=0){G('yks').style.display='none';document.querySelectorAll('.dsc').forEach(x=>x.style.display='none');const a=document.querySelector('#katil .amt');return}if(document.hidden)return;G('yd').textContent=Math.floor(d/864e5);G('yh').textContent=p(Math.floor(d/36e5)%24);G('ym').textContent=p(Math.floor(d/6e4)%60);G('ys').textContent=p(Math.floor(d/1e3)%60)};f();setInterval(f,1000)}
 </script>
 <script>{const c=document.querySelector('.dayp .dcal2');if(c){c.classList.add('clip');const b=document.createElement('button');b.className='dmore';b.type='button';b.textContent='Günün tamamını gör';c.after(b);b.onclick=()=>{const o=c.classList.toggle('clip');b.textContent=o?'Günün tamamını gör':'Daha az göster';if(o)c.scrollIntoView({block:'start'})}}}
 (()=>{const o5=document.getElementById('d5');if(!o5)return;

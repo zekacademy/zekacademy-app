@@ -1054,7 +1054,7 @@ export const kampOdemeBaslat = onRequest({ cors: false, maxInstances: 5, invoker
     if ([...e1.docs, ...e2.docs].some(d => ["odendi", "hesap"].includes(d.data().durum) && !d.data().test)) {
       res.json({ uyari: "Bu e-posta ya da telefonla kamp daha önce satın alınmış. Aynı öğrenci için ikinci kez ödeme yapmak üzeresin. Başka bir öğrenci için alıyorsan devam edebilirsin." }); return; }
   }
-  const oid = yeniSiparisNo(), gizli = gizliAnahtar(), test = k.test !== false, tutar = +k.tutar || KAMP_TUTAR, simdi = new Date().toISOString(), ref = db.doc(`kampSiparis/${oid}`);
+  const oid = yeniSiparisNo(), gizli = gizliAnahtar(), test = k.test !== false, tutar = KAMP_TUTAR, simdi = new Date().toISOString(), ref = db.doc(`kampSiparis/${oid}`);
   await ref.set({ ad: f.ad, tel: f.tel, eposta: f.eposta, tutar, test, durum: "bekliyor", gizli, at: simdi,
     onay: { ...f.onay, at: simdi, ip, ua: cut(req.headers["user-agent"], 300), metin: ONAY_METNI } });
   let j = {};

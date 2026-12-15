@@ -2,9 +2,13 @@
    Saf fonksiyonlar: test edilebilir, ağ ya da veri tabanı kullanmaz. Gizli anahtarlar burada durmaz;
    sunucu system/paytr belgesinden okur (GitHub sırrından yazılır, istemciler okuyamaz). */
 import { createHmac, randomBytes, randomInt } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+/* Fiyatın tek kaynağı: functions/fiyat.json (tools/fiyat-degistir.mjs ile değişir) */
+export const FIYAT = JSON.parse(readFileSync(new URL("./fiyat.json", import.meta.url), "utf8"));
 
 export const KAMP_URUN = "45 Günde TYT Kampı";
-export const KAMP_TUTAR = 249000;                 /* kuruş: 2.490,00 TL (KDV dahil) */
+export const KAMP_TUTAR = Math.round(FIYAT.tutar * 100);   /* kuruş, KDV dahil */
 export const PAYTR_TOKEN_URL = "https://www.paytr.com/odeme/api/get-token";
 export const SITE = "https://kamp.zekacademy.com";
 export const IZINLI_KOKEN = [SITE, "https://zekacademy-kamp.web.app", "https://zekacademy-kamp.firebaseapp.com", "http://localhost:8899"];
