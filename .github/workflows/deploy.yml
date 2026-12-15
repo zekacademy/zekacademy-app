@@ -193,6 +193,14 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: node tools/eposta-anahtar.mjs
+      - name: PayTR mağaza bilgileri (main)
+        if: github.event_name != 'pull_request'
+        env:
+          PAYTR_MERCHANT_ID: ${{ secrets.PAYTR_MERCHANT_ID }}
+          PAYTR_MERCHANT_KEY: ${{ secrets.PAYTR_MERCHANT_KEY }}
+          PAYTR_MERCHANT_SALT: ${{ secrets.PAYTR_MERCHANT_SALT }}
+          PAYTR_CANLI: "0"
+        run: node tools/paytr-anahtar.mjs
       - name: Tek seferlik ödeme temizliği (main)
         if: github.event_name != 'pull_request'
         run: |
