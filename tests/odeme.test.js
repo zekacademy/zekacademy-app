@@ -51,3 +51,10 @@ test("form denetimi: iki onay zorunlu, 18 yaş kutusu isteğe bağlı", () => {
 test("hoş geldin metni ilk adla başlar", () => {
   assert.match(hosgeldinMetni("Deniz Yıldız", "denizyildiz", "123456"), /^Merhaba Deniz, ben Zekeriya Hoca/);
 });
+import { iadeIstegi } from "../functions/odeme.js";
+test("PayTR iade: tutar 2490.00 biçiminde, imza merchant_id+oid+tutar+salt", () => {
+  const r = iadeIstegi(K, "ZKTEST1", 249000);
+  assert.equal(r.return_amount, "2490.00");
+  assert.equal(r.paytr_token, createHmac("sha256", K.merchant_key).update("123456" + "ZKTEST1" + "2490.00" + K.merchant_salt).digest("base64"));
+  assert.match(r.reference_no, /^[A-Z0-9]{1,64}$/);
+});

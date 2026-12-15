@@ -1390,7 +1390,8 @@ function kmkOgrSayfa(){ const id = KMK.sec, x = (KMK.ogr||[]).find(o => o.id ===
     <div class="card"><h3 class="kogh">Hesap</h3><div class="kmkis" style="margin-top:0">
       <button type="button" class="btn sm" data-act="kmkis" data-id="${esc(id)}" data-v="sifre">Şifreyi 123456 yap</button>
       <button type="button" class="btn sm" data-act="kmkis" data-id="${esc(id)}" data-v="aktif" data-d="${x.aktif===false?1:0}">${x.aktif===false ? "Hesabı aç" : "Hesabı kapat"}</button>
-      <button type="button" class="btn sm" style="color:var(--bad)" data-act="kmkis" data-id="${esc(id)}" data-v="sil">${icon("trash","xs")} Sil</button></div></div>
+      <button type="button" class="btn sm" style="color:var(--bad)" data-act="kmkis" data-id="${esc(id)}" data-v="sil">${icon("trash","xs")} Sil</button>
+      ${x.kaynak==="odeme" && x.siparis ? (x.iade ? `<span class="pill">İade edildi · ${esc(kmkTarih(String(x.iade).slice(0,10)))}</span>` : `<button type="button" class="btn sm" style="color:var(--bad)" data-act="kmkis" data-id="${esc(id)}" data-v="iade">İade et</button>`) : ""}</div></div>
   </div>`; }
 function kmkGunBilgi(id, n){ const x = (KMK.ogr||[]).find(o => o.id === id); if(!x) return; const K = x.kamp || {}, G = KMK.pg[K.surum]; if(!Array.isArray(G)) return;
   const u = kmkGunUyum(x, G, n), A0 = (K.adim||{})[n] || {}, gec = (K.gecis||{})[n];
@@ -1436,12 +1437,21 @@ function kmkDetay(id){ const x = (KMK.ogr || []).find(o => o.id === id); if(!x){
     <div class="acts"><button type="button" class="btn" data-close>Kapat</button></div>`);
   getDoc(doc(fdb,"aiKullanim","kamp_"+id)).then(d => { const e = document.getElementById("kmkai"); if(e) e.textContent = `· kullandığı ${(d.exists() && d.data().kullanilan) || 0}`; }).catch(()=>{}); }
 function kmkIslem(id, islem, d){ const x = (KMK.ogr || []).find(o => o.id === id) || {}, ad = x.name || "öğrenci";
+  if(islem === "iade") return kmkIade(x);
   const yap = async () => { closeSheet(); try{ await isTakip(callFn("kampYonet", {uid:id, islem, deger: islem==="aktif" ? d==="1" : islem==="hak" ? +d : undefined}));
       if(islem==="sil"){ KMK.ogr = (KMK.ogr||[]).filter(o => o.id !== id); if(S.view==="kmogr") S.view = "kamp"; } else if(islem==="aktif") x.aktif = d==="1"; else if(islem==="hak") x.aiHak = (x.aiHak ?? 300) + (+d); else if(islem==="sifre") x.ilkSifre = true;
       toast({sifre:"Şifre 123456 oldu; girişte yenisini belirleyecek", aktif: d==="1" ? "Hesap açıldı" : "Hesap kapatıldı, giriş yapamaz", hak:`${d} hak eklendi`, sil:"Öğrenci silindi"}[islem]); render(true);
     }catch(e){ toast("Olmadı: " + (e.message || "tekrar dene")); } };
   const metin = {sifre:`${ad} adlı öğrencinin şifresi 123456 olacak; açık oturumları kapanır.`, aktif: d==="1" ? `${ad} yeniden giriş yapabilecek.` : `${ad} giriş yapamayacak, ZEK AI ve föyler kapanır. Verileri silinmez.`, hak:`${ad} adlı öğrenciye ${d} ZEK AI hakkı eklenecek.`, sil:`${ad} adlı öğrencinin hesabı ve kamp kaydı kalıcı olarak silinecek. Geri alınamaz.`}[islem];
   sheet(`<h3>Emin misin?</h3><p class="muted">${esc(metin)}</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">${islem==="sil" ? "Kalıcı sil" : "Onayla"}</button></div>`, yap); }
+/* İade (15 Aralık 2026): iki kez sorulur; PayTR'de tam iade + kamp kapanır */
+function kmkIade(x){ const ad = x.name || "öğrenci", sp = KMK.sip[x.siparis] || {}, tl = sp.odenen || sp.tutar ? ((sp.odenen || sp.tutar)/100).toLocaleString("tr-TR") + " TL" : "ödenen tutar";
+  const yap = async () => { closeSheet(); try{ const r = await isTakip(callFn("kampYonet", {uid:x.id, islem:"iade"}));
+      x.iade = nowISO(); x.aktif = false; if(KMK.sip[x.siparis]) KMK.sip[x.siparis] = {...KMK.sip[x.siparis], durum:"iade"};
+      toast(`İade yapıldı: ${((r && r.tutar || 0)/100).toLocaleString("tr-TR")} TL karta dönüyor, kamp kapandı`); render(true);
+    }catch(e){ toast("İade olmadı: " + (e.message || "tekrar dene")); } };
+  const ikinci = () => { closeSheet(); setTimeout(() => sheet(`<h3>Son kez soruyorum</h3><p class="muted"><b>${esc(ad)}</b> için <b>${esc(tl)}</b> şimdi PayTR'den karta iade edilecek. Bu işlem <b>geri alınamaz</b>.</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri" style="background:var(--bad);border-color:var(--bad)">Evet, iade et</button></div>`, yap), 150); };
+  sheet(`<h3>İade edilsin mi?</h3><p class="muted"><b>${esc(ad)}</b> adlı öğrencinin ödemesi (<b>${esc(tl)}</b>) tamamen iade edilecek. Ardından kampı kapanır, giriş yapamaz; verileri silinmez.</p><p class="faint small">Kısmi iade gerekiyorsa PayTR panelinden yap.</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Devam</button></div>`, ikinci); }
 /* Koç ana sayfası: bu ayın toplam API (Claude) harcaması; dokununca kalem kalem */
 const APIH = { yuk:false, v:null, at:0 };
 const apiAy = (d = today()) => d.slice(0, 7), apiOnceki = () => { const [y, m] = today().split("-").map(Number); return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,"0")}`; };
