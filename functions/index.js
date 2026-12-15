@@ -1030,9 +1030,9 @@ function odemeCors(req, res){
   return false;
 }
 const ONAY_METNI = {
-  sozlesme: "Ön Bilgilendirme Formu'nu ve Mesafeli Hizmet Sözleşmesi'ni okudum, kabul ediyorum.",
-  cayma: "Kampa ödeme onayıyla hemen erişim verilmesini istiyorum; bu nedenle cayma hakkımın olmadığını biliyorum.",
-  yas18alti: "18 yaşından küçüğüm, velimin onayıyla alıyorum.",
+  sozlesme: "Ön Bilgilendirme Formu ve Mesafeli Hizmet Sözleşmesi'ni onaylıyorum. Kampa hemen başlamak istiyorum (cayma ve iade).",
+  cayma: "(sözleşme kutusuyla birlikte) Kampa hemen başlamak istiyorum; Cayma ve İade Koşulları bağlantısı aynı satırda.",
+  yas18alti: "18 yaşından küçüğüm, velimin onayı var.",
 };
 /* aynı IP'den 10 dakikada en çok 8 ödeme denemesi */
 async function odemeSiniri(ip){
@@ -1065,7 +1065,7 @@ export const kampOdemeBaslat = onRequest({ cors: false, maxInstances: 5, invoker
   if (j.status !== "success" || !j.token) {
     logger.error("PayTR ödeme anahtarı alınamadı", { oid, neden: cut(j.reason, 300) });
     await ref.update({ durum: "hata", hata: cut(j.reason, 300) });
-    res.status(502).json({ hata: "Ödeme sayfası şu an açılamadı. Biraz sonra yeniden dene." }); return;
+    res.status(502).json({ hata: "Ödeme sayfası şu an açılamadı. Biraz sonra yeniden dene.", ...(test ? { neden: cut(j.reason, 200) } : {}) }); return;
   }
   await ref.update({ durum: "odemede" });
   res.json({ token: j.token, oid, gizli, test });

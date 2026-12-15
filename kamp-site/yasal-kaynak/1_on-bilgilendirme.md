@@ -81,7 +81,7 @@ Giriş bilgileri ödemeden sonra 24 saat içinde gelmezse zekeriyaurunlu98@gmail
 
 ## 8. Cayma hakkı
 
-Mesafeli sözleşmelerde tüketicinin, sözleşmenin kurulduğu günden itibaren 14 gün içinde gerekçe göstermeden cayma hakkı vardır. Ancak kamp, elektronik ortamda anında ifa edilen bir hizmet ve anında teslim edilen dijital içerikten oluşur. Alıcı, ödemeden önce ayrı bir onay kutusunu işaretleyerek hizmetin ödeme onayıyla hemen başlamasını istediğini ve bu yüzden cayma hakkını kullanamayacağını bildiğini onaylar. Bu onayla Mesafeli Sözleşmeler Yönetmeliği md. 15/1 (ğ) ve (h) uyarınca cayma hakkı kullanılamaz. Bu kutu işaretlenmeden ödeme yapılamaz.
+Mesafeli sözleşmelerde tüketicinin, sözleşmenin kurulduğu günden itibaren 14 gün içinde gerekçe göstermeden cayma hakkı vardır. Ancak kamp, elektronik ortamda anında ifa edilen bir hizmet ve anında teslim edilen dijital içerikten oluşur. Alıcı, ödemeden önce satın alma formundaki onay kutusunu işaretleyerek hizmetin ödeme onayıyla hemen başlamasını istediğini ve bu yüzden cayma hakkını kullanamayacağını bildiğini onaylar. Bu onayla Mesafeli Sözleşmeler Yönetmeliği md. 15/1 (ğ) ve (h) uyarınca cayma hakkı kullanılamaz. Bu kutu işaretlenmeden ödeme yapılamaz.
 
 Cayma hakkından bağımsız iade hâlleri (hesabın Zekacademy kaynaklı sorunla hiç açılamaması, mükerrer ödeme gibi) ve iade talebinin nasıl yapılacağı Cayma ve İade Koşulları’nda yazılıdır.
 

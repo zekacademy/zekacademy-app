@@ -19,7 +19,7 @@ Mesafeli Sözleşmeler Yönetmeliği md. 15/1’e göre şu sözleşmelerde caym
 - (ğ) Elektronik ortamda anında ifa edilen hizmetler ve tüketiciye anında teslim edilen gayrimaddi mallar (dijital içerik),
 - (h) Cayma süresi bitmeden, tüketicinin onayıyla ifasına başlanan hizmetler.
 
-Kamp ikisine de girer. Ödeme onaylandığı anda hesabın ve kamp paketin açılır, e-kitaplara, kütüphaneye ve ZEK AI’a erişimin başlar. Ödemeden önce ayrı bir kutuyu işaretleyerek hizmetin hemen başlamasını istediğini ve bu yüzden cayma hakkını kullanamayacağını bildiğini onaylarsın. Bu kutu işaretlenmeden ödeme yapılamaz. “Kampa başla” düğmesine henüz basmamış olman bu sonucu değiştirmez; düğme yalnızca takvimin 1. gününü belirler.
+Kamp ikisine de girer. Ödeme onaylandığı anda hesabın ve kamp paketin açılır, e-kitaplara, kütüphaneye ve ZEK AI’a erişimin başlar. Ödemeden önce satın alma formundaki kutuyu işaretleyerek hizmetin hemen başlamasını istediğini ve bu yüzden cayma hakkını kullanamayacağını bildiğini onaylarsın. Bu kutu işaretlenmeden ödeme yapılamaz. “Kampa başla” düğmesine henüz basmamış olman bu sonucu değiştirmez; düğme yalnızca takvimin 1. gününü belirler.
 
 ## 3. Hangi durumlarda ne olur?
 
