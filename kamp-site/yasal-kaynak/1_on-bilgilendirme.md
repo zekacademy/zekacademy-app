@@ -2,7 +2,7 @@
 
 > **Kısaca**
 
-- 45 Günde TYT Kampı 2.490 TL’dir, KDV dahildir, tek seferde ödenir.
+- 45 Günde TYT Kampı {{FIYAT}} TL’dir, KDV dahildir, tek seferde ödenir.
 - Ödeme onaylanınca hesabın hemen açılır; kampa hazır olduğunda sen başlarsın.
 - Kamp paketine ve e-kitaplara YKS 2027’ye kadar erişirsin, ZEK AI’da 300 soru hakkın olur.
 - Hizmet ödeme onayıyla hemen başladığı için cayma hakkı kullanılamaz.
@@ -63,9 +63,9 @@ Kamp, “90 net hedefli” bir çalışma programıdır. “Hedef” bir çalı�
 
 | Kalem | Tutar |
 |---|---|
-| Kamp ücreti (KDV dahil) | 2.490 TL |
+| Kamp ücreti (KDV dahil) | {{FIYAT}} TL |
 | Kargo, kurulum ya da ek ücret | Yok |
-| Toplam ödenecek tutar | 2.490 TL |
+| Toplam ödenecek tutar | {{FIYAT}} TL |
 
 Ödeme PayTR güvenli ödeme sayfası üzerinden kredi ya da banka kartıyla tek çekim yapılır; taksit yoktur. Ödeme bir kez alınır; otomatik yenileme ve ek ücret yoktur. Kart bilgileri Zekacademy’ye ulaşmaz. Fatura ZEKACADEMY (vergi mükellefi İnci Akdağ Ürünlü) tarafından e-Arşiv fatura olarak düzenlenir. Aynı öğrenci için yanlışlıkla ikinci kez ödeme yapılırsa fazla ödeme iade edilir.
 

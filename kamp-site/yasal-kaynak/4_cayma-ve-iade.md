@@ -39,7 +39,7 @@ Kamp ikisine de girer. Ödeme onaylandığı anda hesabın ve kamp paketin açı
 
 ## 4. Kalan günlere düşen ücret nasıl hesaplanır?
 
-Kalan günlere düşen ücret, 2.490 TL’nin ödeme onayından erişim süresinin sonuna kadar olan toplam gün sayısına bölünmesi ve erişimin kapatıldığı günden sonraki gün sayısıyla çarpılmasıyla hesaplanır.
+Kalan günlere düşen ücret, {{FIYAT}} TL’nin ödeme onayından erişim süresinin sonuna kadar olan toplam gün sayısına bölünmesi ve erişimin kapatıldığı günden sonraki gün sayısıyla çarpılmasıyla hesaplanır.
 
 ## 5. İade talebi nasıl yapılır?
 
