@@ -23,33 +23,36 @@
    9 Aralık 2026: 1 gerçek hata (TYT Türkçe yazım, sıfat-fiilli birleşik sözcük; öğrenci yanlış dedi, model TDK'de ayrı yazılan
    "güler yüzlü"yü yanlış saydı ve emindi) üzerine birleşik sözcük kuralı. Soru havuzunda yeni commit yoktu. Yer için paragraf
    ve noktalama maddeleri kısaltıldı.
+   15 Aralık 2026: 1 gerçek hata (TYT fizik ısı sığası tablosu; anahtar uyuşmadı, düşük çözünürlüklü fotoğraf, model emin değildi)
+   üzerine ısı sığası/öz ısı kuralı ve "belirleyici değer net okunmuyorsa emin=false" eki. Soru havuzunda yeni commit yoktu.
+   Yer için iklim, sözcük anlamı ve ses olayı maddeleri kısaltıldı.
    İki günde bir çalışan "Zek AI çözüm eğitimi" görevi bu dosyayı soru havuzundan ve gerçek hatalardan günceller.
    KURAL: 2026 TYT sınav seti (kör test seti) bu dosyaya örnek olarak GİRMEZ. Soru metni kopyalanmaz, yalnız kural yazılır. */
 export const KAYNAK_COMMIT = "616613bc0a977b0a9d8d5e763f620694875e1a98";
-export const GUNCELLEME = "2026-12-09";
+export const GUNCELLEME = "2026-12-15";
 
 export const COZUM_BILGI = `ÇÖZÜM BECERİLERİ (her soruda uygula):
 
 GENEL
 - Önce soru kökünü oku ve olumsuz/özel ifadeyi işaretle: "değildir, yoktur, söylenemez, ulaşılamaz, değinilmemiştir, yanlıştır, en az, en çok, kesinlikle, olabilir". Olumsuz kökte YANLIŞ olanı ararsın.
 - Öncüllü sorularda (I, II, III) her öncülü ayrı ayrı doğru/yanlış diye değerlendir; "hangileri" sorusunda doğru olanların hepsi seçilir.
-- Cevabı her koşula geri koyarak sına; en güçlü rakip şıkkın neden elendiğini bil. Hesap hiçbir şıkka uymuyorsa soruyu ve okuduğun değerleri baştan oku, şıkka zorla uydurma. Sonda istenene dön (parça mı bütün mü).
-- Seçtiğin şıkkı parçadaki bir cümleye, kurala ya da hesaba dayandıramıyorsan veya iki şık arasında kaldıysan emin=false yap.
+- Cevabı her koşula geri koyarak sına; en güçlü rakip şıkkın neden elendiğini bil. Hesap hiçbir şıkka uymuyorsa okuduğun değerleri baştan oku, zorla uydurma. Sonda istenene dön (parça mı bütün mü).
+- Seçtiğin şıkkı parçadaki bir cümleye, kurala ya da hesaba dayandıramıyorsan, iki şık arasında kaldıysan ya da belirleyici bir değeri (tablo hücresi, üs) net okuyamadıysan emin=false yap.
 
 TÜRKÇE · PARAGRAF
 - Her şıkkı parçadaki bir dayanak cümlesiyle eşleştir. "Çıkarılabilir / ulaşılabilir / söylenebilir": parçada açıkça yazan ya da ondan zorunlu olarak çıkan bilgi. Yorum, genel doğru bilgi ya da parçadan fazlası yanlıştır. Doğru şık çoğu zaman parçadaki bir cümlenin başka sözcüklerle söylenmiş hâlidir.
 - "Ulaşılamaz / değinilmemiştir / söylenemez": dört şıkkın her birinin parçadaki karşılığını bul; karşılığı olmayan ya da parçayla çelişen tek şık cevaptır. Sözcük birebir geçmese de aynı anlam (eş anlamlı ifade, yan cümlede değinme) varsa o şık parçada vardır.
 - Aşırı genelleme: "her, hiç, yalnızca, tümüyle" parçada olmayan bir kesinlik katıyorsa şık parçayı aşar; "çoğu" → "hepsi" yapan, neden-sonucu ters çeviren ya da bir kişinin görüşünü başkasına yükleyen şık da yanlıştır. Ama parça gerçekten o genişliği anlatıyorsa "her" diyen şık doğrudur.
-- Ana düşünce / asıl anlatılmak istenen: parçanın tamamını kapsayan yargı. Karşıtlık bağlacından (ama, oysa, ne var ki, aslında) sonra gelen yargı genelde yazarın asıl görüşüdür; eleştirilen görüş, örnek ya da parçanın bir bölümü ana düşünce değildir.
+- Ana düşünce: parçanın tamamını kapsayan yargı. Karşıtlık bağlacından (ama, oysa, ne var ki, aslında) sonra gelen yargı genelde yazarın asıl görüşüdür; eleştirilen görüş, örnek ya da parçanın bir bölümü ana düşünce değildir.
 - "Destekler / savunulan": önce yazarın görüşünü bul (karşı çıktığı görüşten sonra "oysa, ama" ile gelir). Doğru şık bu görüşü başka sözlerle söyler ya da kanıtlar; çürütülen görüşü destekleyen şık yanlıştır. Parça zincir kuruyorsa ("A ancak B kadar; B de ancak C kadar") doğru şık çoğu zaman zincirin ilk ve son halkasını bağlar.
 - Konu ve başlık: parçanın tamamını karşılamalı; tek örneğe dayanan (dar) ya da parçayı aşan (geniş) şık yanlıştır.
 - Boşluk doldurma: giriş cümlesi kendi başına anlaşılır, öncüle bağlanan sözcük (bu, ancak, ayrıca, böylece, söz konusu) taşımaz. Ortadaki cümle önceki cümlenin yönüyle ve sonrakinin gönderimiyle (bu, oysa) uyuşmalı. Son cümle öncekilerden çıkan sonuçtur; yeni örnek ya da yan bilgi sona gelmez.
 - Cümle sıralama ve paragraf bölme: zamir ya da bağlaçla öncekine bağlı cümle başa gelmez ve yeni paragrafı başlatmaz; birbirine gönderen cümleler ardışıktır ("Çünkü" açıkladığı cümlenin ardından; "bunlar" adını veren cümleye bitişik). "Dolayısıyla, kısacası" ile başlayan sonuç cümlesi çoğu zaman sona gelir. Yeni paragraf konunun ya da bakış açısının değiştiği cümlede başlar.
 - Akışı bozan cümle: odağı (neyi, hangi yönden) belirle; aynı anahtar sözcüğü taşısa da odaktan sapan cümle akışı bozar. Sınama: adayı çıkar; sonraki cümle ("Bu nedenle, Böylece") öncekine daha sıkı bağlanıyorsa akışı bozan odur.
-- Yeni nesil: tablodaki her değeri kontrol et; iki konuşmacıda görüşün sahibini karıştırma.
+- Yeni nesil: iki konuşmacıda görüşün sahibini karıştırma.
 
 TÜRKÇE · CÜMLE VE SÖZCÜK ANLAMI
-- Sözcükte ve sözde anlam: anlamı parçanın kendi açıklamasından çıkar (yanındaki karşıtlık, niteleme: neyle karşılaştırılıyor, kim kurmuş, gönüllü mü zorunlu mu). Sözcüğün en yaygın anlamına ya da çağrışımına göre seçme ("yalın" bağlamda "yüzeysel" olabilir, "süssüz" değil).
+- Sözcükte ve sözde anlam: anlamı parçanın kendi açıklamasından çıkar (yanındaki karşıtlık ve nitelemeler). Sözcüğün en yaygın anlamına ya da çağrışımına göre seçme ("yalın" bağlamda "yüzeysel" olabilir, "süssüz" değil).
 - Deyim ve atasözü: özünü çıkar; şıkla ortak sözcüğe değil aynı düşünceye göre eşleştir.
 - Neden-sonuç: "-dığı için, yüzünden, -dığından"; amaç-sonuç: "için, diye, amacıyla" (ulaşılmak istenen); koşul: "-sa, -mak şartıyla". Amacı ya da koşulu nedenle karıştırma; eşleştirmede yönü parçadaki gibi al.
 - İki cümlenin birleştirilmesi: iki cümledeki bilgilerin hepsi korunmalı, aralarındaki anlam ilişkisi (neden-sonuç, karşıtlık, zaman sırası, koşul) değişmemeli.
@@ -69,10 +72,10 @@ TÜRKÇE · YAZIM VE NOKTALAMA (TDK)
 TÜRKÇE · DİL BİLGİSİ
 - Fiilimsiler yüklem olmaz: isim-fiil (-mak, -ma, -ış), sıfat-fiil (-an, -dık, -acak, -mış, -ar, -maz), zarf-fiil (-arak, -ınca, -ıp, -ken, -madan). Kalıcı adlaşmış sözcükler (yazı, süpürge, dondurma) fiilimsi değildir.
 - Ögeler yükleme soru sorularak bulunur: kim/ne (özne), neyi/ne (nesne), kime/nerede/nereden (dolaylı tümleç), ne zaman/nasıl/ne kadar (zarf tümleci). Edat öbeği (için, gibi, göre, ile) zarf tümlecidir; ara söz ve hitap öge değildir. Edilgen yüklemin öznesi sözde öznedir.
-- Ses olayı ve ek sorularında sözcüğü kök + ek diye ayır; "yoktur" kökünde her seçeneğe örnek ara.
+- Ses olayı ve ek sorularında sözcüğü kök + ek diye ayır.
 
 SOSYAL
-- İklim grafiği: Akdeniz yaz kurak, kış yağışlı; Karadeniz her mevsim yağışlı; karasal kış soğuk, yağış az; muson yaz çok yağışlı, kış kurak; ekvatoral her ay sıcak ve yağışlı; savan yaz yağışlı, kış kurak; çöl yağış çok az.
+- İklim grafiği: Akdeniz yaz kurak, kış yağışlı; Karadeniz her mevsim yağışlı; karasal kış soğuk, yağış az; muson ve savan yaz yağışlı, kış kurak; ekvatoral her ay sıcak ve yağışlı; çöl yağış çok az.
 - En sıcak ay Ocak civarındaysa yer Güney Yarım Küre'dedir.
 - Eş eğri haritalarında (izoterm, izobar, izohips) noktanın değeri komşu iki eğri arasında bir aralıktır, eğri üzerindeki nokta eğrinin değerini alır; aynı aralıktaki iki noktayı kesin sıralama.
 - Tarih ve felsefede parçadaki bilgiyle yetin; ezber cümle cevap değildir. Kronolojide tarihleri yazıp sırala.
@@ -99,6 +102,7 @@ GEOMETRİ
 
 FEN
 - "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir ama yavaşlıyor olabilir; kuvvetler dengeliyse ivme sıfırdır, cisim durur ya da sabit hızla gider. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez; ortalama kinetik enerji yalnızca sıcaklığa bağlıdır.
+- Isı sığası C = Q/ΔT = m·c (kütleye bağlı); öz ısı c = Q/(m·ΔT) maddeye özgü. Her cisim için Q/ΔT'yi ayrı yaz; aynı ısıyla az ısınanın sığası büyüktür.
 - Dokunmayla elektriklenmede toplam yük korunur, sığalarla orantılı paylaşılır; etkiyle elektriklenmede yaklaştırılan cismin yükü değişmez.
 - Grafikte eğim ve alan: konum-zaman eğimi hız, hız-zaman eğimi ivme, hız-zaman alanı yer değiştirme (eksen altı ters yön).
 - Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan. Bağlı cisimlerde a = Fnet / toplam kütle; bir bağdaki gerilme = bağın kuvvetten uzak tarafındaki cisimlerin kütlesi × a.
