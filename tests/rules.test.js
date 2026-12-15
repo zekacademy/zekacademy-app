@@ -308,17 +308,18 @@ test("Yahya sesli mesajları: yalnız sahibi öğrenci ve koç okur, kimse yazam
 });
 
 test("kampSiparis: yalnız koç okur, kimse istemciden yazamaz; öğrenci sipariş alanlarını değiştiremez", async () => {
-  await env.withSecurityRulesDisabled(async ctx => {
-    await setDoc(doc(ctx.firestore(), "kampSiparis/ZK1"), { ad: "Deniz Yıldız", sifre: "123456", durum: "hesap" });
-    await setDoc(doc(ctx.firestore(), "kamp/ali"), { name: "Ali", kullanici: "ali", kaynak: "odeme", siparis: "ZK1", ilkSifre: false, kamp: {} });
+  await env.withSecurityRulesDisabled(async ctx => { const f = ctx.firestore();
+    await setDoc(doc(f, "kampSiparis/ZK1"), { ad: "Deniz Yıldız", sifre: "123456", durum: "hesap" });
+    await setDoc(doc(f, "kamp/ali"), { name: "Ali", kullanici: "ali", kaynak: "odeme", siparis: "ZK1", ilkSifre: false, kamp: {} });
   });
-  await assertSucceeds(getDoc(doc(coach(), "kampSiparis/ZK1")));
-  await assertFails(getDoc(doc(ali(), "kampSiparis/ZK1")));
-  await assertFails(getDoc(doc(anon(), "kampSiparis/ZK1")));
-  await assertFails(setDoc(doc(anon(), "kampSiparis/ZK2"), { durum: "hesap" }));
-  await assertFails(setDoc(doc(coach(), "kampSiparis/ZK2"), { durum: "hesap" }));
-  await assertFails(updateDoc(doc(ali(), "kamp/ali"), { siparis: "ZK9" }));
-  await assertFails(updateDoc(doc(ali(), "kamp/ali"), { hosgeldin: "x" }));
-  await assertSucceeds(updateDoc(doc(coach(), "kamp/ali"), { hosgeldin: "2026-12-15" }));
-  await assertFails(getDoc(doc(coach(), "odemeSinir/x")));
+  const K = coach(), A = ali(), N = anon();
+  await assertSucceeds(getDoc(doc(K, "kampSiparis/ZK1")));
+  await assertFails(getDoc(doc(A, "kampSiparis/ZK1")));
+  await assertFails(getDoc(doc(N, "kampSiparis/ZK1")));
+  await assertFails(setDoc(doc(N, "kampSiparis/ZK2"), { durum: "hesap" }));
+  await assertFails(setDoc(doc(K, "kampSiparis/ZK2"), { durum: "hesap" }));
+  await assertFails(updateDoc(doc(A, "kamp/ali"), { siparis: "ZK9" }));
+  await assertFails(updateDoc(doc(A, "kamp/ali"), { hosgeldin: "x" }));
+  await assertSucceeds(updateDoc(doc(K, "kamp/ali"), { hosgeldin: "2026-12-15" }));
+  await assertFails(getDoc(doc(K, "odemeSinir/x")));
 });
