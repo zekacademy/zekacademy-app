@@ -87,7 +87,7 @@ Bu sözleşme, aşağıda bilgileri yazılı taraflar arasında, Zekacademy’ni
 
 ## Madde 6 · Sözleşmenin kurulması ve hizmetin başlaması
 
-6.1 Alıcı, satın alma formunda Ön Bilgilendirme Formu’nu ve bu sözleşmeyi onayladığında, ödeme sayfasında hizmetin hemen başlamasına ilişkin ayrı onay kutusunu işaretlediğinde ve ödeme onaylandığında sözleşme kurulur.
+6.1 Alıcı, satın alma formunda Ön Bilgilendirme Formu’nu ve bu sözleşmeyi onayladığında, aynı onayla hizmetin hemen başlamasını istediğinde ve ödeme onaylandığında sözleşme kurulur.
 
 6.2 Ödeme onaylanınca öğrencinin hesabı ve kamp paketi kendiliğinden açılır. Kullanıcı adı ve ilk şifre ödeme sonrası açılan sayfada gösterilir ve formda yazılan e-posta adresine gönderilir; koç ayrıca formdaki telefon numarasına WhatsApp’tan hoş geldin mesajı gönderebilir. İlk şifre tek kullanımlıktır; öğrenci ilk girişte kendi şifresini belirler.
 
@@ -253,7 +253,7 @@ Bu sözleşme, aşağıda bilgileri yazılı taraflar arasında, Zekacademy’ni
 
 20.1 Ön Bilgilendirme Formu’nun cayma hakkı maddesi ve Cayma ve İade Koşulları geçerlidir.
 
-20.2 Alıcı, ödemeden önce ayrı onay kutusunu işaretleyerek hizmetin ödeme onayıyla hemen başlamasını istediğini ve bu onayın sonucunda cayma hakkını kullanamayacağını bildiğini kabul eder. Bu onayla Mesafeli Sözleşmeler Yönetmeliği md. 15/1 (ğ) ve (h) uyarınca cayma hakkı kullanılamaz.
+20.2 Alıcı, ödemeden önce satın alma formundaki onay kutusunu işaretleyerek hizmetin ödeme onayıyla hemen başlamasını istediğini ve bu onayın sonucunda cayma hakkını kullanamayacağını bildiğini kabul eder. Bu onayla Mesafeli Sözleşmeler Yönetmeliği md. 15/1 (ğ) ve (h) uyarınca cayma hakkı kullanılamaz.
 
 20.3 Cayma hakkından bağımsız iade hâlleri Cayma ve İade Koşulları’nda yazılıdır.
 
@@ -339,7 +339,7 @@ Bu sözleşme Ek D.7’ye göre güncellenebilir. Güncelleme, satın alınmış
 
 ## Kampı aldım ama henüz başlatmadım. Vazgeçebilir miyim?
 
-Hayır. Ödeme onaylandığı anda hesabın açılır ve e-kitaplara, kütüphaneye ve ZEK AI’a erişimin başlar. Ödemeden önce hizmetin hemen başlamasını istediğini ayrı bir kutuyla onayladığın için cayma hakkı kullanılamaz. “Kampa başla” düğmesi yalnızca takvimin 1. gününü belirler.
+Hayır. Ödeme onaylandığı anda hesabın açılır ve e-kitaplara, kütüphaneye ve ZEK AI’a erişimin başlar. Ödemeden önce hizmetin hemen başlamasını istediğini satın alma formundaki kutuyla onayladığın için cayma hakkı kullanılamaz. “Kampa başla” düğmesi yalnızca takvimin 1. gününü belirler.
 
 ## Kampı hemen başlatmak zorunda mıyım?
 
