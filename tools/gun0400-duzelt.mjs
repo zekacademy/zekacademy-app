@@ -28,6 +28,7 @@ for (const kol of ["students", "kamp"]) {
   for (const d of q.docs) {
     const x = d.data(), p = plan(x); bekT += p.bek;
     if (!p.tas.length) continue;
+    if ((((x.gunluk || {})[D15]) || 0) < p.m) { satir.push(`${kol === "kamp" ? "kamp" : "ogr"}-${d.id.slice(0, 4)}: ATLANDI · 15 Ara toplamı (${(x.gunluk || {})[D15] || 0} dk) taşınacak süreden (${p.m} dk) az; süre zaten başka güne yazılmış olabilir, dokunulmadı`); continue; }
     ogr++; top += p.m; otr += p.tas.length; en = Math.max(en, p.m);
     satir.push(`${kol === "kamp" ? "kamp" : "ogr"}-${d.id.slice(0, 4)}: ${p.m} dk (${p.tas.length} oturum) · 14 Ara ${(x.gunluk || {})[D14] || 0} → ${((x.gunluk || {})[D14] || 0) + p.m} dk · 15 Ara ${(x.gunluk || {})[D15] || 0} → ${((x.gunluk || {})[D15] || 0) - p.m} dk`);
     if (KIP !== "uygula") continue;
