@@ -2,7 +2,7 @@
 import { setGlobalOptions } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { sayacIsle, GUN_BAS_SAAT, trGun as trGunMs } from "./sayac.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
@@ -21,6 +21,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { veliOzet, veliEposta, epostaGecerli } from "./veli.js";
+import { KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi } from "./odeme.js";
 import { KARNE_SISTEM, karneIstegi, karneDuzelt, karneZoraGec, jsonOnar } from "./karne.js";
 import { ODUL_BASLA, ODUL, UNVAN, gunEkle, haftaGunu, yarisanlar, siralama, tebrikMetni, duyuruMetni } from "./odul.js";
 import { aiCfg, aiAcikMi, ayOf, kullanimId, maliyet, kalanHak, toplamHak, adilKalan, zoraGec, jsonCikar, anahtarDurumu, haftalikPerformans, bonusDagit, bonusMesaj, SISTEM, cozIstegi, takipIstegi, COZ_SABIT, cozDegisken, sozelMi, turkceMi, TURKCE_BECERI, hakemIstegi, hakemSonucu, anahtarlaSec, sikOf } from "./soru.js";
@@ -1011,4 +1012,126 @@ export const yahyaKoc = onCall({ timeoutSeconds: 90, memory: "512MiB", maxInstan
   const c = await claude("claude-sonnet-5-5", mesajlar, 900, sistem, 1);
   await yahyaHarcama("koc", c.usage);
   return { cevap: String(c.text || "").trim().slice(0, 4000) || "Şu an cevap veremedim Hocam, biraz sonra tekrar dener misin?" };
+});
+
+/* =====================================================================
+   Kamp ödemesi (PayTR iFrame API) · 15 Aralık 2026
+   1) kampOdemeBaslat: satış sitesindeki form → sipariş kaydı + PayTR ödeme sayfası anahtarı
+   2) paytrBildirim: PayTR'nin "ödendi / ödenmedi" bildirimi (imza doğrulanır) → hesap otomatik açılır
+   3) kampSiparisDurum: teşekkür sayfası, sipariş gizli anahtarıyla giriş bilgilerini alır
+   Mağaza bilgileri system/paytr'de (GitHub sırrından yazılır). test alanı false yapılmadıkça TEST modunda çalışır.
+   ===================================================================== */
+const paytrAyar = async () => (await db.doc("system/paytr").get()).data() || {};
+const istemciIp = req => String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim();
+function odemeCors(req, res){
+  const o = req.headers.origin;
+  if (IZINLI_KOKEN.includes(o)) { res.set("Access-Control-Allow-Origin", o); res.set("Vary", "Origin"); res.set("Access-Control-Allow-Methods", "POST, OPTIONS"); res.set("Access-Control-Allow-Headers", "Content-Type"); }
+  if (req.method === "OPTIONS") { res.status(204).send(""); return true; }
+  return false;
+}
+const ONAY_METNI = {
+  sozlesme: "Ön Bilgilendirme Formu'nu ve Mesafeli Hizmet Sözleşmesi'ni okudum, kabul ediyorum.",
+  cayma: "Kampa ödeme onayıyla hemen erişim verilmesini istiyorum; bu nedenle cayma hakkımın olmadığını biliyorum.",
+  yas18alti: "18 yaşından küçüğüm, velimin onayıyla alıyorum.",
+};
+/* aynı IP'den 10 dakikada en çok 8 ödeme denemesi */
+async function odemeSiniri(ip){
+  const id = createHash("sha256").update("ip:" + ip).digest("hex").slice(0, 32), ref = db.doc(`odemeSinir/${id}`), simdi = Date.now();
+  return db.runTransaction(async tx => { const d = (await tx.get(ref)).data() || {}; const L = (d.t || []).filter(t => simdi - t < 10 * 60e3);
+    if (L.length >= 8) return false; tx.set(ref, { t: [...L, simdi] }); return true; });
+}
+export const kampOdemeBaslat = onRequest({ cors: false, maxInstances: 5, invoker: "public", timeoutSeconds: 30 }, async (req, res) => {
+  if (odemeCors(req, res)) return;
+  if (req.method !== "POST") { res.status(405).json({ hata: "POST" }); return; }
+  const k = await paytrAyar();
+  if (!k.merchant_id || !k.merchant_key || !k.merchant_salt) { res.status(503).json({ hata: "Ödeme sistemi henüz açılmadı. Biraz sonra yeniden dene." }); return; }
+  const b = req.body || {}, f = formDenetle(b);
+  if (f.hata) { res.status(400).json({ hata: f.hata }); return; }
+  const ip = istemciIp(req);
+  if (!(await odemeSiniri(ip))) { res.status(429).json({ hata: "Çok fazla deneme yapıldı. 10 dakika sonra yeniden dene." }); return; }
+  if (b.tekrar !== true) {
+    const [e1, e2] = await Promise.all([db.collection("kampSiparis").where("eposta", "==", f.eposta).get(), db.collection("kampSiparis").where("tel", "==", f.tel).get()]);
+    if ([...e1.docs, ...e2.docs].some(d => ["odendi", "hesap"].includes(d.data().durum) && !d.data().test)) {
+      res.json({ uyari: "Bu e-posta ya da telefonla kamp daha önce satın alınmış. Aynı öğrenci için ikinci kez ödeme yapmak üzeresin. Başka bir öğrenci için alıyorsan devam edebilirsin." }); return; }
+  }
+  const oid = yeniSiparisNo(), gizli = gizliAnahtar(), test = k.test !== false, tutar = +k.tutar || KAMP_TUTAR, simdi = new Date().toISOString(), ref = db.doc(`kampSiparis/${oid}`);
+  await ref.set({ ad: f.ad, tel: f.tel, eposta: f.eposta, tutar, test, durum: "bekliyor", gizli, at: simdi,
+    onay: { ...f.onay, at: simdi, ip, ua: cut(req.headers["user-agent"], 300), metin: ONAY_METNI } });
+  let j = {};
+  try {
+    const r = await fetch(PAYTR_TOKEN_URL, { method: "POST", body: new URLSearchParams(tokenIstegi(k, { ip, oid, eposta: f.eposta, tutar, test, ad: f.ad, tel: f.tel })), signal: AbortSignal.timeout(20000) });
+    j = await r.json().catch(() => ({}));
+  } catch (e) { j = { reason: String(e && e.message || e) }; }
+  if (j.status !== "success" || !j.token) {
+    logger.error("PayTR ödeme anahtarı alınamadı", { oid, neden: cut(j.reason, 300) });
+    await ref.update({ durum: "hata", hata: cut(j.reason, 300) });
+    res.status(502).json({ hata: "Ödeme sayfası şu an açılamadı. Biraz sonra yeniden dene." }); return;
+  }
+  await ref.update({ durum: "odemede" });
+  res.json({ token: j.token, oid, gizli, test });
+});
+
+/* Ödenen siparişe hesap açar: kullanıcı adı + ilk şifre, kamp kaydı, e-posta, koça bildirim */
+async function kampHesapAc(oid){
+  const ref = db.doc(`kampSiparis/${oid}`), s = (await ref.get()).data();
+  if (!s || s.uid) return;
+  const kok = kullaniciAdayi(s.ad); let u = kok;
+  for (let i = 2; ; i++) { try { await getAuth().getUserByEmail(`${u}@app.zekacademy.com`); u = kok + i; } catch (e) { if (e.code === "auth/user-not-found") break; throw e; } if (i > 300) throw new Error("kullanıcı adı bulunamadı"); }
+  const sifre = ilkSifre(), simdi = new Date().toISOString();
+  const kul = await getAuth().createUser({ email: `${u}@app.zekacademy.com`, password: sifre, displayName: s.ad });
+  await db.doc(`kamp/${kul.uid}`).set({ name: s.ad, kullanici: u, ilkSifre: true, aiHak: 300, kamp: {}, at: simdi, kaynak: "odeme", siparis: oid, tel: s.tel, eposta: s.eposta, ...(s.test ? { testOdeme: true } : {}) });
+  await ref.update({ durum: "hesap", uid: kul.uid, kullanici: u, sifre, hesapAt: simdi });
+  let eposta = false;
+  try {
+    const k = (await db.doc("system/eposta").get()).data() || {};
+    if (k.kullanici && k.sifre) { const e = girisEpostasi(s.ad, u, sifre);
+      await nodemailer.createTransport({ service: "gmail", auth: { user: k.kullanici, pass: k.sifre } }).sendMail({ from: `"Zekacademy" <${k.kullanici}>`, to: s.eposta, subject: e.konu, text: e.text, html: e.html });
+      eposta = true; }
+  } catch (e) { logger.error("giriş e-postası gönderilemedi", { oid, hata: cut(e && e.message, 200) }); }
+  await ref.update({ epostaGitti: eposta });
+  await db.collection("notifs").add({ type: "kampYeni", sid: kul.uid, name: s.ad, at: simdi, read: false, oid, ...(s.test ? { test: true } : {}) });
+  const tokens = await coachTokens(), mid = yeniMid();
+  const r = await pushTo(tokens, s.test ? "🧪 Test ödemesi: yeni kamp öğrencisi" : "🎉 Yeni kamp öğrencisi", `${s.ad} kampa katıldı. WhatsApp'tan hoş geldin mesajını gönder.`, "/?ac=kamp", mid);
+  await kocBildirimDurum("Yeni kamp öğrencisi", tokens, r, mid);
+}
+export const paytrBildirim = onRequest({ cors: false, maxInstances: 5, invoker: "public", timeoutSeconds: 60 }, async (req, res) => {
+  if (req.method !== "POST") { res.status(405).send("POST"); return; }
+  const k = await paytrAyar(), b = req.body || {};
+  if (!k.merchant_key || !bildirimGecerli(k, b)) { logger.warn("PayTR bildirimi: imza tutmadı", { oid: cut(b.merchant_oid, 80) }); res.status(400).send("PAYTR notification failed: bad hash"); return; }
+  const oid = String(b.merchant_oid), ref = db.doc(`kampSiparis/${oid}`), simdi = new Date().toISOString();
+  const sonuc = await db.runTransaction(async tx => {
+    const d = await tx.get(ref); if (!d.exists) return "yok";
+    if (["odendi", "hesap", "basarisiz"].includes(d.data().durum)) return "tekrar";
+    if (b.status !== "success") { tx.update(ref, { durum: "basarisiz", hataKod: cut(b.failed_reason_code, 20), hata: cut(b.failed_reason_msg, 200), bitis: simdi }); return "basarisiz"; }
+    tx.update(ref, { durum: "odendi", odenen: +b.total_amount || 0, odemeAt: simdi, paytrTest: String(b.test_mode) === "1" }); return "odendi";
+  });
+  if (sonuc === "yok") logger.warn("PayTR bildirimi: sipariş yok", { oid });
+  if (sonuc === "odendi") {
+    try { await kampHesapAc(oid); }
+    catch (e) {
+      logger.error("Ödeme alındı ama hesap açılamadı", { oid, hata: cut(e && e.message, 300) });
+      await ref.update({ hesapHata: cut(e && e.message, 300) }).catch(() => {});
+      const tokens = await coachTokens(); await pushTo(tokens, "⚠️ Ödeme alındı, hesap açılamadı", `Sipariş ${oid}. Öğrenciyi Kamp panelinden elle ekle.`, "/?ac=kamp").catch(() => {});
+    }
+  }
+  res.send("OK");
+});
+export const kampSiparisDurum = onRequest({ cors: false, maxInstances: 5, invoker: "public" }, async (req, res) => {
+  if (odemeCors(req, res)) return;
+  if (req.method !== "POST") { res.status(405).json({ hata: "POST" }); return; }
+  const b = req.body || {}, oid = cut(b.s, 80);
+  if (!/^[A-Z0-9]+$/.test(oid)) { res.status(400).json({ hata: "Sipariş bulunamadı." }); return; }
+  const d = (await db.doc(`kampSiparis/${oid}`).get()).data();
+  if (!d || !esit(d.gizli, b.g)) { res.status(404).json({ hata: "Sipariş bulunamadı." }); return; }
+  const taze = d.hesapAt && Date.now() - Date.parse(d.hesapAt) < 24 * 3600e3;
+  res.json({ durum: d.durum, ad: String(d.ad || "").split(" ")[0], test: !!d.test, eposta: d.eposta,
+    ...(d.durum === "hesap" && taze ? { kullanici: d.kullanici, sifre: d.sifre } : {}), ...(d.durum === "hesap" && !taze ? { eski: true } : {}) });
+});
+/* İlk şifreler sipariş kaydında en çok 7 gün durur (KVKK metni böyle yazar) */
+export const kampSiparisTemizle = onSchedule({ schedule: "40 4 * * *", timeZone: TZ, retryCount: 0 }, async () => {
+  const sinir = new Date(Date.now() - 7 * 864e5).toISOString();
+  const q = await db.collection("kampSiparis").where("hesapAt", "<", sinir).get();
+  let n = 0; for (const d of q.docs) if (d.data().sifre) { await d.ref.update({ sifre: FieldValue.delete() }); n++; }
+  await db.collection("odemeSinir").get().then(r => Promise.all(r.docs.filter(d => !(d.data().t || []).some(t => Date.now() - t < 864e5)).map(d => d.ref.delete())));
+  logger.info("sipariş şifre temizliği", { silinen: n });
 });

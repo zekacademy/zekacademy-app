@@ -1,0 +1,42 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kampa hoş geldin · Zekacademy</title><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F6F8;--card:#fff;--ink:#0F1A14;--mut:#5B6670;--line:#E3E6EB;--g:#1E9E4A;--gd:#168A3F;--gl:#E2F5E8;--gt:#168A3F;--deep:#0B3B24;--neon:#4ADE80;--r:#DC2626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,sans-serif}
+main{max-width:520px;margin:0 auto;padding:22px 16px 50px}.lg{display:flex;align-items:center;gap:9px;font-weight:800;margin-bottom:16px}.lg img{width:32px;height:32px;border-radius:9px}
+.hero{background:radial-gradient(120% 120% at 0% 0%,#14502F 0%,#0B2A1A 60%);color:#fff;border-radius:22px;padding:22px 20px}.hero h1{font-size:24px;line-height:1.2;margin:0 0 6px}.hero p{margin:0;color:#CFEAD9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}.card h2{font-size:17px;margin:0 0 4px}
+.cred{display:grid;grid-template-columns:auto 1fr auto;gap:10px 12px;align-items:center}.cred small{color:var(--mut)}.cred b{font-size:20px;letter-spacing:.02em;word-break:break-all}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
+.go{display:flex;justify-content:center;align-items:center;width:100%;min-height:52px;border-radius:999px;border:0;background:linear-gradient(180deg,var(--g),var(--gd));color:#fff;font:inherit;font-weight:800;font-size:17px;text-decoration:none;margin-top:16px}
+.seg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;margin:8px 0 6px}.seg button{font:inherit;font-weight:700;font-size:14px;border:0;background:none;padding:6px 14px;border-radius:999px;cursor:pointer;color:var(--mut)}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+ol{margin:8px 0 0;padding-left:20px}li{margin:6px 0}.mut{color:var(--mut);font-size:14px}.test{display:inline-block;background:#FFF4DE;color:#8A5300;font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.yuk{display:flex;gap:12px;align-items:center}.sp{width:26px;height:26px;border-radius:50%;border:3px solid var(--gl);border-top-color:var(--g);animation:d 1s linear infinite;flex:none}@keyframes d{to{transform:rotate(360deg)}}
+</style></head><body><main>
+<div class="lg"><img src="img/logo.png" alt="">Zekacademy</div>
+<div id="kok"><div class="card yuk"><span class="sp"></span><div><b>Ödemen onaylanıyor…</b><div class="mut">Bu birkaç saniye sürebilir, sayfayı kapatma.</div></div></div></div>
+</main>
+<script>
+if(window.top!==window.self){try{window.top.location.href=location.href}catch(e){}}
+(()=>{const API='https://europe-west3-zekacademy-59b2f.cloudfunctions.net/kampSiparisDurum',$=id=>document.getElementById(id),kok=$('kok');
+const q=new URLSearchParams(location.search),s=q.get('s')||(()=>{try{return localStorage.getItem('zk-sip-son')}catch(e){return''}})();let g='';try{g=localStorage.getItem('zk-sip-'+s)||''}catch(e){}
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kur=`<div class="card"><h2>Önce telefonuna kur</h2><p class="mut" style="margin:0">Kamp her gün telefondan yürür. Uygulama mağazadan değil, tarayıcıdan kurulur.</p>
+<div class="seg" role="tablist"><button type="button" data-t="ios" class="on">iPhone</button><button type="button" data-t="and">Android</button></div>
+<ol id="ios"><li><b>Safari</b>'de app.zekacademy.com adresini aç.</li><li>Alttaki <b>Paylaş</b> düğmesine dokun (yukarı oklu kare).</li><li><b>Ana Ekrana Ekle</b>'yi seç, <b>Ekle</b> de.</li><li>Ana ekranındaki <b>Zekacademy</b> simgesinden aç.</li></ol>
+<ol id="and" hidden><li><b>Chrome</b>'da app.zekacademy.com adresini aç.</li><li>Giriş ekranındaki <b>Uygulamayı yükle</b> düğmesine dokun (yoksa sağ üstteki üç nokta → <b>Ana ekrana ekle</b>).</li><li>Ana ekranındaki <b>Zekacademy</b> simgesinden aç.</li></ol></div>`;
+const bagla=()=>{document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));$('ios').hidden=b.dataset.t!=='ios';$('and').hidden=b.dataset.t!=='and'});
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.k).then(()=>{b.textContent='Kopyalandı';setTimeout(()=>b.textContent='Kopyala',1500)})})};
+const goster=j=>{const t=j.test?'<span class="test">TEST ÖDEMESİ · gerçek para çekilmedi</span>':'';
+ if(j.durum==='hesap'&&j.kullanici){kok.innerHTML=`<div class="hero">${t}<h1>Ödemen alındı, kampın hazır.</h1><p>Hoş geldin ${esc(j.ad)}. Aşağıdaki bilgiler <b>${esc(j.eposta)}</b> adresine de gönderildi.</p></div>
+ <div class="card"><div class="cred"><small>Kullanıcı adın</small><b>${esc(j.kullanici)}</b><button class="btn" data-k="${esc(j.kullanici)}">Kopyala</button><small>İlk şifren</small><b>${esc(j.sifre)}</b><button class="btn" data-k="${esc(j.sifre)}">Kopyala</button></div><p class="mut" style="margin:10px 0 0">İlk girişte kendi şifreni belirleyeceksin. Bu bilgileri kimseyle paylaşma.</p></div>
+ ${kur}<a class="go" href="https://app.zekacademy.com/">Kampa gir</a><p class="mut" style="text-align:center">Sorun olursa: zekeriyaurunlu98@gmail.com</p>`;bagla();return true}
+ if(j.durum==='hesap'){kok.innerHTML=`<div class="hero">${t}<h1>Kampın hazır.</h1><p>Giriş bilgilerin e-postana (${esc(j.eposta)}) gönderildi.</p></div>${kur}<a class="go" href="https://app.zekacademy.com/">Kampa gir</a>`;bagla();return true}
+ if(j.durum==='basarisiz'){kok.innerHTML=`<div class="card"><h2>Ödeme tamamlanmadı</h2><p class="mut">Kartından para çekilmedi. Bilgilerini kontrol edip yeniden deneyebilirsin.</p><a class="go" href="/?odeme=test#odeme">Yeniden dene</a></div>`;return true}
+ return false};
+if(!s||!g){kok.innerHTML=`<div class="card"><h2>Ödemen için teşekkürler</h2><p class="mut">Giriş bilgilerin e-posta adresine gönderildi. Gereksiz (spam) klasörüne de bak. 15 dakika içinde gelmezse zekeriyaurunlu98@gmail.com adresine yaz.</p><a class="go" href="https://app.zekacademy.com/">Kampa gir</a></div>`;return}
+let n=0;const sor=async()=>{n++;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s,g})});const j=await r.json();if(r.ok&&goster(j))return}catch(e){}
+ if(n<40)setTimeout(sor,n<10?1500:3000);else kok.innerHTML=`<div class="card"><h2>Ödemen işleniyor</h2><p class="mut">Onay biraz gecikti. Giriş bilgilerin hazır olunca e-postana gelecek. 15 dakika içinde gelmezse zekeriyaurunlu98@gmail.com adresine yaz.</p></div>`};sor();
+})();
+</script></body></html>

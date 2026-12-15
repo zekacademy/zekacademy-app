@@ -1326,6 +1326,18 @@ function kmkYukle(){ if(KMK.yuk) return; KMK.yuk = true;
     .then(([P, Q]) => { KMK.prog = Object.fromEntries(P.map(([k,d]) => [k, d ? {gun:d.gun||0, adim:d.adim||0, at:d.at||"", v:d.v||""} : null])); KMK.ogr = Q.docs.map(d => ({id:d.id, ...d.data()})); })
     .catch(e => { console.warn("kamp paneli", e); KMK.prog = KMK.prog || {}; KMK.ogr = KMK.ogr || []; toast("Kamp verileri okunamadı"); })
     .finally(() => { KMK.yuk = false; if(S.view==="kamp") render(true); }); }
+/* Ödemeyle gelen öğrenci (15 Aralık 2026): koç WhatsApp'tan hoş geldin mesajını tek dokunuşla gönderir */
+KMK.sip = {};
+function kmkHosgeldin(x){ if(x.kaynak !== "odeme" || !x.siparis) return "";
+  const sp = KMK.sip[x.siparis];
+  if(sp === undefined){ KMK.sip[x.siparis] = null; getDoc(doc(fdb,"kampSiparis",x.siparis)).then(d => { KMK.sip[x.siparis] = d.exists() ? d.data() : {}; if(S.view==="kmogr") render(true); }).catch(() => { KMK.sip[x.siparis] = {}; }); }
+  if(!sp) return `<div class="card"><p class="muted small" style="margin:0">Sipariş bilgisi yükleniyor…</p></div>`;
+  const tel = String(sp.tel||x.tel||"").replace(/\D/g,""), wa = tel.startsWith("0") ? "9"+tel : tel.length===10 ? "90"+tel : tel, ilk = String(x.name||"").trim().split(" ")[0];
+  const metin = `Merhaba ${ilk}, ben Zekeriya Hoca. 45 Günde TYT kampına hoş geldin! 🎯\n\nGiriş: app.zekacademy.com\nKullanıcı adın: ${x.kullanici}\n${x.ilkSifre && sp.sifre ? `İlk şifren: ${sp.sifre}\n` : ""}\nÖnce uygulamayı telefonuna kur, sonra kendini tanıt. Hazır olduğunda "Kampa başla"ya bas. Gerisini birlikte götürüyoruz.`;
+  return `<div class="card" style="${x.hosgeldin ? "" : "border:2px solid var(--good)"}"><h3 class="kogh">Ödemeyle katıldı${sp.test ? ` <span class="pill">test</span>` : ""}</h3>
+    <p class="muted small" style="margin:-4px 0 10px">${esc(sp.eposta||"")} · ${esc(sp.tel||"")} · ${sp.odenen ? (sp.odenen/100).toLocaleString("tr-TR") + " TL" : ""} · e-posta ${sp.epostaGitti ? "gitti" : "gitmedi"}${sp.onay && sp.onay.yas18alti ? " · 18 yaş altı (veli onayı beyanı)" : ""}</p>
+    ${x.hosgeldin ? `<p class="small" style="margin:0 0 8px">✓ Hoş geldin mesajı gönderildi (${esc(kmkTarih(String(x.hosgeldin).slice(0,10)))})</p>` : ""}
+    <a class="btn ${x.hosgeldin ? "" : "pri"}" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(metin)}" target="_blank" rel="noopener" data-act="kmkwa" data-id="${esc(x.id)}">${x.hosgeldin ? "WhatsApp'tan yeniden yaz" : "WhatsApp'tan hoş geldin gönder"}</a></div>`; }
 /* Koç: kamp öğrencisinin sayfası (14 Aralık 2026): özet, 45 günlük ilerleme haritası, çalışma süresi, kullanım, düzenleme */
 KMK.pg = {}; /* öğrencinin program sürümü → günler (ilerleme haritası için) */
 function kmkProgram(surum){ if(!surum) return null; const c = KMK.pg[surum]; if(c) return c === "yuk" ? null : c;
@@ -1367,6 +1379,7 @@ function kmkOgrSayfa(){ const id = KMK.sec, x = (KMK.ogr||[]).find(o => o.id ===
       <div class="kogbl">${bilgi("Durum", K.surum ? (K.durum==="12" ? "12. sınıf" : "Mezun") : "Başlamadı")}${bilgi("Kitap", K.kitap ? (K.kitap==="bs" ? "Bilgi Sarmal" : "Acil") : "—")}${bilgi("Mat neti", K.matNet ?? "—")}
         ${bilgi("Kamp günü", K.surum ? `${gun} / 45` : "—")}${bilgi("Başladı", K.bas ? kmkTarih(K.bas) : "—")}${bilgi("Takvime göre", takvim ? (geri > 0 ? `<span style="color:var(--warn)">${geri} gün geride</span>` : geri < 0 ? `${-geri} gün önde` : "yerinde") : "—")}
         ${bilgi("Son giriş", esc(gd.yazi))}${bilgi("Durumu", K.kirmizi ? `<span style="color:var(--bad)">${K.kirmizi}. blok kırmızı</span>` : K.telafi ? `<span style="color:var(--warn)">Telafi günü</span>` : "Normal")}</div></div>
+    ${kmkHosgeldin(x)}
     <div class="card"><h3 class="kogh">45 günlük ilerleme</h3><p class="muted small" style="margin:-4px 0 10px">Her kutu bir gün; yüzde, o günün adımlarının (dakika ağırlıklı) ne kadarının bittiği. Dokununca ayrıntı.</p>${harita}</div>
     <div class="card"><h3 class="kogh">Çalışma süresi</h3>
       <div class="kogbl">${bilgi("Bu hafta", sa(hafta))}${bilgi("Kamp boyunca", sa(topDk))}${bilgi("Günlük ortalama", sa(Math.round(topDk/gunSay)))}</div>
@@ -1470,7 +1483,7 @@ function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
     <h3 class="msec">Kamp öğrencileri${KMK.ogr ? ` · ${KMK.ogr.length}` : ""}</h3>
     <div class="card"><div class="kmkara"><input type="search" placeholder="Ara: ad ya da kullanıcı adı" value="${esc(KMK.q)}" data-km="ara"><button class="btn pri" data-act="kmkekle">${icon("plus","xs")} Öğrenci ekle</button></div>
       ${!KMK.ogr ? `<div class="empty">Yükleniyor…</div>` : !O.length ? `<div class="empty">${KMK.q ? "Bulunamadı." : "Henüz kamp öğrencisi yok."}</div>` : O.slice(0, 300).map(x => { const K = x.kamp || {}, B = K.blok || {};
-        return `<button type="button" class="kmkrow" data-act="kmkdetay" data-id="${esc(x.id)}"><div style="min-width:0;flex:1"><b>${esc(x.name||"—")}</b>${x.aktif===false ? ` <span class="pill">kapalı</span>` : ""}<div class="small muted">@${esc(x.kullanici||"—")} · ${K.surum ? `${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"BS":"Acil"} · ${K.kirmizi ? `<b style="color:#DC2626">${K.kirmizi}. bloğu tamamlıyor</b>` : K.telafi ? `<b style="color:#D97706">telafi günü</b>` : `${K.gun||1}. gün`}` : x.ilkSifre ? "ilk şifre değişmedi" : "tanışma ekranında"}${K.bas ? ` · başladı ${esc(K.bas)}` : ""}</div></div>
+        return `<button type="button" class="kmkrow" data-act="kmkdetay" data-id="${esc(x.id)}"><div style="min-width:0;flex:1"><b>${esc(x.name||"—")}</b>${x.kaynak==="odeme" && !x.hosgeldin ? ` <span class="pill good">Yeni · hoş geldin bekliyor</span>` : ""}${x.aktif===false ? ` <span class="pill">kapalı</span>` : ""}<div class="small muted">@${esc(x.kullanici||"—")} · ${K.surum ? `${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"BS":"Acil"} · ${K.kirmizi ? `<b style="color:#DC2626">${K.kirmizi}. bloğu tamamlıyor</b>` : K.telafi ? `<b style="color:#D97706">telafi günü</b>` : `${K.gun||1}. gün`}` : x.ilkSifre ? "ilk şifre değişmedi" : "tanışma ekranında"}${K.bas ? ` · başladı ${esc(K.bas)}` : ""}</div></div>
           <span class="kmkbl">${[1,2,3,4,5].map(b => renk(B[b])).join("")}</span></button>`; }).join("")}
       ${O.length > 300 ? `<p class="muted small">İlk 300 gösteriliyor, aramayla daralt.</p>` : ""}
     </div>
@@ -3707,7 +3720,7 @@ function cBell(){
   const list = [...S.notifs.entries()].sort((a,b)=>a[1].at<b[1].at?1:-1);
   const unreadIds = list.filter(([,n])=>!n.read).map(([id])=>id);
   if(unreadIds.length) setTimeout(()=>{ unreadIds.forEach(id=>{ const n=S.notifs.get(id); if(n){ n.read=true; persistDoc("notifs",id,1500); } }); }, 0);
-  const label = {kayit:"Yeni öğrenci kaydı", sifre:"Şifre yenilendi", kacak:"⚠️ Kaçak kayıt", destek:"💬 Kamp destek"};
+  const label = {kayit:"Yeni öğrenci kaydı", sifre:"Şifre yenilendi", kacak:"⚠️ Kaçak kayıt", destek:"💬 Kamp destek", kampYeni:"🎉 Yeni kamp öğrencisi (ödeme)"};
   const bas = list.filter(([,n])=>n.type==="basvuru" && !n.zilGizli), diger = list.filter(([,n])=>n.type!=="basvuru");
   const telL = t => String(t||"").replace(/[^\d+]/g,""), wa = t => { let d = telL(t).replace(/^\+/,""); if(d.startsWith("0")) d = "9"+d; else if(d.length===10) d = "90"+d; return d; };
   const basCard = ([id,n]) => `<div class="nbas"><div class="nbh"><span class="nbi">${icon("user","sm")}</span><div style="min-width:0;flex:1"><div class="nbt">Yeni başvuru · Google Form${!n.read?` <span class="pill good">Yeni</span>`:""}${n.deneme?` <span class="pill">deneme</span>`:""}</div><div class="small muted">${ago(n.at)}</div></div></div>
@@ -5136,6 +5149,7 @@ document.addEventListener("click", e=>{
   if(A() && b.closest("#settingsPage") && onSettingClick(a, b)) return;
   if(a && a.startsWith("sz") && szAct(a, b, v)) return;
   if(a && a.startsWith("msg") && msgAct(a, b, v)) return;
+  if(a==="kmkwa" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(x && !x.hosgeldin){ x.hosgeldin = nowISO(); updateDoc(doc(fdb,"kamp",x.id), {hosgeldin:x.hosgeldin}).catch(e => console.warn("hoşgeldin", e)); setTimeout(() => render(true), 300); } return false; }
   if(a && a.startsWith("kmk") && A()){ if(a==="kmkyenile"){ KMK.prog = null; KMK.ogr = null; kmkYukle(); render(); } else if(a==="kmkekle") kmkEkleSheet(); else if(a==="kmkdetay"){ closeSheet(); KMK.sec = b.dataset.id; KMK.gecmisV = null; S.view = "kmogr"; render(); window.scrollTo(0,0); } else if(a==="kmkduzenle") kmkDuzenle(b.dataset.id); else if(a==="kmkgun") kmkGunBilgi(b.dataset.id, +b.dataset.v); else if(a==="kmkis") kmkIslem(b.dataset.id, b.dataset.v, b.dataset.d); return; }
   if(a==="apidetay" && A()){ apiDetay(); return; }
   if(a==="kacaksil" && A()){ const uid = b.dataset.id, nid = b.dataset.n; sheet(`<h3>Kaçak hesabı sil</h3><p class="muted">Bu hesap senin açmadığın bir kayıt. Silersen giriş yapamaz.</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Sil</button></div>`, async ()=>{ closeSheet(); try{ await callFn("ogrenciSil", {uid}); if(nid && S.notifs.has(nid)) await deleteDoc(doc(fdb,"notifs",nid)); toast("Hesap silindi"); }catch(e){ toast("Silinemedi: " + (e.message||"")); } }); return; }
