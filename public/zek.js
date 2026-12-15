@@ -16,3 +16,24 @@ export function zekGun(i, d){ const [, , taban, dersler, , bas] = ZEK[i], r = ze
   return O; }
 /* Bir arkadaşın bir günde çalıştığı toplam dakika */
 export const zekGunDk = (i, d) => zekGun(i, d).reduce((a,[b,e])=>a+e-b, 0);
+
+/* 45 Günde TYT kamp odası: 20 Zek AI çalışma arkadaşı (13 Aralık 2026, koç isteği). Yarısı günde 6-8 saat, yarısı 9-11 saat; tatil günü yok.
+   Ödül sıralamasına girmezler (yalnız motivasyon için görünürler). [takma, cins, tabanDk, dersler, cihaz, başlamaSaati, avatar] */
+export const KAMP_ZEK = [
+  ["Gece Kuşu","e",372,["mat","fiz","tr"],"pc",9.5,{sac:"kisa",aks:"kulaklik"}],["Defne_90","k",380,["tr","bio","mat"],"tel",8.6,{sac:"uzun"}],
+  ["Sabır","e",400,["geo","mat","kim"],"tab",8.2,{sac:"fade"}],["Papatya","k",420,["bio","kim","tr"],"pc",8.9,{sac:"basortu",giy:"kazak"}],
+  ["Hedef90","e",440,["mat","tar","cog"],"pc",7.9,{sac:"yan",aks:"gozluk"}],["Lale","k",450,["tr","mat","fiz"],"tel",8.4,{sac:"bob"}],
+  ["Çınar","e",460,["fiz","kim","mat"],"pc",8.1,{sac:"undercut",giy:"kapus"}],["Ece.tyt","k",470,["mat","geo","bio"],"tab",8.7,{sac:"orgu",aks:"gozluk"}],
+  ["Atlas","e",460,["mat","tr","cog"],"tel",7.8,{sac:"kivircik"}],["Mina","k",465,["kim","bio","tr"],"pc",8.3,{sac:"sal",giy:"forma"}],
+  ["Kartal","e",550,["mat","fiz","geo"],"pc",7.4,{sac:"kisa",giy:"gomlek"}],["Yıldız","k",560,["tr","mat","bio"],"pc",7.6,{sac:"uzun",aks:"kulaklik"}],
+  ["Tıp_Yolu","e",580,["bio","kim","mat"],"pc",7.2,{sac:"yan",aks:"gozluk",sakal:"hafif"}],["Zeynep.s","k",590,["mat","geo","tr"],"tab",7.5,{sac:"basortu"}],
+  ["Fırtına","e",600,["fiz","mat","kim"],"pc",7.1,{sac:"fade",giy:"kapus"}],["Nilüfer","k",610,["tr","tar","cog"],"tel",7.7,{sac:"bob",giy:"kazak"}],
+  ["Derece","e",600,["mat","geo","fiz"],"pc",7.0,{sac:"undercut"}],["Selin_11","k",610,["bio","kim","mat"],"pc",7.3,{sac:"orgu"}],
+  ["Usta","e",615,["mat","tr","fiz"],"pc",6.9,{sac:"kivircik",aks:"gozluk"}],["Ada","k",620,["mat","bio","tr"],"tab",7.0,{sac:"sal"}]];
+export function kampZekGun(i, d){ const [, , taban, dersler, , bas] = KAMP_ZEK[i], r = zekRng("kzek"+i+":"+d);
+  const hedef = taban*(1 + r()*0.06), O = []; let t = Math.round(bas*60 + r()*40 - 15), top = 0, n = 0;
+  while(top < hedef && t < 23*60+20){ const uz = Math.round(Math.min(hedef - top + 5, 45 + r()*70)); if(uz < 15) break; const bit = Math.min(t+uz, 23*60+40);
+    O.push([t, bit, dersler[(n + Math.floor(r()*3)) % dersler.length]]); top += bit - t; n++;
+    t = bit + Math.round(n%3===0 ? 35 + r()*40 : 8 + r()*17); }
+  return O; }
+export const kampZekGunDk = (i, d) => kampZekGun(i, d).reduce((a,[b,e])=>a+e-b, 0);
