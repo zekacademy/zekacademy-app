@@ -1488,13 +1488,19 @@ const APIH = { yuk:false, v:null, at:0 };
 const apiAy = (d = today()) => d.slice(0, 7), apiOnceki = () => { const [y, m] = today().split("-").map(Number); return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,"0")}`; };
 function apiYukle(zorla){ if(APIH.yuk || (!zorla && APIH.v && Date.now() - APIH.at < 5*60e3)) return; APIH.yuk = true;
   const aylar = [apiAy(), apiOnceki()], adlar = aylar.flatMap(a => ["genel","kamp","yahya"].map(t => `${a}_${t}`));
-  Promise.all(adlar.map(id => getDoc(doc(fdb,"aiKullanim",id)).then(d => [id, d.exists() ? d.data() : {}]).catch(() => [id, {}])))
+  Promise.all([...adlar.map(id => getDoc(doc(fdb,"aiKullanim",id)).then(d => [id, d.exists() ? d.data() : {}]).catch(() => [id, {}])),
+    getDoc(doc(fdb,"aiDurum","hatalar")).then(d => ["_hatalar", d.exists() ? (d.data().son || []) : []]).catch(() => ["_hatalar", []])])
     .then(L => { APIH.v = Object.fromEntries(L); APIH.at = Date.now(); }).finally(() => { APIH.yuk = false; if(S.view==="ozet") render(true); }); }
 const usd = n => "$" + (Math.round((+n||0)*100)/100).toLocaleString("tr-TR", {minimumFractionDigits:2, maximumFractionDigits:2});
 function apiAyOzet(a){ const V = APIH.v || {}, g = V[a+"_genel"] || {}, k = V[a+"_kamp"] || {}, y = V[a+"_yahya"] || {};
   return { koc:+g.dolar||0, kocSoru:+g.soru||0, kamp:+k.dolar||0, kampSoru:+k.soru||0, yo:+y.ogrenciDolar||0, yoM:+y.ogrenciMesaj||0, yk:+y.kocDolar||0, ykM:+y.kocMesaj||0, top:(+g.dolar||0)+(+k.dolar||0)+(+y.dolar||0) }; }
 function apiKart(){ apiYukle(); const o = apiAyOzet(apiAy());
   return `<button class="card apikart" data-act="apidetay"><span class="apii">${icon("trend","sm")}</span><div><small>Bu ayki API harcaması</small><b>${APIH.v ? usd(o.top) : "…"}</b></div><span class="apiyz">ZEK AI · Kamp · Yahya</span>${icon("chev","sm")}</button>`; }
+/* Son yapay zekâ hataları (aiDurum/hatalar): ZEK AI "çözemedim" derse sebebi burada görünür */
+function apiHatalar(){ const H = ((APIH.v || {})._hatalar || []).slice().reverse(); if(!H.length) return `<p class="faint small" style="margin:12px 0 0">Son yapay zekâ hatası yok.</p>`;
+  const ad = h => h.durum === 529 || /overloaded/.test(h.tur) ? "Anthropic aşırı yoğun" : h.durum === 429 ? "Hız sınırına takıldı" : h.durum === 401 ? "API anahtarı geçersiz" : /credit|billing/i.test(h.mesaj) ? "Anthropic kredisi bitti" : h.durum >= 500 ? "Anthropic sunucu hatası" : "İstek hatası";
+  const z = a => { const t = new Date(a); return isNaN(t) ? "" : t.toLocaleString("tr-TR", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}); };
+  return `<h4 style="margin:16px 0 6px">Son yapay zekâ hataları</h4><div class="apihata">${H.slice(0, 8).map(h => `<div><b>${esc(ad(h))}</b><small>${esc(z(h.at))} · kod ${h.durum}${h.mesaj && !/overloaded|rate/i.test(h.tur) ? " · " + esc(h.mesaj.slice(0, 90)) : ""}</small></div>`).join("")}</div>`; }
 function apiDetay(){ const ay = apiAy(), o = apiAyOzet(ay), p = apiAyOzet(apiOnceki()), gun = +today().slice(8,10), gs = new Date(+ay.slice(0,4), +ay.slice(5,7), 0).getDate();
   const satir = (ad, alt, d, top) => `<div class="apis"><div><b>${ad}</b><small>${alt}</small></div><span class="apib"><i style="width:${top ? Math.max(2, d/top*100) : 0}%"></i></span><em>${usd(d)}</em></div>`;
   sheet(`<h3>API harcaması</h3><p class="muted small" style="margin:0 0 12px">Claude kullanımı, ${new Date(ay+"-01T12:00:00").toLocaleDateString("tr-TR",{month:"long",year:"numeric"})}. Ay sonu tahmini: <b>${usd(o.top / Math.max(1,gun) * gs)}</b></p>
@@ -1503,6 +1509,7 @@ function apiDetay(){ const ay = apiAy(), o = apiAyOzet(ay), p = apiAyOzet(apiOnc
     ${satir("Kamp öğrencileri · ZEK AI", `${o.kampSoru} soru çözümü`, o.kamp, o.top)}
     ${satir("Yahya · öğrencilerle", `${o.yoM} mesaj`, o.yo, o.top)}
     ${satir("Yahya · seninle", `${o.ykM} soru`, o.yk, o.top)}
+    ${apiHatalar()}
     <p class="faint small" style="margin:12px 0 0">Tutarlar uygulamanın kendi hesabıdır (dolar); Anthropic faturası küçük farklarla değişebilir. Uygulama dışındaki Claude kullanımın (ör. içerik üretimi) burada görünmez.</p>
     <div class="acts"><button type="button" class="btn" data-act="go" data-v="aipanel">ZEK AI ayarları</button><button type="button" class="btn pri" data-close>Kapat</button></div>`); apiYukle(true); }
 function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
@@ -4046,6 +4053,8 @@ function szHata(e){ const m = String((e && e.message) || "");
   if(/anahtar-yok/.test(m)) return "Soru Çözüm henüz kurulmadı. Koçuna haber ver.";
   if(/resim-buyuk/.test(m)) return "Fotoğraf çok büyük. Sadece soruyu içine alacak şekilde tekrar çek.";
   if(/deadline|timeout/i.test(m)) return "Çözüm çok uzun sürdü. Bir kez daha dene.";
+  if(/yapay-zeka-hata/.test(m)) return "Yapay zekâ şu an çok yoğun, soruyu çözemedi. Birkaç dakika sonra tekrar dene."+(aiC().sinirsiz?"":" (Hakkın düşmedi.)");
+  if(/cozum-okunamadi/.test(m)) return "Bu soruyu çözemedim. Soruyu ortalayıp daha net bir fotoğraf çekip tekrar dene."+(aiC().sinirsiz?"":" (Hakkın düşmedi.)");
   return "Şu an çözemedim, bağlantıda bir sorun var. Biraz sonra tekrar dene."+(aiC().sinirsiz?"":" (Hakkın düşmedi.)"); }
 /* İşlem satırı: ";" ile ayrılmış işlemler alt alta (telefonda yana kaydırma olmasın) */
 const szSatir = t => String(t==null?"":t).split(/\s*;\s*/).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("");

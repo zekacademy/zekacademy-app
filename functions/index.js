@@ -341,12 +341,16 @@ async function claude(model, content, maxTokens, sistem = SISTEM, tekrar = 0, si
   for (let n = 0; ; n++) { try { return await claude1(key, model, content, maxTokens, sistem, signal); }
     catch (e) { if (n >= tekrar || !e.gecici || (signal && signal.aborted)) throw e; logger.warn("claude tekrar", model, e.durum); await new Promise(ok => setTimeout(ok, 3000 * (n + 1))); } }
 }
+/* Yapay zekâ hatalarının son 20'si (16 Aralık 2026): koç API kartında görür; öğrenci verisi içermez (yalnız durum kodu, tür, kısa ileti) */
+function aiHataYaz(durum, model, err){ const ref = db.doc("aiDurum/hatalar");
+  ref.get().then(d => { const son = ((d.exists && d.data().son) || []).slice(-19); son.push({ at: new Date().toISOString(), durum: +durum || 0, model: String(model || ""), tur: String((err && err.type) || ""), mesaj: String((err && err.message) || "").slice(0, 160) });
+    return ref.set({ son, guncel: new Date().toISOString() }); }).catch(e => logger.warn("aiHataYaz", e.message)); }
 async function claude1(key, model, content, maxTokens, sistem, signal){
   const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal,
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model, max_tokens: maxTokens, system: sistem, messages: Array.isArray(content) && content.length && content[0] && content[0].role ? content : [{ role: "user", content }] }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { logger.error("claude hata", r.status, j && j.error); const h = new HttpsError("unavailable", "yapay-zeka-hata"); h.gecici = r.status === 429 || r.status >= 500; h.durum = r.status; throw h; }
+  if (!r.ok) { logger.error("claude hata", r.status, j && j.error); aiHataYaz(r.status, model, j && j.error); const h = new HttpsError("unavailable", "yapay-zeka-hata"); h.gecici = r.status === 429 || r.status >= 500; h.durum = r.status; throw h; }
   const text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   return { text, usage: j.usage || {}, stop: j.stop_reason };
 }
@@ -408,9 +412,11 @@ export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstan
   const icerik = (ek = {}) => [...resimP, { type: "text", text: cozDegisken({ metin, anahtar, tekrar, ...ek }) }];
   let dolar = 0, model = "kolay", r = null, neden = tekrar ? "ogrenci-yanlis-dedi" : null, hizli = null, guclu = null, hakem = null, kim = "hizli";
   if (!tekrar) {
-    const a = await claude(c.modelKolay, icerik(), 2500, sis); dolar += maliyet(c, "kolay", a.usage); r = hizli = jsonCikar(a.text);
+    /* Geçici hatada (yoğunluk, 5xx) 2 kez yeniden dener; yine olmazsa güçlü modele geçer (16 Aralık 2026) */
+    let a = null; try { a = await claude(c.modelKolay, icerik(), 2500, sis, 2); } catch (e) { logger.warn("hızlı model", e.message, e.durum); }
+    if (a) { dolar += maliyet(c, "kolay", a.usage); r = hizli = jsonCikar(a.text); }
     if (r && turkceMi(r.ders)) sis = SIS_TR;
-    neden = zoraGec(r, anahtar);
+    neden = a ? zoraGec(r, anahtar) : "hizli-hata";
     /* Sözelde ikinci oy (anahtar yoksa): hızlı model ikinci kez, şıkları tersten eleyerek; farklıysa güçlüye */
     if (!neden && !anahtar && r && r.okunabildi !== false && sozelMi(r.ders)) {
       try { const a2 = await claude(c.modelKolay, icerik({ ikinci: true }), 2500, sis); dolar += maliyet(c, "kolay", a2.usage); const r2 = jsonCikar(a2.text);
@@ -419,7 +425,7 @@ export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstan
     }
   }
   if (neden) {
-    try { const b = await claude(c.modelZor, icerik(), 3500, sis); dolar += maliyet(c, "zor", b.usage); guclu = jsonCikar(b.text); }
+    try { const b = await claude(c.modelZor, icerik(), 3500, sis, 1); dolar += maliyet(c, "zor", b.usage); guclu = jsonCikar(b.text); }
     catch (e) { logger.warn("güçlü model", e.message); if (!r) throw e; }
     if (guclu) {
       model = "zor"; r = guclu; kim = "guclu";
