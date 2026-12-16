@@ -1,0 +1,18 @@
+name: Temel liste (tek seferlik)
+on:
+  push:
+    branches: ["temel-liste"]
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          K: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          node -e '
+          const K=process.env.K, P="PLfqc-K2yIql_mD3gEMOGIIKkCIr6LEkvc";
+          (async()=>{ let ids=[], t=""; do { const r=await (await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${P}&key=${K}${t?"&pageToken="+t:""}`)).json(); (r.items||[]).forEach(i=>ids.push([i.snippet.resourceId.videoId,i.snippet.title])); t=r.nextPageToken; } while(t);
+            const d=await (await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids.map(x=>x[0]).join(",")}&key=${K}`)).json(); const D=Object.fromEntries((d.items||[]).map(i=>[i.id,i.contentDetails.duration]));
+            ids.forEach(([i,ti])=>console.log("VID|"+i+"|"+D[i]+"|"+ti)); })();'
