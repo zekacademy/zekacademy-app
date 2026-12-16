@@ -1206,31 +1206,43 @@ export const sifreTalep = onCall({ maxInstances: 5 }, async (req) => {
   if (!(await sifreSiniri(ip))) throw new HttpsError("resource-exhausted", "Çok fazla deneme yapıldı. Bir saat sonra yeniden dene.");
   const user = await getAuth().getUserByEmail(`${kullanici}@app.zekacademy.com`).catch(() => null);
   if (!user || user.email === COACH_EMAIL || user.disabled) return { ok: true };
-  const o = await ogrenciKaydi(user.uid), simdi = new Date().toISOString();
-  await db.doc(`notifs/sifre_${user.uid}`).set({ type: "sifreTalep", sid: user.uid, name: o.x.name || kullanici, kullanici, kamp: o.kamp,
-    eposta: o.eposta || "", yazilanEposta: yazilan && yazilan.toLowerCase() !== String(o.eposta).toLowerCase() ? yazilan : "", at: simdi, read: false, bitti: null, sifre: null });
+  const o = await ogrenciKaydi(user.uid), simdi = new Date().toISOString(), nref = db.doc(`notifs/sifre_${user.uid}`);
+  /* Otomatik: kullanıcı adı + kayıtlı e-posta birlikte doğruysa yeni şifre hemen o kayıtlı adrese gider (öğrenci başına günde en çok 3). Koça bilgi düşer. */
+  const eski = (await nref.get()).data() || {}, bugun = simdi.slice(0, 10), oto = (eski.otoGun === bugun ? +eski.otoSay || 0 : 0);
+  if (o.eposta && yazilan && yazilan.toLowerCase() === o.eposta.toLowerCase() && oto < 3) {
+    const r = await sifreYenileGonder(user.uid, o.eposta, o.x.name || kullanici);
+    await nref.set({ type: "sifreTalep", sid: user.uid, name: o.x.name || kullanici, kullanici, kamp: o.kamp, eposta: o.eposta, yazilanEposta: "", at: simdi, read: !!r.gitti, oto: true,
+      otoGun: bugun, otoSay: oto + 1, bitti: simdi, sifre: r.sifre, gidenEposta: r.gitti ? o.eposta : "", epostaGitti: r.gitti });
+    if (r.gitti) return { ok: true };
+  }
+  await nref.set({ type: "sifreTalep", sid: user.uid, name: o.x.name || kullanici, kullanici, kamp: o.kamp,
+    eposta: o.eposta || "", yazilanEposta: yazilan && yazilan.toLowerCase() !== String(o.eposta).toLowerCase() ? yazilan : "", at: simdi, read: false, oto: false, bitti: null, sifre: null }, { merge: true });
   try { const tokens = await coachTokens(), mid = yeniMid();
     const r = await pushTo(tokens, "🔑 Şifre talebi", `${o.x.name || kullanici} şifresini unuttu. Bildirimlerden yeni şifreyi gönderebilirsin.`, "/?ac=bildirim", mid);
     await kocBildirimDurum("Şifre talebi", tokens, r, mid); } catch (e) { logger.warn("şifre talebi bildirimi", e.message); }
   return { ok: true };
 });
-export const sifreGonder = onCall({ maxInstances: 5 }, async (req) => {
-  requireCoach(req);
-  const uid = String((req.data || {}).uid || ""), yazilanaGonder = !!(req.data || {}).yazilana;
-  const nref = db.doc(`notifs/sifre_${uid}`), n = (await nref.get()).data();
-  if (!n) throw new HttpsError("not-found", "Talep bulunamadı.");
+async function sifreYenileGonder(uid, hedef, adYedek){
   const user = await getAuth().getUser(uid).catch(() => null);
   if (!user || user.email === COACH_EMAIL) throw new HttpsError("not-found", "Bu öğrencinin giriş hesabı bulunamadı.");
-  const o = await ogrenciKaydi(uid), hedef = o.eposta || (yazilanaGonder ? n.yazilanEposta : "");
-  const sifre = ilkSifre(), kullanici = user.email.replace(/@app\.zekacademy\.com$/, "");
+  const o = await ogrenciKaydi(uid), sifre = ilkSifre(), kullanici = user.email.replace(/@app\.zekacademy\.com$/, "");
   await getAuth().updateUser(uid, { password: sifre }); await getAuth().revokeRefreshTokens(uid);
   await db.doc(o.yol).set({ ilkSifre: true }, { merge: true });
   let gitti = false, hata = "";
   if (hedef) { try { const ep = (await db.doc("system/eposta").get()).data() || {};
       if (!ep.kullanici || !ep.sifre) throw new Error("E-posta hesabı sunucuda tanımlı değil.");
-      const e = sifreEpostasi(o.x.name || n.name, kullanici, sifre);
+      const e = sifreEpostasi(o.x.name || adYedek, kullanici, sifre);
       await nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }).sendMail({ from: `"Zekacademy" <${ep.kullanici}>`, to: hedef, subject: e.konu, text: e.text, html: e.html });
       gitti = true; } catch (e) { hata = cut(e && e.message, 120); logger.warn("şifre e-postası", hata); } }
-  await nref.set({ bitti: new Date().toISOString(), sifre, gidenEposta: gitti ? hedef : "", epostaGitti: gitti, read: true }, { merge: true });
-  return { sifre, eposta: gitti ? hedef : "", gitti, hata, kullanici };
+  return { sifre, gitti, hata, kullanici };
+}
+export const sifreGonder = onCall({ maxInstances: 5 }, async (req) => {
+  requireCoach(req);
+  const uid = String((req.data || {}).uid || ""), yazilanaGonder = !!(req.data || {}).yazilana;
+  const nref = db.doc(`notifs/sifre_${uid}`), n = (await nref.get()).data();
+  if (!n) throw new HttpsError("not-found", "Talep bulunamadı.");
+  const o = await ogrenciKaydi(uid), hedef = o.eposta || (yazilanaGonder ? n.yazilanEposta : "");
+  const r = await sifreYenileGonder(uid, hedef, n.name);
+  await nref.set({ bitti: new Date().toISOString(), sifre: r.sifre, gidenEposta: r.gitti ? hedef : "", epostaGitti: r.gitti, read: true }, { merge: true });
+  return { sifre: r.sifre, eposta: r.gitti ? hedef : "", gitti: r.gitti, hata: r.hata, kullanici: r.kullanici };
 });

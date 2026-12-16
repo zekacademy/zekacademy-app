@@ -3842,7 +3842,7 @@ function cBell(){
   if(unreadIds.length) setTimeout(()=>{ unreadIds.forEach(id=>{ const n=S.notifs.get(id); if(n){ n.read=true; persistDoc("notifs",id,1500); } }); }, 0);
   const label = {kayit:"Yeni öğrenci kaydı", sifre:"Şifre yenilendi", kacak:"⚠️ Kaçak kayıt", destek:"💬 Kamp destek", kampYeni:"🎉 Yeni kamp öğrencisi (ödeme)"};
   const bas = list.filter(([,n])=>n.type==="basvuru" && !n.zilGizli), kyeni = list.filter(([,n])=>n.type==="kampYeni"), sifreT = list.filter(([,n])=>n.type==="sifreTalep"), diger = list.filter(([,n])=>n.type!=="basvuru" && n.type!=="kampYeni" && n.type!=="sifreTalep");
-  const sifreCard = ([id,n]) => `<div class="nbas"><div class="nbh"><span class="nbi">${icon("user","sm")}</span><div style="min-width:0;flex:1"><div class="nbt">Şifre talebi${!n.bitti?` <span class="pill good">Bekliyor</span>`:""}</div><div class="small muted">${esc(n.name||"")} · ${esc(n.kullanici||"")} · ${ago(n.at)}</div></div></div>
+  const sifreCard = ([id,n]) => `<div class="nbas"><div class="nbh"><span class="nbi">${icon("user","sm")}</span><div style="min-width:0;flex:1"><div class="nbt">${n.oto ? "Şifre otomatik yenilendi" : "Şifre talebi"}${!n.bitti?` <span class="pill good">Bekliyor</span>`:""}</div><div class="small muted">${esc(n.name||"")} · ${esc(n.kullanici||"")} · ${ago(n.at)}</div></div></div>
     ${n.bitti ? `<div class="sifresonuc"><div>Yeni şifre: <b>${esc(n.sifre||"")}</b></div><small>${n.epostaGitti ? `E-postayla gönderildi ✓ (${esc(n.gidenEposta||"")})` : "E-posta gönderilemedi, şifreyi öğrenciye WhatsApp'tan ilet."}</small></div>`
     : `<p class="small muted" style="margin:8px 0 10px">${n.eposta ? `Kayıtlı e-posta: <b>${esc(n.eposta)}</b>` : n.yazilanEposta ? `Kayıtlı e-posta yok. Öğrencinin yazdığı: <b>${esc(n.yazilanEposta)}</b> <span style="color:var(--warn)">(kayıtlı değil, öğrenciden emin ol)</span>` : `<span style="color:var(--warn)">Kayıtlı e-posta yok.</span> Yeni şifreyi öğrenciye kendin iletirsin.`}${n.yazilanEposta && n.eposta ? `<br>Öğrencinin yazdığı başka adres: ${esc(n.yazilanEposta)} (gönderilmez)` : ""}</p>`}
     <div class="pills">${n.bitti ? "" : `<button class="btn sm pri" data-act="sifregonder" data-id="${esc(n.sid)}"${!n.eposta && n.yazilanEposta ? ` data-yazilana="1"` : ""}>${n.eposta || n.yazilanEposta ? "Yeni şifre oluştur ve e-postayla gönder" : "Yeni şifre oluştur"}</button>`}<button class="btn sm" data-act="nsil" data-id="${id}">Bildirimden kaldır</button></div></div>`;
@@ -4787,10 +4787,10 @@ function renderAuth(){
   else if(mode==="forgot") f = `<div class="apanel">
     <div class="logo"><span class="lm">${LOGO}</span>Zekacademy</div>
     <h2>Şifreni mi unuttun?</h2>
-    ${S.sifreTalepOk ? `<div class="card sifreok"><b>✓ Talebin Zekeriya Hoca'ya iletildi</b><p class="muted small" style="margin:6px 0 0">Yeni şifren e-posta adresine gönderilecek. E-postanı (gereksiz/spam klasörü dahil) kontrol et. Programın ve bütün bilgilerin olduğu gibi kalır.</p></div>`
-    : `<p class="sub">Kullanıcı adını yaz, talebin Zekeriya Hoca'ya gitsin. Yeni şifren e-posta adresine gönderilecek. Programın ve bütün bilgilerin olduğu gibi kalır.</p>
+    ${S.sifreTalepOk ? `<div class="card sifreok"><b>✓ Talebin alındı</b><p class="muted small" style="margin:6px 0 0">Bilgilerin doğruysa yeni şifren birkaç dakika içinde e-postana gelecek; gereksiz/spam klasörüne de bak. Gelmezse talebin Zekeriya Hoca'ya iletildi, o sana dönecek.</p></div>`
+    : `<p class="sub">Kullanıcı adını ve kayıtlı e-posta adresini yaz. Bilgiler doğruysa yeni şifren birkaç dakika içinde e-postana gelir. Programın ve bütün bilgilerin olduğu gibi kalır.</p>
     <form id="fForgot" novalidate><label class="f">Kullanıcı adın<input type="text" name="kullanici" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-      <label class="f">E-posta adresin <span class="muted small">(kayıtlı değilse)</span><input type="text" inputmode="email" name="eposta" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label class="f">Kayıtlı e-posta adresin<input type="text" inputmode="email" name="eposta" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <div class="err" id="forgotErr" role="alert"></div>${submit("Şifremi sıfırlasın")}</form>`}
     <p class="swap"><button type="button" class="link" data-act="amode" data-v="login">Girişe dön</button></p></div>`;
   else { const adm = false; f = `<form class="apanel" id="fLogin" novalidate>
@@ -4833,7 +4833,7 @@ async function doSignup(f){
 }
 /* Şifremi unuttum (16 Aralık 2026): talep koça bildirim olarak gider; koç onaylayınca yeni şifre e-postayla gelir */
 async function doForgot(f){ const e = document.getElementById("forgotErr"), b = f.querySelector("button.btn.pri"), k = f.kullanici.value.trim(), ep = f.eposta.value.trim();
-  if(!k){ e.textContent = "Kullanıcı adını yaz."; return; } if(ep && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(ep)){ e.textContent = "E-posta adresini doğru yaz."; return; }
+  if(!k){ e.textContent = "Kullanıcı adını yaz."; return; } if(!ep){ e.textContent = "E-posta adresini yaz."; return; } if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(ep)){ e.textContent = "E-posta adresini doğru yaz."; return; }
   e.textContent = ""; b.disabled = true; b.textContent = "Gönderiliyor…";
   try{ await callFn("sifreTalep", { kullanici:k, eposta:ep }); S.sifreTalepOk = true; renderAuth(); }
   catch(x){ e.textContent = x && x.message && !/internal/i.test(x.message) ? x.message : "Gönderilemedi, biraz sonra yeniden dene."; b.disabled = false; b.textContent = "Şifremi sıfırlasın"; } }
