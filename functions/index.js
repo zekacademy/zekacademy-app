@@ -21,7 +21,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { veliOzet, veliEposta, epostaGecerli } from "./veli.js";
-import { PAYTR_IADE_URL, iadeIstegi, KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi } from "./odeme.js";
+import { PAYTR_IADE_URL, iadeIstegi, KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi , sifreEpostasi} from "./odeme.js";
 import { KARNE_SISTEM, karneIstegi, karneDuzelt, karneZoraGec, jsonOnar } from "./karne.js";
 import { ODUL_BASLA, ODUL, UNVAN, gunEkle, haftaGunu, yarisanlar, siralama, tebrikMetni, duyuruMetni } from "./odul.js";
 import { aiCfg, aiAcikMi, ayOf, kullanimId, maliyet, kalanHak, toplamHak, adilKalan, zoraGec, jsonCikar, anahtarDurumu, haftalikPerformans, bonusDagit, bonusMesaj, SISTEM, cozIstegi, takipIstegi, COZ_SABIT, cozDegisken, sozelMi, turkceMi, TURKCE_BECERI, hakemIstegi, hakemSonucu, anahtarlaSec, sikOf } from "./soru.js";
@@ -1181,4 +1181,56 @@ export const kampSiparisTemizle = onSchedule({ schedule: "40 4 * * *", timeZone:
   let n = 0; for (const d of q.docs) if (d.data().sifre) { await d.ref.update({ sifre: FieldValue.delete() }); n++; }
   await db.collection("odemeSinir").get().then(r => Promise.all(r.docs.filter(d => !(d.data().t || []).some(t => Date.now() - t < 864e5)).map(d => d.ref.delete())));
   logger.info("sipariş şifre temizliği", { silinen: n });
+});
+
+/* Şifremi unuttum (16 Aralık 2026): öğrenci giriş ekranından talep eder → koça bildirim; koç onaylayınca yeni şifre
+   üretilir ve öğrencinin kayıtlı e-postasına gider. Kullanıcı adı var mı yok mu dışarıya söylenmez. */
+const ePostaGecerli = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(String(e || ""));
+async function sifreSiniri(ip){
+  const id = createHash("sha256").update("sifre:" + ip).digest("hex").slice(0, 32), ref = db.doc(`odemeSinir/${id}`), simdi = Date.now();
+  return db.runTransaction(async tx => { const d = (await tx.get(ref)).data() || {}; const L = (d.t || []).filter(t => simdi - t < 60 * 60e3);
+    if (L.length >= 5) return false; tx.set(ref, { t: [...L, simdi] }); return true; });
+}
+async function ogrenciKaydi(uid){
+  const [od, kd] = await Promise.all([db.doc(`students/${uid}`).get(), db.doc(`kamp/${uid}`).get()]);
+  const kamp = !od.exists && kd.exists, x = (kamp ? kd.data() : od.data()) || {};
+  let eposta = x.eposta || "";
+  if (!eposta && x.siparis) eposta = ((await db.doc(`kampSiparis/${x.siparis}`).get()).data() || {}).eposta || "";
+  return { kamp, x, eposta: ePostaGecerli(eposta) ? eposta : "", yol: kamp ? `kamp/${uid}` : `students/${uid}` };
+}
+export const sifreTalep = onCall({ maxInstances: 5 }, async (req) => {
+  const d = req.data || {}, ip = String((req.rawRequest && (req.rawRequest.headers["x-forwarded-for"] || req.rawRequest.ip)) || "").split(",")[0].trim() || "yok";
+  const kullanici = String(d.kullanici || "").trim().toLowerCase().replace(/@app\.zekacademy\.com$/, "").slice(0, 40), yazilan = String(d.eposta || "").trim().slice(0, 254);
+  if (!/^[a-z0-9._-]{2,40}$/.test(kullanici)) throw new HttpsError("invalid-argument", "Kullanıcı adını doğru yaz.");
+  if (yazilan && !ePostaGecerli(yazilan)) throw new HttpsError("invalid-argument", "E-posta adresini doğru yaz.");
+  if (!(await sifreSiniri(ip))) throw new HttpsError("resource-exhausted", "Çok fazla deneme yapıldı. Bir saat sonra yeniden dene.");
+  const user = await getAuth().getUserByEmail(`${kullanici}@app.zekacademy.com`).catch(() => null);
+  if (!user || user.email === COACH_EMAIL || user.disabled) return { ok: true };
+  const o = await ogrenciKaydi(user.uid), simdi = new Date().toISOString();
+  await db.doc(`notifs/sifre_${user.uid}`).set({ type: "sifreTalep", sid: user.uid, name: o.x.name || kullanici, kullanici, kamp: o.kamp,
+    eposta: o.eposta || "", yazilanEposta: yazilan && yazilan.toLowerCase() !== String(o.eposta).toLowerCase() ? yazilan : "", at: simdi, read: false, bitti: null, sifre: null });
+  try { const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, "🔑 Şifre talebi", `${o.x.name || kullanici} şifresini unuttu. Bildirimlerden yeni şifreyi gönderebilirsin.`, "/?ac=bildirim", mid);
+    await kocBildirimDurum("Şifre talebi", tokens, r, mid); } catch (e) { logger.warn("şifre talebi bildirimi", e.message); }
+  return { ok: true };
+});
+export const sifreGonder = onCall({ maxInstances: 5 }, async (req) => {
+  requireCoach(req);
+  const uid = String((req.data || {}).uid || ""), yazilanaGonder = !!(req.data || {}).yazilana;
+  const nref = db.doc(`notifs/sifre_${uid}`), n = (await nref.get()).data();
+  if (!n) throw new HttpsError("not-found", "Talep bulunamadı.");
+  const user = await getAuth().getUser(uid).catch(() => null);
+  if (!user || user.email === COACH_EMAIL) throw new HttpsError("not-found", "Bu öğrencinin giriş hesabı bulunamadı.");
+  const o = await ogrenciKaydi(uid), hedef = o.eposta || (yazilanaGonder ? n.yazilanEposta : "");
+  const sifre = ilkSifre(), kullanici = user.email.replace(/@app\.zekacademy\.com$/, "");
+  await getAuth().updateUser(uid, { password: sifre }); await getAuth().revokeRefreshTokens(uid);
+  await db.doc(o.yol).set({ ilkSifre: true }, { merge: true });
+  let gitti = false, hata = "";
+  if (hedef) { try { const ep = (await db.doc("system/eposta").get()).data() || {};
+      if (!ep.kullanici || !ep.sifre) throw new Error("E-posta hesabı sunucuda tanımlı değil.");
+      const e = sifreEpostasi(o.x.name || n.name, kullanici, sifre);
+      await nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }).sendMail({ from: `"Zekacademy" <${ep.kullanici}>`, to: hedef, subject: e.konu, text: e.text, html: e.html });
+      gitti = true; } catch (e) { hata = cut(e && e.message, 120); logger.warn("şifre e-postası", hata); } }
+  await nref.set({ bitti: new Date().toISOString(), sifre, gidenEposta: gitti ? hedef : "", epostaGitti: gitti, read: true }, { merge: true });
+  return { sifre, eposta: gitti ? hedef : "", gitti, hata, kullanici };
 });

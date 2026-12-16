@@ -102,3 +102,18 @@ export function girisEpostasi(ad, kullanici, sifre){
 <p style="color:#5B6670;font-size:13px">Bu e-postayı kimseyle paylaşma. Sorun olursa: zekeriyaurunlu98@gmail.com</p></div>`;
   return { konu, text, html };
 }
+
+/* Şifremi unuttum (16 Aralık 2026): koç onayladıktan sonra öğrenciye giden yeni şifre e-postası */
+export function sifreEpostasi(ad, kullanici, sifre){
+  const ilk = String(ad || "").trim().split(" ")[0] || "";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const konu = "Zekacademy: yeni şifren";
+  const text = `Merhaba ${ilk},\n\nŞifreni sıfırladım. Yeni giriş bilgilerin:\n\nKullanıcı adı: ${kullanici}\nYeni şifre: ${sifre}\nGiriş: https://app.zekacademy.com\n\nGirince kendi şifreni belirlemen istenecek. Programın ve bütün bilgilerin olduğu gibi duruyor.\n\nBu şifreyi sen istemediysen bu e-postaya yanıt ver.\n\nZekeriya Hoca`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#0F1A14;max-width:520px">
+<p>Merhaba ${esc(ilk)},</p><p>Şifreni sıfırladım. Yeni giriş bilgilerin:</p>
+<div style="background:#E2F5E8;border-radius:12px;padding:14px 16px;margin:12px 0"><div>Kullanıcı adı: <b>${esc(kullanici)}</b></div><div>Yeni şifre: <b>${esc(sifre)}</b></div><div>Giriş: <a href="https://app.zekacademy.com">app.zekacademy.com</a></div></div>
+<p>Girince kendi şifreni belirlemen istenecek. Programın ve bütün bilgilerin olduğu gibi duruyor.</p>
+<p><a href="https://app.zekacademy.com" style="display:inline-block;background:#1E9E4A;color:#fff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">Giriş yap</a></p>
+<p style="color:#5B6670;font-size:13px">Bu şifreyi sen istemediysen bu e-postaya yanıt ver. Bu e-postayı kimseyle paylaşma.</p><p>Zekeriya Hoca</p></div>`;
+  return { konu, text, html };
+}
