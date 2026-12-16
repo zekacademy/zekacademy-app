@@ -199,7 +199,7 @@ jobs:
           PAYTR_MERCHANT_ID: ${{ secrets.PAYTR_MERCHANT_ID }}
           PAYTR_MERCHANT_KEY: ${{ secrets.PAYTR_MERCHANT_KEY }}
           PAYTR_MERCHANT_SALT: ${{ secrets.PAYTR_MERCHANT_SALT }}
-          PAYTR_CANLI: "0"
+          PAYTR_CANLI: "1"
         run: node tools/paytr-anahtar.mjs
       - name: Tek seferlik ödeme temizliği (main)
         if: github.event_name != 'pull_request'
