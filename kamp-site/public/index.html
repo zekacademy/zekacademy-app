@@ -984,7 +984,7 @@ footer.f a{display:inline-block;padding:11px 0}
 .odb.gen{max-width:560px;padding:0}.odb h3{font-size:21px;margin:0 30px 4px 0;letter-spacing:-.01em}.odx{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);font-size:18px;cursor:pointer;z-index:2}
 .odf{display:grid;gap:12px;margin-top:14px}.odf label.fi{display:grid;gap:5px;font-weight:700;font-size:14px}.odf input[type=text],.odf input[type=tel],.odf input[type=email]{font:inherit;font-weight:500;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%}
 .odf input:focus{outline:2px solid var(--g);outline-offset:1px}.odu{font-size:12.5px;font-weight:700;color:#8A5300;background:#FFF4DE;border-radius:10px;padding:7px 10px}
-.odc{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:var(--ink);font-weight:500;cursor:pointer}.odc input{flex:none;width:17px;height:17px;margin-top:1px;accent-color:var(--g)}.odc a{font-weight:700}
+.odc{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:var(--ink);font-weight:500;cursor:pointer}.odc input{flex:none;width:17px;height:17px;margin-top:1px;accent-color:var(--g)}.odc a{font-weight:700}.odyas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.odyas label{display:flex;gap:8px;align-items:center;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;line-height:1.35;font-weight:600;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}.odyas input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--g)}.odyas label:has(input:checked){border-color:var(--g);background:var(--gl)}
 .odk{font-size:12.5px;color:var(--mut)}.odt{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}.odt s{color:var(--mut);font-size:14px}.odt b{font-size:22px}
 .odh{color:var(--r);font-size:13.5px;font-weight:700;min-height:1px}.odtest{display:inline-block;background:#FFF4DE;color:#8A5300;font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px}
 .odg{background:var(--deep);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px;border-radius:22px 22px 0 0}.odg b{letter-spacing:.02em}.odg small{display:block;color:#CFE9D8;font-size:12px}
@@ -1236,7 +1236,7 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 <label class="fi">Telefon<input type="tel" name="tel" autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx" required></label>
 <label class="fi">E-posta<input type="email" name="eposta" autocomplete="email" inputmode="email" required><span class="odu" id="odepu">Giriş bilgilerin bu adrese gelecek, doğru yazdığından emin ol.</span></label>
 <label class="odc"><input type="checkbox" name="sozlesme"><span><a href="yasal/on-bilgilendirme.html" target="_blank">Ön Bilgilendirme Formu</a> ve <a href="yasal/mesafeli-hizmet-sozlesmesi.html" target="_blank">Mesafeli Hizmet Sözleşmesi</a>’ni onaylıyorum. Kampa hemen başlamak istiyorum (<a href="yasal/cayma-ve-iade.html" target="_blank">cayma ve iade</a>).</span></label>
-<label class="odc"><input type="checkbox" name="yas18alti"><span>18 yaşından küçüğüm, velimin onayı var.</span></label>
+<div class="odyas" role="radiogroup" aria-label="Yaş"><label><input type="radio" name="yas" value="ust"><span>18 yaşından büyüğüm</span></label><label><input type="radio" name="yas" value="alt"><span>18 yaşından küçüğüm, velimin onayı var</span></label></div>
 <p class="odk">Kişisel verilerin <a href="yasal/kvkk.html" target="_blank">KVKK Aydınlatma Metni</a>’ndeki şekilde işlenir. <a href="yasal/kullanim-kosullari.html" target="_blank">Kullanım Koşulları</a></p>
 <p class="odh" id="odhata" role="alert"></p>
 <button class="pill go" type="submit" id="odgo" style="justify-content:center">Ödemeye geç · 2.490 TL</button>
@@ -1371,10 +1371,12 @@ if(ODEME_ACIK||testAdr){$('buy').onclick=ac;if(location.hash==='#odeme')ac()}els
 $('odx').onclick=kapa;m.addEventListener('click',e=>{if(e.target===m)kapa()});addEventListener('keydown',e=>{if(acik&&e.key==='Escape')kapa()});
 const yaygin={'gmial.com':'gmail.com','gmai.com':'gmail.com','gmal.com':'gmail.com','gnail.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','hotmial.com':'hotmail.com','hotmai.com':'hotmail.com','hotmail.co':'hotmail.com','hotmal.com':'hotmail.com','outlok.com':'outlook.com','icloud.co':'icloud.com','yaho.com':'yahoo.com'};
 fo.eposta.addEventListener('input',()=>{const v=fo.eposta.value.trim().toLowerCase(),d=v.split('@')[1]||'',dz=yaygin[d];$('odepu').innerHTML=dz?`Bunu mu demek istedin: <b>${v.split('@')[0]}@${dz}</b>? <button type="button" class="pill" style="min-height:0;padding:3px 10px;font-size:12px;background:#fff" id="oddz">Düzelt</button>`:v?`Giriş bilgilerin <b>${v.replace(/[<>&"]/g,'')}</b> adresine gelecek. Doğru mu?`:'Giriş bilgilerin bu adrese gelecek, doğru yazdığından emin ol.';const b=$('oddz');if(b)b.onclick=()=>{fo.eposta.value=v.split('@')[0]+'@'+dz;fo.eposta.dispatchEvent(new Event('input'))}});
+fo.addEventListener('change',e=>{if(e.target.name==='yas'&&/Yaşını/.test(h.textContent))h.textContent=''});
 fo.addEventListener('submit',async e=>{e.preventDefault();h.textContent='';
- const v={ad:fo.ad.value.trim(),tel:fo.tel.value.trim(),eposta:fo.eposta.value.trim(),sozlesme:fo.sozlesme.checked,cayma:fo.sozlesme.checked,yas18alti:fo.yas18alti.checked,tekrar};
+ const v={ad:fo.ad.value.trim(),tel:fo.tel.value.trim(),eposta:fo.eposta.value.trim(),sozlesme:fo.sozlesme.checked,cayma:fo.sozlesme.checked,yas18alti:fo.yas.value==='alt',tekrar};
  if(v.ad.split(/\s+/).length<2){h.textContent='Öğrencinin adını ve soyadını yaz.';return}
  if(!fo.sozlesme.checked){h.textContent='Devam etmek için ilk kutuyu işaretlemelisin.';return}
+ if(!fo.yas.value){h.textContent='Yaşını seç: 18 yaşından büyük müsün, küçük mü?';return}
  go.disabled=true;go.textContent='Ödeme sayfası hazırlanıyor…';
  try{const r=await fetch(API+'kampOdemeBaslat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});const j=await r.json().catch(()=>({}));
   if(j.uyari){if(confirm(j.uyari+'\n\nYine de devam edilsin mi?')){tekrar=true;go.disabled=false;go.textContent='Ödemeye geç · 2.490 TL';fo.requestSubmit();return}throw new Error('')}

@@ -1066,7 +1066,7 @@ function odemeCors(req, res){
 const ONAY_METNI = {
   sozlesme: "Ön Bilgilendirme Formu ve Mesafeli Hizmet Sözleşmesi'ni onaylıyorum. Kampa hemen başlamak istiyorum (cayma ve iade).",
   cayma: "(sözleşme kutusuyla birlikte) Kampa hemen başlamak istiyorum; Cayma ve İade Koşulları bağlantısı aynı satırda.",
-  yas18alti: "18 yaşından küçüğüm, velimin onayı var.",
+  yas18alti: "Yaş seçimi (biri zorunlu): \"18 yaşından büyüğüm\" ya da \"18 yaşından küçüğüm, velimin onayı var\". true = küçük, false = büyük.",
 };
 /* aynı IP'den 10 dakikada en çok 8 ödeme denemesi */
 async function odemeSiniri(ip){
