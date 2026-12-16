@@ -193,6 +193,10 @@ test("Zek AI gerçek hataları: yalnız koç okur, kimse istemciden yazamaz", as
   await assertFails(getDoc(doc(ali(), "aiHatalar/h1")));
   await assertFails(setDoc(doc(ali(), "aiHatalar/h2"), { neden: "x" }));
   await assertFails(setDoc(doc(coach(), "aiHatalar/h3"), { neden: "x" }));
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), "aiDurum/hatalar"), { son: [{ durum: 529 }] }); });
+  await assertSucceeds(getDoc(doc(coach(), "aiDurum/hatalar")));
+  await assertFails(getDoc(doc(ali(), "aiDurum/hatalar")));
+  await assertFails(setDoc(doc(coach(), "aiDurum/hatalar"), { son: [] }));
 });
 
 test("karne sonucu: öğrenci yalnız kendi sonucunu okur, kimse yazamaz (sunucu yazar)", async () => {

@@ -108,6 +108,11 @@ service cloud.firestore {
       allow create, update: if false;
     }
     // Zek AI gerçek hataları (anonim): sunucu yazar, koç okur; eğitim için dışa aktarılır
+    // Yapay zekâ API hatalarının son 20'si: sunucu yazar, koç okur
+    match /aiDurum/{id} {
+      allow read: if isCoach();
+      allow write: if false;
+    }
     match /aiHatalar/{id} {
       allow read, delete: if isCoach();
       allow create, update: if false;
