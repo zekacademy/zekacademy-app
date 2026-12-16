@@ -88,6 +88,7 @@ export function destekBaglam(k, program){
   const adim = (K.adim || {})[gun] || {};
   const satirlar = [];
   satirlar.push(`Ad: ${String(k.name || "").split(" ")[0] || "Öğrenci"} · ${K.durum === "12" ? "12. sınıf" : "Mezun"} · matematik kitabı: ${K.kitap === "bs" ? "Bilgi Sarmal" : "Acil Matematiğin İlacı"}`);
+  if (K.temel && !K.temel.bitti && !K.bas) { satirlar.push(`Matematik neti 5'in altında olduğu için önce 10 günlük Temel Atma Kampı'nda (matematik: Şenol Hoca Start Matematik videoları ve 345 Start Matematik; her gün ayrıca 20 paragraf sorusu). Şu an Temel Atma'nın ${+K.temel.gun || 1}. günü; 5. ve 10. gün eksik kapatma. 10. günü bitirince 45 günlük kampın 1. günü başlar.`); return satirlar.join("\n"); }
   satirlar.push(`Bugün kampın ${gun}. günü${g ? ` (${g.blok}. blok, ${g.tip === "D" ? "durak günü" : "çalışma günü"})` : gun > G.length && G.length ? " (kamp bitti)" : ""}.`);
   if (K.kirmizi) satirlar.push(`${K.kirmizi}. blok kırmızı kapandı; şu an o bloğun eksiklerini bitiriyor.`);
   if (K.telafi) satirlar.push(`${K.telafi}. blok sarı kapandı; şu an telafi gününde.`);
