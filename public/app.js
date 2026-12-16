@@ -3841,7 +3841,11 @@ function cBell(){
   const unreadIds = list.filter(([,n])=>!n.read).map(([id])=>id);
   if(unreadIds.length) setTimeout(()=>{ unreadIds.forEach(id=>{ const n=S.notifs.get(id); if(n){ n.read=true; persistDoc("notifs",id,1500); } }); }, 0);
   const label = {kayit:"Yeni öğrenci kaydı", sifre:"Şifre yenilendi", kacak:"⚠️ Kaçak kayıt", destek:"💬 Kamp destek", kampYeni:"🎉 Yeni kamp öğrencisi (ödeme)"};
-  const bas = list.filter(([,n])=>n.type==="basvuru" && !n.zilGizli), kyeni = list.filter(([,n])=>n.type==="kampYeni"), diger = list.filter(([,n])=>n.type!=="basvuru" && n.type!=="kampYeni");
+  const bas = list.filter(([,n])=>n.type==="basvuru" && !n.zilGizli), kyeni = list.filter(([,n])=>n.type==="kampYeni"), sifreT = list.filter(([,n])=>n.type==="sifreTalep"), diger = list.filter(([,n])=>n.type!=="basvuru" && n.type!=="kampYeni" && n.type!=="sifreTalep");
+  const sifreCard = ([id,n]) => `<div class="nbas"><div class="nbh"><span class="nbi">${icon("user","sm")}</span><div style="min-width:0;flex:1"><div class="nbt">${n.oto ? "Şifre otomatik yenilendi" : "Şifre talebi"}${!n.bitti?` <span class="pill good">Bekliyor</span>`:""}</div><div class="small muted">${esc(n.name||"")} · ${esc(n.kullanici||"")} · ${ago(n.at)}</div></div></div>
+    ${n.bitti ? `<div class="sifresonuc"><div>Yeni şifre: <b>${esc(n.sifre||"")}</b></div><small>${n.epostaGitti ? `E-postayla gönderildi ✓ (${esc(n.gidenEposta||"")})` : "E-posta gönderilemedi, şifreyi öğrenciye WhatsApp'tan ilet."}</small></div>`
+    : `<p class="small muted" style="margin:8px 0 10px">${n.eposta ? `Kayıtlı e-posta: <b>${esc(n.eposta)}</b>` : n.yazilanEposta ? `Kayıtlı e-posta yok. Öğrencinin yazdığı: <b>${esc(n.yazilanEposta)}</b> <span style="color:var(--warn)">(kayıtlı değil, öğrenciden emin ol)</span>` : `<span style="color:var(--warn)">Kayıtlı e-posta yok.</span> Yeni şifreyi öğrenciye kendin iletirsin.`}${n.yazilanEposta && n.eposta ? `<br>Öğrencinin yazdığı başka adres: ${esc(n.yazilanEposta)} (gönderilmez)` : ""}</p>`}
+    <div class="pills">${n.bitti ? "" : `<button class="btn sm pri" data-act="sifregonder" data-id="${esc(n.sid)}"${!n.eposta && n.yazilanEposta ? ` data-yazilana="1"` : ""}>${n.eposta || n.yazilanEposta ? "Yeni şifre oluştur ve e-postayla gönder" : "Yeni şifre oluştur"}</button>`}<button class="btn sm" data-act="nsil" data-id="${id}">Bildirimden kaldır</button></div></div>`;
   const kampCard = ([id,n]) => `<div class="nbas"><div class="nbh"><span class="nbi">${icon("flame","sm")}</span><div style="min-width:0;flex:1"><div class="nbt">Yeni kamp öğrencisi · ödeme alındı${!n.read?` <span class="pill good">Yeni</span>`:""}${n.test?` <span class="pill">test</span>`:""}</div><div class="small muted">${esc(n.name||"")} · ${ago(n.at)}</div></div></div>
     <p class="small muted" style="margin:8px 0 10px">Hesabı açıldı, giriş bilgileri e-postayla gitti. Sıra sende: WhatsApp'tan hoş geldin mesajı.</p>
     <div class="pills">${n.sid?`<button class="btn sm pri" data-act="kmkdetay" data-id="${esc(n.sid)}">Öğrenciye git</button>`:""}<button class="btn sm" data-act="nsil" data-id="${id}">Bildirimden kaldır</button></div></div>`;
@@ -3851,7 +3855,7 @@ function cBell(){
       ${(n.cevaplar||[]).length?`<details><summary>Tüm cevaplar (${n.cevaplar.length})</summary><dl style="margin-top:8px">${n.cevaplar.map(x=>`<dt>${esc(x.s)}</dt><dd>${esc(x.c||"—")}</dd>`).join("")}</dl></details>`:""}
       <div class="pills">${n.tel?`<a class="btn sm" href="tel:${esc(telL(n.tel))}">Ara</a><a class="btn sm" href="https://wa.me/${esc(wa(n.tel))}" target="_blank" rel="noopener">WhatsApp</a>`:""}<button class="btn sm pri" data-act="go" data-v="basvuru">Süreci yönet · ${esc(bdLabel(n.durum||"yeni"))}</button><button class="btn sm" data-act="ngizle" data-id="${id}" title="Başvurular'da kalır">Bildirimden kaldır</button></div></div>`;
   return `${topbar(`<h1 class="ttl">Bildirimler</h1>`, bas.length||diger.length?`<button class="btn sm" data-act="ntemizle">${icon("trash","xs")} Tümünü temizle</button>`:"")}
-  <div class="page wide">${kyeni.length?`<h3 style="margin:0">Kamp satışları</h3>${kyeni.map(kampCard).join("")}`:""}${bas.length?`<h3 style="margin:0">Google Form başvuruları</h3>${bas.map(basCard).join("")}`:""}<div class="card">${diger.length? diger.map(([id,n])=>`<div class="row nrow"><button class="nrowb" data-act="${n.sid&&S.students.has(n.sid)?"open":""}" data-id="${n.sid||""}"><span class="ri" style="${!n.read?"background:var(--acs);color:var(--ac)":""}">${icon(n.type==="kayit"?"user":"alert","sm")}</span><div style="min-width:0"><div class="rt">${label[n.type]||"Bildirim"}${!n.read?` <span class="pill ac">Yeni</span>`:""}</div><div class="rs">${esc(n.name||"")}${n.type==="kayit"?` · ${esc(n.alan||"")} · ${esc(n.sinif||"")}`:n.type==="kacak"?" · senin açmadığın bir hesap":n.type==="destek"?`: ${esc(n.metin||"")}`:n.type==="kampYeni"?` · ödeme alındı, kampa katıldı${n.test?" (test)":""}`:" yeni şifre oluşturdu"}</div></div><span class="rx small">${ago(n.at)}</span></button>${n.type==="kacak" && n.sid ? `<button class="btn sm" data-act="kacaksil" data-id="${esc(n.sid)}" data-n="${id}">Hesabı sil</button>` : n.type==="destek" && n.sid ? `<button class="btn sm" data-act="go" data-v="kamp">Kamp paneli</button>` : n.type==="kampYeni" && n.sid ? `<button class="btn sm pri" data-act="kmkdetay" data-id="${esc(n.sid)}">Öğrenciye git</button>` : ""}<button class="iconbtn sm nx" data-act="nsil" data-id="${id}" aria-label="Bildirimi sil">${icon("x","sm")}</button></div>`).join("") : `<div class="empty">${bas.length||kyeni.length?"Başka bildirim yok.":"Henüz bildirim yok. Bir öğrenci kaydolduğunda ya da Google Form doldurulduğunda burada görünür."}</div>`}</div>
+  <div class="page wide">${sifreT.length?`<h3 style="margin:0">Şifre talepleri</h3>${sifreT.map(sifreCard).join("")}`:""}${kyeni.length?`<h3 style="margin:0">Kamp satışları</h3>${kyeni.map(kampCard).join("")}`:""}${bas.length?`<h3 style="margin:0">Google Form başvuruları</h3>${bas.map(basCard).join("")}`:""}<div class="card">${diger.length? diger.map(([id,n])=>`<div class="row nrow"><button class="nrowb" data-act="${n.sid&&S.students.has(n.sid)?"open":""}" data-id="${n.sid||""}"><span class="ri" style="${!n.read?"background:var(--acs);color:var(--ac)":""}">${icon(n.type==="kayit"?"user":"alert","sm")}</span><div style="min-width:0"><div class="rt">${label[n.type]||"Bildirim"}${!n.read?` <span class="pill ac">Yeni</span>`:""}</div><div class="rs">${esc(n.name||"")}${n.type==="kayit"?` · ${esc(n.alan||"")} · ${esc(n.sinif||"")}`:n.type==="kacak"?" · senin açmadığın bir hesap":n.type==="destek"?`: ${esc(n.metin||"")}`:n.type==="kampYeni"?` · ödeme alındı, kampa katıldı${n.test?" (test)":""}`:" yeni şifre oluşturdu"}</div></div><span class="rx small">${ago(n.at)}</span></button>${n.type==="kacak" && n.sid ? `<button class="btn sm" data-act="kacaksil" data-id="${esc(n.sid)}" data-n="${id}">Hesabı sil</button>` : n.type==="destek" && n.sid ? `<button class="btn sm" data-act="go" data-v="kamp">Kamp paneli</button>` : n.type==="kampYeni" && n.sid ? `<button class="btn sm pri" data-act="kmkdetay" data-id="${esc(n.sid)}">Öğrenciye git</button>` : ""}<button class="iconbtn sm nx" data-act="nsil" data-id="${id}" aria-label="Bildirimi sil">${icon("x","sm")}</button></div>`).join("") : `<div class="empty">${bas.length||kyeni.length||sifreT.length?"Başka bildirim yok.":"Henüz bildirim yok. Bir öğrenci kaydolduğunda ya da Google Form doldurulduğunda burada görünür."}</div>`}</div>
   <p class="faint small" style="text-align:center">Bildirimleri açtıysan bunlar telefonuna da gelir.</p></div>`;
 }
 function cMore(){
@@ -4783,8 +4787,11 @@ function renderAuth(){
   else if(mode==="forgot") f = `<div class="apanel">
     <div class="logo"><span class="lm">${LOGO}</span>Zekacademy</div>
     <h2>Şifreni mi unuttun?</h2>
-    <p class="sub">Koçuna yaz, sana yeni bir giriş versin. Programın, denemelerin ve tüm bilgilerin olduğu gibi kalır.</p>
-    <div class="card"><b>Koçuna ne yazmalısın?</b><p class="muted small" style="margin:6px 0 0">“Hocam şifremi unuttum, kullanıcı adım: …” yazman yeterli.</p></div>
+    ${S.sifreTalepOk ? `<div class="card sifreok"><b>✓ Talebin alındı</b><p class="muted small" style="margin:6px 0 0">Bilgilerin doğruysa yeni şifren birkaç dakika içinde e-postana gelecek; gereksiz/spam klasörüne de bak. Gelmezse talebin Zekeriya Hoca'ya iletildi, o sana dönecek.</p></div>`
+    : `<p class="sub">Kullanıcı adını ve kayıtlı e-posta adresini yaz. Bilgiler doğruysa yeni şifren birkaç dakika içinde e-postana gelir. Programın ve bütün bilgilerin olduğu gibi kalır.</p>
+    <form id="fForgot" novalidate><label class="f">Kullanıcı adın<input type="text" name="kullanici" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label class="f">Kayıtlı e-posta adresin<input type="text" inputmode="email" name="eposta" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <div class="err" id="forgotErr" role="alert"></div>${submit("Şifremi sıfırlasın")}</form>`}
     <p class="swap"><button type="button" class="link" data-act="amode" data-v="login">Girişe dön</button></p></div>`;
   else { const adm = false; f = `<form class="apanel" id="fLogin" novalidate>
     <div class="logo"><span class="lm">${LOGO}</span>Zekacademy</div><div id="instWrap">${installCard()}</div>
@@ -4824,6 +4831,12 @@ async function doSignup(f){
     toast("Kaydın tamamlandı, hoş geldin!");
   }catch(e){ busy(f, false); authErr(authMsg(e)); }
 }
+/* Şifremi unuttum (16 Aralık 2026): talep koça bildirim olarak gider; koç onaylayınca yeni şifre e-postayla gelir */
+async function doForgot(f){ const e = document.getElementById("forgotErr"), b = f.querySelector("button.btn.pri"), k = f.kullanici.value.trim(), ep = f.eposta.value.trim();
+  if(!k){ e.textContent = "Kullanıcı adını yaz."; return; } if(!ep){ e.textContent = "E-posta adresini yaz."; return; } if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(ep)){ e.textContent = "E-posta adresini doğru yaz."; return; }
+  e.textContent = ""; b.disabled = true; b.textContent = "Gönderiliyor…";
+  try{ await callFn("sifreTalep", { kullanici:k, eposta:ep }); S.sifreTalepOk = true; renderAuth(); }
+  catch(x){ e.textContent = x && x.message && !/internal/i.test(x.message) ? x.message : "Gönderilemedi, biraz sonra yeniden dene."; b.disabled = false; b.textContent = "Şifremi sıfırlasın"; } }
 async function doLogin(f){
   const fd = new FormData(f), u = normU(fd.get("u")), p = String(fd.get("p")), keep = !!fd.get("keep");
   if(!u || !p) return authErr("Kullanıcı adı ve şifreni yaz.");
@@ -5294,7 +5307,7 @@ document.addEventListener("click", e=>{
   if(a==="aipyenile" && A()){ aipYukle(); render(); return; }
   switch(a){
     case "arole": S.authRole=v; if(v==="student" && S.auth==="admin") S.auth="login"; renderAuth(); break;
-    case "amode": S.auth=v; renderAuth(); window.scrollTo(0,0); break;
+    case "amode": S.auth=v; S.sifreTalepOk = false; renderAuth(); window.scrollTo(0,0); break;
     case "install": doInstall(); break;
     case "adresKopya": { const u = location.origin + "/"; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("Adres kopyalandı. Chrome'u açıp adres çubuğuna yapıştır."), () => toast(u)); break; }
     case "logout": if(window.ZK_ONZ){ onzKapat(); break; } logout(); break;
@@ -5379,6 +5392,12 @@ document.addEventListener("click", e=>{
     case "ntemizle": { if(!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Emin misin? Tekrar dokun"; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent = "Tümünü temizle"; } }, 3000); break; }
       let k = 0; [...S.notifs.entries()].forEach(([id,n])=>{ if(n.type==="basvuru"){ if(!n.zilGizli){ n.zilGizli = true; n.read = true; persistDoc("notifs", id, 0); k++; } } else { S.notifs.delete(id); deleteDoc(doc(fdb,"notifs",id)).catch(()=>{}); k++; } });
       render(); toast(`${k} bildirim temizlendi · başvurular Başvurular sayfasında duruyor`); break; }
+    case "sifregonder": { const sid = b.dataset.id, yaz = b.dataset.yazilana === "1", n = [...S.notifs.values()].find(x => x.type === "sifreTalep" && x.sid === sid) || {};
+      kmOnay("Yeni şifre oluşturulsun mu?", `${n.name || "Öğrencinin"} şifresi sıfırlanacak, eski şifresiyle giremez. ${n.eposta || yaz ? "Yeni şifre e-postasına gönderilecek." : "Yeni şifreyi öğrenciye sen ileteceksin."}`, "Sıfırla", async () => {
+        try{ toast("Şifre sıfırlanıyor…"); const r = await callFn("sifreGonder", { uid: sid, yazilana: yaz });
+          const id = "sifre_" + sid, m = S.notifs.get(id); if(m){ Object.assign(m, { bitti: nowISO(), sifre: r.sifre, epostaGitti: r.gitti, gidenEposta: r.eposta, read: true }); }
+          toast(r.gitti ? `Yeni şifre ${r.sifre} · e-postayla gönderildi` : `Yeni şifre: ${r.sifre} · öğrenciye ilet`); render(); }
+        catch(e){ toast("Olmadı: " + (e.message || "tekrar dene")); } }); break; }
     case "nsil": { const id=b.dataset.id; S.notifs.delete(id); deleteDoc(doc(fdb,"notifs",id)).catch(()=>toast("Silinemedi")); render(); break; }
     case "formkod": formKod(b.dataset.v2==="yenile"); break;
     case "kopyala": { const el=document.getElementById(b.dataset.hedef); if(el){ (navigator.clipboard?navigator.clipboard.writeText(el.textContent):Promise.reject()).then(()=>toast("Kopyalandı")).catch(()=>{ const r=document.createRange(); r.selectNodeContents(el); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("Seçildi, kopyala de"); }); } break; }
@@ -5568,7 +5587,7 @@ document.addEventListener("submit", e=>{
   if(f.dataset && f.dataset.kd==="koc"){ const ta = f.querySelector("textarea"); const v = ta ? ta.value : ""; if(ta) ta.value = ""; kyGonder(v); return; }
   if(f.dataset && f.dataset.kd==="form"){ const t = f.querySelector("textarea"); const v = t ? t.value : ""; if(t) t.value = ""; kdGonder(v); return; }
   authErr("");
-  try{ if(f.id==="fSignup") doSignup(f); else if(f.id==="fLogin") doLogin(f); else if(f.id==="fFirst") doFirstPassword(f); }
+  try{ if(f.id==="fForgot") doForgot(f); else if(f.id==="fSignup") doSignup(f); else if(f.id==="fLogin") doLogin(f); else if(f.id==="fFirst") doFirstPassword(f); }
   catch(err){ authErr("Bir sorun oldu: "+(err && err.message || err)); }
 });
 
