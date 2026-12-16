@@ -54,7 +54,7 @@ def page(src, slug, title):
 <style>{CSS}</style></head><body>
 <header class="top"><div class="in"><a class="lg" href="/"><img src="../img/logo.png" alt="">Zekacademy</a><nav>{nav}</nav></div></header>
 <main><article class="doc"><div class="kck">45 Günde TYT Kampı</div><h1>{title}</h1>
-<div class="meta"><span>Son güncelleme: {GUN}</span><span class="taslak">TASLAK · avukat kontrolünden önce yayınlanmaz</span><button class="pdf" type="button" onclick="print()">PDF olarak kaydet</button></div>
+<div class="meta"><span>Son güncelleme: {GUN}</span><button class="pdf" type="button" onclick="print()">PDF olarak kaydet</button></div>
 {body}
 </article><p class="alt">© Zekacademy · ZEKACADEMY (vergi mükellefi İnci Akdağ Ürünlü) · 0507 846 70 46 · zekeriyaurunlu98@gmail.com</p></main></body></html>'''
 os.makedirs(OUT, exist_ok=True)

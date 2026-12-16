@@ -1227,7 +1227,7 @@ a.pill{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}a.pill:
 <div id="faq"></div>
 </div></section>
 
-<footer class="band f" style="padding-block:28px"><div class="wrap"><span>© Zekacademy · YKS koçluğu</span><span>Instagram <a href="https://instagram.com/zekacademy">@zekacademy</a> · <a href="https://app.zekacademy.com">app.zekacademy.com</a> · <a href="https://www.zekacademy.com">zekacademy.com</a></span><!-- YASAL-ALT: canlıya geçince açılır --></div></footer>
+<footer class="band f" style="padding-block:28px"><div class="wrap"><span>© Zekacademy · YKS koçluğu</span><span>Instagram <a href="https://instagram.com/zekacademy">@zekacademy</a> · <a href="https://app.zekacademy.com">app.zekacademy.com</a> · <a href="https://www.zekacademy.com">zekacademy.com</a></span><span class="yasal"><a href="yasal/on-bilgilendirme.html">Ön Bilgilendirme</a> · <a href="yasal/mesafeli-hizmet-sozlesmesi.html">Mesafeli Hizmet Sözleşmesi</a> · <a href="yasal/cayma-ve-iade.html">Cayma ve İade</a> · <a href="yasal/kvkk.html">KVKK</a> · <a href="yasal/acik-riza.html">Açık Rıza</a> · <a href="yasal/kullanim-kosullari.html">Kullanım Koşulları</a></span></div></footer>
 <div class="odm" id="odm" hidden><div class="odb" role="dialog" aria-modal="true" aria-labelledby="odbas" id="odb">
 <button type="button" class="odx" id="odx" aria-label="Kapat">✕</button>
 <div id="odform"><h3 id="odbas">Kampa katıl</h3><div class="odt"><span class="odk">45 Günde TYT Kampı · tek seferlik ödeme</span><span><s>5.990 TL</s> <b>2.490 TL</b></span></div>
@@ -1366,7 +1366,7 @@ document.querySelectorAll('.snf button').forEach(b=>b.onclick=()=>{document.quer
 const ac=()=>{m.hidden=false;acik=true;document.body.style.overflow='hidden';$('odform').hidden=false;$('odpay').hidden=true;$('odb').classList.remove('gen');setTimeout(()=>fo.ad.focus(),50)};
 const kapa=()=>{if($('odpay').hidden||confirm('Ödeme ekranını kapatmak istiyor musun?')){m.hidden=true;acik=false;document.body.style.overflow='';$('odifr').innerHTML=''}};
 /* ODEME_ACIK: canlıya geçince true olur. O zamana kadar ödeme yalnız ?odeme=test adresiyle (PayTR test modu) denenir. */
-const ODEME_ACIK=false,testAdr=new URLSearchParams(location.search).get('odeme')==='test';
+const ODEME_ACIK=true,testAdr=new URLSearchParams(location.search).get('odeme')==='test';
 if(ODEME_ACIK||testAdr){$('buy').onclick=ac;if(location.hash==='#odeme')ac()}else $('buy').onclick=()=>{$('msg').textContent='Ödeme bağlantısı çok yakında eklenecek.'};
 $('odx').onclick=kapa;m.addEventListener('click',e=>{if(e.target===m)kapa()});addEventListener('keydown',e=>{if(acik&&e.key==='Escape')kapa()});
 const yaygin={'gmial.com':'gmail.com','gmai.com':'gmail.com','gmal.com':'gmail.com','gnail.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','hotmial.com':'hotmail.com','hotmai.com':'hotmail.com','hotmail.co':'hotmail.com','hotmal.com':'hotmail.com','outlok.com':'outlook.com','icloud.co':'icloud.com','yaho.com':'yahoo.com'};
