@@ -998,13 +998,16 @@ function kmTanisma(s){ const K = kmK(s), d = S.kmTd || K.durum || "", net = S.km
       <div class="kmkitapnot"><b>📚 Kampa başlamadan elinde olsun</b><p>Her dersten <b>bir adet konu anlatım kitabı</b> mutlaka elinde olsun: <b>TYT Matematik, Geometri, Fizik, Kimya ve Biyoloji</b>.</p><p class="faint" style="margin-bottom:6px">Kampta konuları bu hocalardan izleyeceksin; kitabını da onlardan seçersen video ile kitap aynı sırada ilerler:</p><ul class="kmhoca"><li data-kmtemel-yok ${net !== "" && +net < KM_TEMEL_NET ? "hidden" : ""}><span>Matematik</span><b>SML Matematik</b></li><li data-kmtemel ${net !== "" && +net < KM_TEMEL_NET ? "" : "hidden"}><span>Matematik</span><b>Şenol Hoca · 345 Start Matematik</b></li><li><span>Geometri</span><b>Kenan Kara</b></li><li><span>Fizik</span><b>Ertan Sinan Şahin</b></li><li><span>Kimya</span><b>Celal Hoca</b></li><li><span>Biyoloji</span><b>Biosem</b></li><li><span>Coğrafya</span><b>Coğrafyanın Kodları</b></li></ul></div>
       ${K.kitapBekle ? `<div class="kmbekle">📦 <span>Kitaplarını bekliyorsun. Geldiğinde <b>Kampa başla</b>'ya bas; 1. gün o gün başlar.</span></div>` : `<button type="button" class="btn big kmbekbtn" data-act="kmkitapbekle">Kitaplarım henüz gelmedi</button>`}`}
     </div></div></div>`; }
-const KTM = { gunler:null, yuk:false, hata:"" };
-function kmTemelYukle(){ if(KTM.gunler || KTM.yuk) return; KTM.yuk = true; KTM.hata = "";
-  let c = null; try{ c = JSON.parse(localStorage.getItem("zk-kp-temel")||"null"); }catch(e){} if(c && Array.isArray(c)) KTM.gunler = c;
-  getDoc(doc(fdb,"kampProgram","temel")).then(d => { if(!d.exists()){ KTM.hata = "Temel Atma programı henüz yüklenmedi. Koçun yükleyince burada görünecek."; return; }
-    const G = JSON.parse(d.data().gunler); if(Array.isArray(G)){ KTM.gunler = G; try{ localStorage.setItem("zk-kp-temel", JSON.stringify(G)); }catch(e){} } })
+const KTM = { gunler:null, yuk:false, hata:"", key:"" };
+/* 12. sınıf: kampProgram/temel_12 (okulda/evde etiketli); yoksa temel */
+function kmTemelYukle(K){ const key = K && K.durum === "12" ? "temel_12" : "temel"; if(KTM.key !== key){ KTM.key = key; KTM.gunler = null; KTM.hata = ""; }
+  if(KTM.gunler || KTM.yuk) return; KTM.yuk = true; KTM.hata = "";
+  let c = null; try{ c = JSON.parse(localStorage.getItem("zk-kp-" + key)||"null"); }catch(e){} if(c && Array.isArray(c)) KTM.gunler = c;
+  const oku = k => getDoc(doc(fdb,"kampProgram",k)).then(d => d.exists() ? JSON.parse(d.data().gunler) : null);
+  oku(key).then(G => G || (key !== "temel" ? oku("temel") : null)).then(G => { if(!Array.isArray(G)){ if(!KTM.gunler) KTM.hata = "Temel Atma programı henüz yüklenmedi. Koçun yükleyince burada görünecek."; return; }
+    KTM.gunler = G; try{ localStorage.setItem("zk-kp-" + key, JSON.stringify(G)); }catch(e){} })
     .catch(e => { if(!KTM.gunler) KTM.hata = "Program okunamadı, bağlantını kontrol et."; }).finally(() => { KTM.yuk = false; render(true); }); }
-function kmTemel(s){ kmTemelYukle(); const K = kmK(s), T = K.temel || {}, gun = Math.min(10, +T.gun || 1), sec = Math.min(gun, S.kmTg || gun), G = KTM.gunler || [], g = G.find(x => +x.gun === sec);
+function kmTemel(s){ const K = kmK(s); kmTemelYukle(K); const T = K.temel || {}, gun = Math.min(10, +T.gun || 1), sec = Math.min(gun, S.kmTg || gun), G = KTM.gunler || [], g = G.find(x => +x.gun === sec);
   const A = (T.adim || {})[sec] || {}, L = g ? g.b.flatMap((b, bi) => b.a.map((a, ai) => ({id:`${bi}-${ai}`, dk:+a[1]||0}))).filter(x => x.dk > 0) : [], bit = L.filter(x => A[x.id]).length;
   const yuzde = L.length ? Math.round(L.reduce((t, x) => t + (A[x.id] ? x.dk : 0), 0) / L.reduce((t, x) => t + x.dk, 0) * 100) : 0;
   const nokta = Array.from({length:10}, (_, i) => { const n = i + 1; return `<button type="button" class="kmtg ${n===sec?"on":""} ${n<gun?"ok":""} ${n===5||n===10?"ek":""}" ${n>gun?"disabled":""} data-act="kmtgun" data-v="${n}" aria-label="${n}. gün">${n<gun ? "✓" : n}</button>`; }).join("");
@@ -1016,7 +1019,7 @@ function kmTemel(s){ kmTemelYukle(); const K = kmK(s), T = K.temel || {}, gun = 
     <div class="card kmtemelust"><div class="kmtgs">${nokta}</div><p class="small muted" style="margin:10px 0 0">10 gün boyunca matematiğin temelini sıfırdan kuruyoruz; her gün 20 paragraf sorusuyla başlıyoruz. 5. ve 10. gün eksik kapatma günü. 10. günü bitirince <b>45 Günde TYT</b> kampının 1. gününe geçersin.</p></div>
     ${!g ? `<div class="card"><p class="muted" style="margin:0">${esc(KTM.hata || "Program yükleniyor…")}</p></div>` : `
     <div class="card"><div class="kmtgbas"><div><small>${sec}. gün${g.tip==="D" ? " · eksik kapatma" : ""}</small><h2>${esc(g.baslik)}</h2></div><div class="kmtyz"><b>%${yuzde}</b><small>${bit}/${L.length} adım</small></div></div>${g.giris ? `<p class="small muted" style="margin:6px 0 0">${esc(g.giris)}</p>` : ""}</div>
-    ${g.b.map((b, bi) => `<div class="card kmblok"><h3 class="kogh">${esc(b.d)}</h3>${b.a.map((a, ai) => adim(a, bi, ai)).join("")}${b.n ? `<div class="kmnot"><img src="/zekeriya.jpg" alt="" width="28" height="28"><p><b>Zekeriya Hoca:</b> ${esc(b.n)}</p></div>` : ""}</div>`).join("")}
+    ${g.b.map((b, bi) => `<div class="card kmblok"><h3 class="kogh">${/^(Okulda|Evde) · /.test(b.d||"") ? `<span class="kmyer ${/^Okulda/.test(b.d)?"ok":"ev"}">${/^Okulda/.test(b.d)?"Okulda":"Evde"}</span> ` : ""}${esc(kmBlokAdi(b.d))}</h3>${b.a.map((a, ai) => adim(a, bi, ai)).join("")}${b.n ? `<div class="kmnot"><img src="/zekeriya.jpg" alt="" width="28" height="28"><p><b>Zekeriya Hoca:</b> ${esc(b.n)}</p></div>` : ""}</div>`).join("")}
     ${sec === gun ? `<button type="button" class="btn pri big kmgo" data-act="kmtgec">${gun === 10 ? "Temel Atma bitti · 45 Günde TYT'ye geç" : "Sonraki güne geç"} ${icon("chev","sm")}</button>` : `<button type="button" class="btn big" data-act="kmtgun" data-v="${gun}">Bugüne dön (${gun}. gün)</button>`}`}
   </div>`; }
 function kmTemelIsle(id){ kmYaz(K => { const T = K.temel; if(!T) return; const g = +T.gun || 1; T.adim = T.adim || {}; const A = T.adim[g] = T.adim[g] || {}; if(A[id]) delete A[id]; else A[id] = 1; }); }
@@ -1362,7 +1365,7 @@ function kmHataDefteriSor(y){ sheet(`<div class="kmhds"><span class="kmhdi">${ic
 const KMK = { prog:null, ogr:null, yuk:false, q:"" };
 const KM_DOSYA = ["mezun_acil","mezun_bs","12_acil","12_bs"];
 function kmkYukle(){ if(KMK.yuk) return; KMK.yuk = true;
-  Promise.all([Promise.all([...KM_DOSYA, "temel", "notlar", "foy"].map(k => getDoc(doc(fdb,"kampProgram",k)).then(d => [k, d.exists() ? d.data() : null]))), getDocs(collection(fdb,"kamp"))])
+  Promise.all([Promise.all([...KM_DOSYA, "temel", "temel_12", "notlar", "foy"].map(k => getDoc(doc(fdb,"kampProgram",k)).then(d => [k, d.exists() ? d.data() : null]))), getDocs(collection(fdb,"kamp"))])
     .then(([P, Q]) => { KMK.prog = Object.fromEntries(P.map(([k,d]) => [k, d ? {gun:d.gun||0, adim:d.adim||0, at:d.at||"", v:d.v||""} : null])); KMK.ogr = Q.docs.map(d => ({id:d.id, ...d.data()})); })
     .catch(e => { console.warn("kamp paneli", e); KMK.prog = KMK.prog || {}; KMK.ogr = KMK.ogr || []; toast("Kamp verileri okunamadı"); })
     .finally(() => { KMK.yuk = false; if(S.view==="kamp") render(true); }); }
@@ -1570,8 +1573,8 @@ function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
   const say = t => T.filter(x => tur(x) === t).length, F = KMK.f || "";
   const P = KMK.prog || {}, O = T.filter(x => (!F || tur(x) === F) && (!KMK.q || trLow((x.name||"")+" "+(x.kullanici||"")).includes(trLow(KMK.q)))).sort((a,b) => (tur(b)==="yeni") - (tur(a)==="yeni") || (a.name||"").localeCompare(b.name||"","tr"));
   const kutu = (v, ad, n, renk) => `<button type="button" class="kmks ${F===v?"on":""}" data-act="kmkf" data-v="${v}"${renk ? ` style="--k:${renk}"` : ""}><b>${KMK.ogr ? n : "…"}</b><small>${ad}</small></button>`;
-  const yuklu = [...KM_DOSYA, "temel", "notlar", "foy"].filter(k => P[k]).length;
-  const surumAd = {mezun_acil:"Mezun · Acil", mezun_bs:"Mezun · Bilgi Sarmal", "12_acil":"12. sınıf · Acil", "12_bs":"12. sınıf · Bilgi Sarmal", temel:"Temel Atma (net 5 altı)", notlar:"Blok notu havuzu", foy:"Föy eşlemesi"};
+  const yuklu = [...KM_DOSYA, "temel", "temel_12", "notlar", "foy"].filter(k => P[k]).length;
+  const surumAd = {mezun_acil:"Mezun · Acil", mezun_bs:"Mezun · Bilgi Sarmal", "12_acil":"12. sınıf · Acil", "12_bs":"12. sınıf · Bilgi Sarmal", temel:"Temel Atma · mezun", temel_12:"Temel Atma · 12. sınıf", notlar:"Blok notu havuzu", foy:"Föy eşlemesi"};
   const renk = r => r ? `<i class="kmkr" style="background:${KM_RENK[r.renk].r}" title="${KM_RENK[r.renk].ad} · %${r.uyum}"></i>` : `<i class="kmkr"></i>`;
   return `${topbar(`<button class="iconbtn" data-act="go" data-v="daha" aria-label="Geri">${icon("back")}</button><h1 class="ttl">45 Günde TYT</h1>`, `<button class="iconbtn" data-act="kmkyenile" aria-label="Yenile">${icon("trend")}</button>`)}
   <div class="page wide">
@@ -1586,10 +1589,10 @@ function cKamp(){ if(!KMK.prog && !KMK.yuk) kmkYukle();
     </div>
     ${kmkSatislar()}
     <button class="card kmdesk" data-act="go" data-v="yahya"><img src="/yahya.jpg" alt="" width="42" height="42" class="kmdesi"><div><b>Yahya <span class="kmdesb">Kişisel asistanın</span></b><small>Öğrencilerin Yahya ile konuşmaları, yazdıkları sorunlar ve senin sorduğun her şey.</small></div>${(kyIzle(), (KY.L||[]).reduce((t,x)=>t+(+x.kocYeni||0),0)) ? `<span class="kybadge">${(KY.L||[]).reduce((t,x)=>t+(+x.kocYeni||0),0)}</span>` : icon("chev","sm")}</button>
-    <details class="card kmkdos"${(yuklu < 7 && KMK.prog) || KMK.foyIlerle ? " open" : ""}><summary><b>Program ve föy dosyaları</b><small class="muted">${KMK.prog ? `${yuklu}/7 yüklü` : "…"}</small></summary>
+    <details class="card kmkdos"${(yuklu < 8 && KMK.prog) || KMK.foyIlerle ? " open" : ""}><summary><b>Program ve föy dosyaları</b><small class="muted">${KMK.prog ? `${yuklu}/8 yüklü` : "…"}</small></summary>
     <div class="kmkprog">
-      ${[...KM_DOSYA, "temel", "notlar", "foy"].map(k => `<div class="kmkpr"><span class="dot ${P[k]?"ok":""}"></span><b>${surumAd[k]}</b><span class="spacer"></span><small class="muted">${P[k] ? (k==="notlar" ? "yüklü" : k==="foy" ? `${P[k].adim} föy adımı` : `${P[k].gun} gün`) + ` · ${esc(String(P[k].at||"").slice(0,10))}` : KMK.prog ? "yüklenmedi" : "…"}</small></div>`).join("")}
-      <p class="muted small">Kamp klasöründeki <b>onay/surum</b> içindeki 4 json dosyasını, <b>temel.json</b>'u, <b>BLOK_NOTU_HAVUZU.md</b>'yi ve <b>app_foy/kamp_foy.json</b>'u seç. Yeniden yüklersen öğrencilerin işaretleri korunur, kartları yenisiyle değişir.</p>
+      ${[...KM_DOSYA, "temel", "temel_12", "notlar", "foy"].map(k => `<div class="kmkpr"><span class="dot ${P[k]?"ok":""}"></span><b>${surumAd[k]}</b><span class="spacer"></span><small class="muted">${P[k] ? (k==="notlar" ? "yüklü" : k==="foy" ? `${P[k].adim} föy adımı` : `${P[k].gun} gün`) + ` · ${esc(String(P[k].at||"").slice(0,10))}` : KMK.prog ? "yüklenmedi" : "…"}</small></div>`).join("")}
+      <p class="muted small">Kamp klasöründeki <b>onay/surum</b> içindeki 4 json dosyasını, <b>temel.json</b> ve <b>temel_12.json</b>'u, <b>BLOK_NOTU_HAVUZU.md</b>'yi ve <b>app_foy/kamp_foy.json</b>'u seç. Yeniden yüklersen öğrencilerin işaretleri korunur, kartları yenisiyle değişir.</p>
       <label class="btn pri">${icon("plus","xs")} Dosyaları seç ve yükle<input type="file" accept=".json,.md,application/json,text/markdown,text/plain" multiple data-km="yukle" hidden></label>
       </div>
     <div class="kmkprog"><b class="small">Föy PDF'leri</b>
@@ -1627,7 +1630,7 @@ async function kmkDosyalar(files){ const sonuc = [], hata = [];
         await setDoc(doc(fdb,"kampProgram","notlar"), { havuz:JSON.stringify(H), v:nowISO(), at:nowISO() }); sonuc.push("blok notları"); continue; }
       if(ad.toLowerCase()==="kamp_foy"){ const F = JSON.parse(metin), H = F && F.harita; if(!H || typeof H !== "object" || !Object.keys(H).length) throw new Error("föy eşlemesi boş");
         await setDoc(doc(fdb,"kampProgram","foy"), { harita:JSON.stringify(H), adim:Object.keys(H).length, v:String(F.v||nowISO()), at:nowISO() }); sonuc.push("föy eşlemesi"); continue; }
-      const k = [...KM_DOSYA, "temel"].find(x => ad.toLowerCase() === x); if(!k) throw new Error("dosya adı tanınmadı (mezun_acil, mezun_bs, 12_acil, 12_bs, temel, kamp_foy olmalı)");
+      const k = [...KM_DOSYA, "temel", "temel_12"].find(x => ad.toLowerCase() === x); if(!k) throw new Error("dosya adı tanınmadı (mezun_acil, mezun_bs, 12_acil, 12_bs, temel, temel_12, kamp_foy olmalı)");
       const G = JSON.parse(metin); if(!Array.isArray(G) || !G.length || !G.every(g => g && g.gun && Array.isArray(g.b) && g.b.every(b => b && Array.isArray(b.a) && b.a.every(a => Array.isArray(a) && typeof a[0]==="string" && isFinite(+a[1]))))) throw new Error("program biçimi beklenen gibi değil");
       if(!G.every((g, i) => +g.gun === i + 1)) throw new Error("günler 1'den başlayıp sırayla gitmiyor");
       const ham = JSON.stringify(G); if(ham.length > 900000) throw new Error("dosya çok büyük");
