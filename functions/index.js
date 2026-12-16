@@ -626,6 +626,13 @@ const gunFark = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(
 export function kampUyumKarar(x, G, bugun) {
   const K = x.kamp || {}, U = x.kampUyari || {}, gun = +K.gun || 1, gecis = K.gecis || {};
   if (!K.surum || x.aktif === false || x.silindi || (gun >= 45 && gecis[45])) return null;
+  /* Temel Atma (10 gün, mat neti 5 altı): 45 günün kuralları işlemez, yalnız kopma hatırlatması */
+  if (K.temel && !K.temel.bitti && !K.bas) {
+    const T = K.temel, sonT = [trTarih(x.sonGiris), x.lastSeen || "", ...Object.values(T.gecis || {}).map(trTarih), T.bas || ""].filter(Boolean).sort().pop() || "";
+    const yokT = sonT ? gunFark(sonT, bugun) : 0;
+    if (yokT >= 2 && !(U.kopma && U.kopma >= sonT)) return { tur: "kopma", n: yokT, baslik: `Seni ${yokT} gündür göremedim`, metin: "Temel Atma kaldığın yerde seni bekliyor. Bugün bir günü bitirip yeniden ritmi yakalayalım." };
+    return null;
+  }
   const sonGecis = Object.values(gecis).map(trTarih).filter(Boolean).sort().pop() || "";
   const son = [trTarih(x.sonGiris), x.lastSeen || "", sonGecis, K.bas || ""].filter(Boolean).sort().pop() || "";
   const yok = son ? gunFark(son, bugun) : 0;

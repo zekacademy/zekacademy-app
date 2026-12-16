@@ -2,7 +2,7 @@
    Açmak: ?demo=1   Kapatmak: ?demo=0
    Koç girişi: zekacademy / demo1234   Öğrenci girişi: demo / 123456 */
 (function(){
-  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "16") return;
+  if (localStorage.getItem("mockDb") && localStorage.getItem("zk-demo-v") === "17") return;
   var gun = 864e5, bugun = new Date(Date.now() - 4 * 3600e3); bugun.setHours(12,0,0,0); /* uygulamanın günü 04.00'te değişir */
   function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
   function ekle(d, n){ return iso(new Date(new Date(d + "T12:00:00").getTime() + n*gun)); }
@@ -148,6 +148,11 @@
       gunler.push({gun:gn, tip:tip, blok:blok, durum:"kart", baslik: durak ? blok + ". Durak" : b[2].d.split(" · ")[1] + ", " + b[3].d.split(" · ")[1], giris: gn === 1 ? "Kampın ilk günü. 45 gün sürecek düzeni bugün kuruyoruz. Sırayla git, bir dersi bitirmeden ötekine geçme." : durak ? "Bugün yeni konu yok. Bu bloğun konularını tarayıp eksikleri kapatıyoruz." : "", saat: Math.round(top / 60 * 100) / 100, ozet: [], b:b});
     }
     db["kampProgram/mezun_acil"] = {gunler: JSON.stringify(gunler), v: "demo2", gun: 45, at: new Date().toISOString()};
+    var tg = []; for (var tn = 1; tn <= 10; tn++) { var ek = tn === 5 || tn === 10;
+      tg.push({gun:tn, tip: ek ? "D" : "A", blok: tn < 6 ? 1 : 2, baslik: ek ? "Eksik kapatma günü" : "Demo temel konu " + tn, giris: "Demo: bugün yalnız matematik.", ozet: [],
+        b: ek ? [{d:"Eksik kapatma", s:1, a:[["Demo: son 4 günün eksiklerini tamamla", 60, null], ["Demo: çözemediğin soruları ZEK AI'a sor ya da Hata Defteri'ne ekle", 30, null]], n:"Demo: eksikleri kapatıyoruz."}]
+          : [{d:"Matematik · Demo konu " + tn, s:1, a:[["Video: Demo ders " + tn + " (30 dk)", 30, "demo:video"], ["Demo kitap · Bölüm " + tn, 30, null]], n:"Demo: videodan sonra kitabı bitir."}]}); }
+    db["kampProgram/temel"] = {gunler: JSON.stringify(tg), v: "demo1", gun: 10, at: new Date().toISOString()};
     var foy = {}; [M, FZ, KM, BY, CG, GE].forEach(function(L){ L.forEach(function(ad){ foy[ad + " föyü"] = ["foy-mat/01-demo.pdf"]; }); });
     db["kampProgram/foy"] = {harita: JSON.stringify(foy), adim: Object.keys(foy).length, v: "demo1", at: new Date().toISOString()};
     db["kampProgram/notlar"] = {v:"demo2", at: new Date().toISOString(), havuz: JSON.stringify({renk:{yesil:"Demo: bu blok iyi geçti, aynen devam.", sari:"Demo: eksiklerin var, telafi gününde tamamlayalım.", kirmizi:"Demo: bu bloğun eksiklerini bitirmeden yeni bloğa geçmiyoruz."}, ders:{Matematik:["Matematikte bir soruya 3 dakikadan fazla takılma, işaretle ve sonra dön."], Fizik:["Fizikte birimlere dikkat et."], Kimya:["Kimyada karıştırdığın kavramları küçük bir listeye yaz."], Biyoloji:["Biyolojide föyü sesli tekrar et."], Geometri:["Geometride verilenleri şeklin üzerine yaz."], "Türkçe":["Paragrafta takıldığın soruyu işaretle, testin sonunda yeniden dön."], "Coğrafya":["Coğrafyada her testten önce haritaya 2 dakika bak."]}})};
@@ -164,7 +169,7 @@
   localStorage.setItem("mockUsers", JSON.stringify({"zekacademy@app.zekacademy.com":{uid:"coach1", p:"demo1234"}, "demo@app.zekacademy.com":{uid:"demo1", p:"123456"},
     "mertornek@app.zekacademy.com":{uid:"demo2", p:"123456"}, "zeynepornek@app.zekacademy.com":{uid:"demo3", p:"123456"}, "kamp@app.zekacademy.com":{uid:"kamp1", p:"123456"}}));
   localStorage.removeItem("mockUser");
-  localStorage.setItem("zk-demo-v", "16");
+  localStorage.setItem("zk-demo-v", "17");
 })();
 document.addEventListener("DOMContentLoaded", function(){
   var b = document.createElement("div");
