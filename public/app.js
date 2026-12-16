@@ -1380,7 +1380,6 @@ function kmkYol(x){ const K = x.kamp || {}, sp = x.siparis ? (KMK.sip[x.siparis]
   if(odeme){ A.push({ad:"Ödeme alındı", ok:!!(sp && (sp.odemeAt || sp.hesapAt)), z:zt(sp && (sp.odemeAt || sp.at))});
     A.push({ad:"Giriş e-postası gitti", ok:!!(sp && sp.epostaGitti), z: sp && sp.epostaGitti ? zt(sp.hesapAt) : "", uyar: sp && sp.durum === "hesap" && !sp.epostaGitti ? "Gitmedi: Ödeme kartından yeniden gönder" : ""}); }
   else A.push({ad:"Hesabı açıldı", ok:true, z:zt(x.at)});
-  A.push({ad:"Hoş geldin mesajı (WhatsApp)", ok:!!x.hosgeldin, z:zt(x.hosgeldin), yumusak:true});
   A.push({ad:"Uygulamaya ilk giriş", ok:!!ilk, z: ilk.length === 10 ? kmkTarih(ilk) : zt(ilk)});
   A.push({ad:"Kendi şifresini belirledi", ok:!x.ilkSifre});
   if(K.kitapBekle || (!K.bas && ilk)) A.push({ad:"Kitaplar", ok:!!K.bas, z: K.kitapBekle ? "bekliyor · " + zt(K.kitapBekle) : "", bilgi: K.kitapBekle && !K.bas ? "Kitaplarının gelmesini bekliyor" : ""});
