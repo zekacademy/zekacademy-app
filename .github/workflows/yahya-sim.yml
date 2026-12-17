@@ -1,0 +1,25 @@
+name: Yahya simülasyonu
+
+# Geçici: yahya-egitim dalında Yahya'yı uydurma öğrencilerle konuşturur. Canlıya ve öğrencilere dokunmaz.
+# Sonuç yalnız artifact olarak yüklenir; günlüğe konuşma yazılmaz.
+on:
+  push:
+    branches: ["yahya-egitim"]
+    paths: ["tools/yahya-sim/calistir.txt"]
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/yahya-sim/sim.mjs "$(tr -d '[:space:]' < tools/yahya-sim/calistir.txt)"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yahya-sonuc
+          path: tools/yahya-sim/out/
+          retention-days: 3
