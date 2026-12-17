@@ -142,8 +142,12 @@ const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(3
 /* Bu cihazın kalıcı kimliği: kronometreyi başlatan cihaz onu kendisi durdurunca kayıt anında (çevrimdışı kuyruğa) yazılır */
 /* Cihaz saati yanlışsa (ör. telefonun saati ileri/geri) kronometre yanlış hesaplanmasın: sitenin saatine göre fark (1 Aralık) */
 let SAAT_FARKI = 0; const simdi = () => Date.now() + SAAT_FARKI;
-async function saatEsitle(){ try{ const t0 = Date.now(), r = await fetch("/manifest.webmanifest", {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date"); if(!h) return;
-  const fark = Date.parse(h) + 500 - (t0 + t1) / 2; SAAT_FARKI = Math.abs(fark) > 60000 ? fark : 0; }catch(e){} }
+/* Saat farkı (17 Aralık 2026): benzersiz adres, Age başlığı, 3 ölçümün ortancası; ölçümler tutarsızsa ya da hiç gelmezse eski değer korunur */
+async function saatOlc(){ const R = [];
+  for(let i = 0; i < 3; i++){ try{ const t0 = Date.now(), r = await fetch("/manifest.webmanifest?s=" + t0 + i, {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date");
+    if(!h || t1 - t0 > 3000) continue; const d = Date.parse(h); if(!isFinite(d)) continue; R.push(d + (Number(r.headers.get("age")) || 0) * 1000 + 500 - (t0 + t1) / 2); }catch(e){} }
+  if(R.length < 2) return null; R.sort((a, b) => a - b); if(R[R.length-1] - R[0] > 30000) return null; const f = R[Math.floor(R.length / 2)]; return Math.abs(f) > 60000 ? f : 0; }
+async function saatEsitle(){ const f = await saatOlc(); if(f !== null) SAAT_FARKI = f; }
 saatEsitle();
 /* 17 Aralık 2026 · yalnız KOÇ ekranı: koçun telefonunda saat farkı önbellekteki eski bir yanıttan ölçülüp saatlerce geri kalmış,
    sınıftaki kronometreler 00:00 ve unutulmuş sayaçlar "çalışıyor" görünmüştü. Koç için ayrı, sağlam ölçüm: benzersiz adres, Age,
@@ -294,7 +298,10 @@ async function writeDoc(coll, id, data){
   if(!data){ await deleteDoc(ref); BASE.delete(key); return; }
   const clean = JSON.parse(JSON.stringify(data));
   if(!base){ await setDoc(ref, clean); BASE.set(key, clean); return; }
-  const changes = diffPaths(base, clean); if(!changes.length) return;
+  let changes = diffPaths(base, clean); if(!changes.length) return;
+  /* Kronometre (timer) her zaman BÜTÜN olarak yazılır (17 Aralık 2026): alan alan yazılırken sunucu aynı anda sayacı kapatırsa
+     eksik bir sayaç oluşuyordu (görev tarihi ve cihaz bilgisi düşüyor, sonra durdurulamıyordu). */
+  if(changes.some(([segs]) => segs[0]==="timer")){ changes = changes.filter(([segs]) => segs[0]!=="timer"); changes.push([["timer"], clean.timer === undefined ? SIL : clean.timer]); }
   const haftaVar = coll==="students" && !window.ZK_ONZ && document.visibilityState!=="hidden" /* arka planda: sunucuya sormadan düz yaz, kuyruğa girsin */ && changes.some(([segs, v]) => segs[0]==="weeks" && v !== SIL);
   if(haftaVar){
     let birlesik = null;
@@ -1752,14 +1759,16 @@ function taskRow(t, date, opts={}){
 /* Kronometre durdurma (1 Aralık 2026): telefon süreyi kendisi EKLEMEZ; "bekleyen kayıt" bırakır, sunucu (functions/sayac.js) tam bir kez işler.
    Kayıt anında düz yazılır: Firestore onu telefonun hafızasındaki kuyruğa alır, uygulama hemen kapansa da kaybolmaz.
    Aynı sayacı iki cihaz/iki sekme kapatsa da anahtar (sayacın başlangıcı) aynı olduğundan süre bir kez eklenir. */
-function sayacKaydiGonder(id, key, rec){ const b = BASE.get(KOL(id)+"/"+id); if(b){ b.sayacBekleyen = {...(b.sayacBekleyen||{}), [key]: rec}; if("timer" in b) b.timer = null; }
-  if(window.ZK_ONZ) return;
-  updateDoc(doc(fdb,KOL(id),id), new FieldPath("sayacBekleyen", key), rec).catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); }
-function sayacDurdur(bitti){ let added = 0, ad = "", key = null, rec = null; const id = sid();
-  mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sayacParca(T.start, simdi(), kronTavan());
+function sayacKaydiGonder(id, key, rec){ const kol = KOL(id); rec = JSON.parse(JSON.stringify(rec)); /* tanımsız alan Firestore'da reddedilir */
+  const isle = () => { const b = BASE.get(kol+"/"+id); if(b){ b.sayacBekleyen = {...(b.sayacBekleyen||{}), [key]: rec}; if("timer" in b) b.timer = null; } };
+  if(window.ZK_ONZ){ isle(); return; }
+  /* BASE yalnız sunucu kabul ettikten sonra işlenir; reddedilirse normal kayıt yolu (persistDoc) sayacın kapanışını yeniden yazar (17 Aralık 2026) */
+  updateDoc(doc(fdb,kol,id), new FieldPath("sayacBekleyen", key), rec).then(isle).catch(e=>{ console.error(e); persistDoc(kol, id, 0); toast("Süre kaydedilemedi, tekrar deneniyor"); }); }
+function sayacDurdur(bitti, sifir){ let added = 0, ad = "", key = null, rec = null; const id = sid(); /* sifir: süre yazmadan kapat (unutulan sayaç) */
+  mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sifir ? {} : sayacParca(T.start, simdi(), kronTavan());
     added = Object.values(parca).reduce((a,m)=>a+m, 0);
     const tk = T.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(bitti){ it.done = true; it.doneAt = today(); } } }
-    rec = {parca, gorev: tk ? {id:tk.id, date:tk.date} : null, at: Math.round(simdi()), ders: timerDers(s) || null};
+    rec = {parca, gorev: tk ? {id:tk.id, ...(tk.date ? {date:tk.date} : {})} : null, at: Math.round(simdi()), ders: timerDers(s) || null};
     s.sayacBekleyen = {...(s.sayacBekleyen||{}), [key]: rec}; s.timer = null; s.timerSon = Math.round(simdi()); });
   if(rec) sayacKaydiGonder(id, key, rec);
   return {added, ad}; }
@@ -2471,8 +2480,8 @@ function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.se
 /* Kronometre otomatik kapanma (4 saat) */
 function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(simdi()-s.timer.start < kronTavan()*60000) return;
   if(s.timer.cid && s.timer.cid !== CIHAZ && simdi()-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
-  const d = trGun(s.timer.start); sayacDurdur(false); mutate(x=>{ x.kronOto = d; }); render(); toast(`Kronometre ${kronTavan()/60} saat açık kaldığı için kendiliğinden kapandı`); }
-function otoKapanmaKart(s){ if(!s.kronOto) return ""; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
+  const d = trGun(s.timer.start); sayacDurdur(false, true); mutate(x=>{ x.kronOto = d; x.kronOtoSifir = true; }); render(); toast(`Kronometre ${kronTavan()/60} saatten uzun açık kaldığı için kapatıldı · süre yazılmadı, çalıştığın süreyi ekle`); } /* 17 Aralık 2026 (koç): unutulan sayaca süre yazılmaz, öğrenci gerçek süreyi ekler */
+function otoKapanmaKart(s){ if(!s.kronOto) return ""; if(s.kronOtoSifir) return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kapatıldı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre çok uzun süre açık kaldığı için kapatıldı. O çalışma için süre yazılmadı; o gün çalıştığın süreyi ekle.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süre ekle</button><button class="btn sm" data-act="otoTamam">Tamam</button></div></div>`; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
 /* ---------- Koç sınıfta: "Zekeriya Hoca" kartı, koçun kronometresi, sınıf duyurusu ve koçun yıldızı ----------
    gruplar/{gid}/canli/koc: koçun çalışma durumu (koç yazar, üyeler okur). Sıralamaya ve ödüllere GİRMEZ (yalnız uyeler sıralanır).
    gruplar/{gid}.kocNot {metin, at} · .kocYildiz {uid, takma, not, at}: koç yazar; 7 gün görünür. */
@@ -5492,7 +5501,7 @@ document.addEventListener("click", e=>{
     case "avcins": { const a = S.avT, ilk = !a.cins; a.cins = v; if(ilk) Object.assign(a, CINS_ORNEK[v], {masa:a.masa||[]}); else if(!SAC_CINS[v].includes(a.sac)) a.sac = CINS_ORNEK[v].sac; if(v==="k") a.sakal = "yok"; else a.sacAks = "yok"; avYenile(); break; }
     case "avrast": { const r = L => L[Math.floor(Math.random()*L.length)], i = n => Math.floor(Math.random()*n); S.avT = {...S.avT, sacAks:S.avT.cins==="k" ? r(["yok","yok","toka","bant","kurdele"]) : "yok", ruh:r(AVK.ruh), detay:r(["yok","yok","cil","ben"]), ten:i(5), sac:r(SAC_CINS[S.avT.cins||"e"]), sacR:i(8), basR:i(8), giy:r(AVK.giy), gom:i(10), sakal:S.avT.cins==="k" ? "yok" : r(["yok","yok","hafif","biyik","keci","sakal"]), goz:r(AVK.goz), kas:r(AVK.kas), aks:r(["yok","yok","gozluk","yuvarlak","kulaklik"])}; avYenile(); break; }
     case "grfiltre": GR.filtre = v; render(); break;
-    case "otoTamam": mutate(x=>{ delete x.kronOto; }); render(); break;
+    case "otoTamam": mutate(x=>{ delete x.kronOto; delete x.kronOtoSifir; }); render(); break;
     case "grsil": if(confirm("Bu grup silinsin mi? Öğrencilerin kayıtları silinmez.")){ (async()=>{ try{ if(v===OTO_GRUP){ S.settings.otoSinif = false; saveSettings(); } await deleteDoc(doc(fdb,"gruplar",v)); closeSheet(); toast("Grup silindi"); }catch(e){ toast("Silinemedi"); } })(); } break;
     case "tstop": { const {added} = sayacDurdur(false); render(); toast(added>0?`+${fmtMin(added)} kaydedildi`:"1 dakikadan kısa süre kaydedilmedi"); break; }
     case "tgbasla": { const s0 = st(); if(s0 && s0.timer){ const r = sayacDurdur(false); if(r.added>0) toast(`Önceki sayaç durdu · +${fmtMin(r.added)}`); }
