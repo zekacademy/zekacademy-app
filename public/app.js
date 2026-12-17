@@ -463,7 +463,7 @@ const authMsg = e => ({ "auth/email-already-in-use":"Bu kullanıcı adı alınm�
 const fns = getFunctions(fbApp, "europe-west3");
 let SUNUCU_ISI = 0; /* süren sunucu işi (yükleme, karne okuma, soru çözme…): sürüm yenilemesi bunları kesmesin */
 const isTakip = p => { SUNUCU_ISI++; return p.finally(()=>{ SUNUCU_ISI--; }); };
-const callFn = (name, data) => window.ZK_ONZ && name!=="havuzGetir" ? Promise.reject(new Error("Önizlemede kullanılamaz")) : isTakip(httpsCallable(fns, name)(data)).then(r => r.data);
+const callFn = (name, data) => window.ZK_ONZ && name!=="havuzGetir" ? Promise.reject(new Error("Önizlemede kullanılamaz")) : isTakip(httpsCallable(fns, name, name==="destekSor" ? { timeout: 120000 } : undefined)(data)).then(r => r.data);
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let pushOk = null;
