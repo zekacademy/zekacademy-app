@@ -473,6 +473,14 @@ await sina("Kamp: son gün eksikli bitirilince telafi/kırmızı açılmaz; kır
   esit(acik, 0, "10. gün kilitli"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
+await sina("Kronometre: görev tarihi eksik, 4 saatten eski sayaç kendiliğinden kapanır ve yeni sayaç başlar (17 Ara 2026, Burak)", async () => {
+  const pg = await ac(); const eski = Date.now() - 21 * 3600e3;
+  await pg.evaluate(eski => { const db = JSON.parse(localStorage.getItem("mockDb")); db["students/demo1"].timer = { start: eski, task: { id: "yokboyle" } }; localStorage.setItem("mockDb", JSON.stringify(db)); }, eski);
+  await pg.reload(); await pg.waitForTimeout(2500);
+  const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  if (x.timer && x.timer.start === eski) throw new Error("eski sayaç kapanmadı");
+  if (pg.hata && pg.hata.length) throw new Error(pg.hata.join(" | "));
+});
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
