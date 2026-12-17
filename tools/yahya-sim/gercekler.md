@@ -57,3 +57,6 @@ Ek gerçekler (tur 1 sonrası doğrulandı)
 - 12. sınıf Temel Atma'da "Okulda" adımları paragraf ve 345 Start kitap bölümleridir, video yoktur.
 - Sınıfta öğrenciler arası mesajlaşma Yahya'nın bilgisinde yok; uydurmamalı.
 - Deneme grafiğinin ayrıntılı kullanımı Yahya'nın bilgisinde yok; uydurmamalı.
+- Temel Atma'nın 10. günü bitince Bugün ekranında "Temel Atma bitti · 45 Günde TYT'ye geç" butonu çıkar.
+- Blok rengi bitti işaretlenen adımlardan hesaplanır; kronometre süresi rengi etkilemez.
+- Yahya kademeli çalışır: zor mesajlar Sonnet'e gider; [ZOR] Haiku'nun devretmesidir, öğrenci görmez.
