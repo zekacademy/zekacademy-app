@@ -473,6 +473,18 @@ await sina("Kamp: son gün eksikli bitirilince telafi/kırmızı açılmaz; kır
   esit(acik, 0, "10. gün kilitli"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
+await sina("Kamp: Temel Atma'da 'Matematikte bu aşamayı geç' onayla 45 günlük kampın 1. gününe geçirir (17 Ara 2026)", async () => {
+  const pg = await kampAc();
+  await kampYaz(pg, "x.kamp = { durum:'mezun', kitap:'acil', surum:'mezun_acil', matNet:3, temel:{ gun:3, bas:'2026-12-15', adim:{}, gecis:{} } }; delete x.kamp.bas; delete x.kamp.gun;");
+  await pg.reload(); await pg.waitForTimeout(1500);
+  esit(await pg.locator("[data-act=kmtatla]").count(), 1, "buton görünür");
+  await pg.click("[data-act=kmtatla]"); await pg.waitForTimeout(400);
+  esit((await kampOku(pg)).kamp.temel.bitti, undefined, "onaysız geçmedi");
+  await pg.click(".sheet button[type=submit], form button[type=submit]"); await pg.waitForTimeout(600);
+  const k = (await kampOku(pg)).kamp; esit([!!k.temel.atla, !!k.temel.bitti, k.gun, !!k.bas], [true, true, 1, true], "45 günlük kamp başladı");
+  esit(await pg.locator("[data-act=kmtatla]").count(), 0, "buton kayboldu");
+  if (pg.hata.length) throw new Error(pg.hata.join(" | "));
+});
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
