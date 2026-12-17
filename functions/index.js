@@ -5,6 +5,7 @@ import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { sayacIsle, GUN_BAS_SAAT, trGun as trGunMs } from "./sayac.js";
+import { bekciKarar, bekciTavan, BEKCI_PAY_DK } from "./bekci.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -802,6 +803,21 @@ export const kampOdaAta = onDocumentCreated({ document: "kamp/{sid}", retry: fal
     tx.set(sayRef, { no }, { merge: true });
     tx.set(db.doc(`kamp/${sid}`), { oda: `oda${no}` }, { merge: true });
   });
+});
+/* Kronometre bekçisi (17 Aralık 2026): uygulamanın kapatamadığı, tavan + 30 dk'dan uzun açık kronometreyi süre yazmadan kapatır */
+export const kronometreBekci = onSchedule({ schedule: "*/30 * * * *", timeZone: TZ, retryCount: 0 }, async () => {
+  const simdi = Date.now(), tavan = bekciTavan((await db.doc("settings/main").get()).data() || {}), sinir = simdi - (tavan + BEKCI_PAY_DK) * 60000;
+  let kapanan = 0;
+  for (const kol of ["students", "kamp"]) {
+    const q = await db.collection(kol).where("timer.start", "<", sinir).get();
+    for (const d of q.docs) {
+      try { const ok = await db.runTransaction(async tx => { const g = await tx.get(d.ref); const u = bekciKarar(g.data(), Date.now(), tavan); if (!u) return false;
+          const args = []; Object.entries(u).forEach(([k, v]) => args.push(new FieldPath(...k.split(".")), v)); tx.update(d.ref, ...args); return true; });
+        if (ok) { kapanan++; logger.info("kronometre bekçisi kapattı", kol, d.id); } }
+      catch (e) { logger.warn("kronometre bekçisi", kol, d.id, e.message); }
+    }
+  }
+  if (kapanan) logger.info("kronometre bekçisi", kapanan);
 });
 /* Kamp öğrencisinin kronometresi aynı kurallarla (12 Aralık 2026) */
 export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 10, retry: false }, async (e) => sayacIsleOlay(e));
