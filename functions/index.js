@@ -864,7 +864,9 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) }];
   const c = await claude(DESTEK_MODEL, mesajlar, DESTEK_MAX, sistem, 1);
   await yahyaHarcama("ogrenci", c.usage);
-  const yc = destekCevapIsle(c.text), { etiket, ilet, iade, kriz, sessiz } = yc;
+  const yc = destekCevapIsle(c.text), { etiket, iade, kriz, sessiz } = yc;
+  /* Yahya "ilettim" dediyse ama etiketi unuttuysa yine de iletilir: öğrenciye söylenen her zaman doğru olsun */
+  const ilet = yc.ilet || (yc.iletDedi && !iade && !kriz && !sessiz ? "Öğrencinin mesajı: " + yeniSoru.slice(0, 240) : "");
   const cevap = sessiz ? "" : yc.cevap || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
   /* Öğrenci Hoca'ya yazdıysa Yahya araya girmez: mesaj Hoca'ya gider (kriz ve iade hariç) */
   if (sessiz) {
@@ -879,11 +881,18 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
     const r = await pushTo(tokens, `💸 İADE TALEBİ · ${String(k.name || "Öğrenci")}`, son.slice(0, 140), "/?ac=bildirim", mid);
     await kocBildirimDurum("Kamp iade talebi", tokens, r, mid);
   } else if (!kriz && (ilet || etiket === "sikayet" || etiket === "ozel")) { /* Yahya önemli sorunu koça iletir (öğrenci kendisi iletemez) */
-    const son = mesajlar[mesajlar.length - 1].content.slice(0, 600), ozet = ilet || ((etiket === "sikayet" ? "Şikâyet: " : "Özel durum: ") + son);
-    await db.collection("notifs").add({ type: "destek", sid: uid, name: k.name || "", metin: ozet.slice(0, 600), soru: son, at: new Date().toISOString(), read: false });
-    const tokens = await coachTokens(), mid = yeniMid();
-    const r = await pushTo(tokens, `🔔 Yahya · ${String(k.name || "Öğrenci")}`, ozet.slice(0, 160), "/?ac=bildirim", mid);
-    await kocBildirimDurum("Kamp destek", tokens, r, mid);
+    const son = mesajlar[mesajlar.length - 1].content.slice(0, 600), ozet = ilet || ((etiket === "sikayet" ? "Şikâyet: " : "Özel durum: ") + son), an = new Date().toISOString();
+    /* Aynı öğrenciden 3 saat içinde gelen ek iletmeler, koç önceki bildirimi henüz okumadıysa tek bildirimde birleşir (17 Aralık 2026) */
+    const sonI = d.sonIlet || {}; let nid = "";
+    if (sonI.id && Date.now() - Date.parse(sonI.at || 0) < 3 * 3600e3) { try { const nr = db.doc(`notifs/${sonI.id}`), nd = await nr.get();
+      if (nd.exists && nd.data().read === false && nd.data().sid === uid) { await nr.update({ metin: (String(nd.data().metin || "") + "\n+ " + ozet).slice(-1200), soru: son, at: an }); nid = sonI.id; } } catch (e) { logger.warn("ilet birleştir", e.message); } }
+    if (!nid) {
+      nid = (await db.collection("notifs").add({ type: "destek", sid: uid, name: k.name || "", metin: ozet.slice(0, 600), soru: son, at: an, read: false })).id;
+      const tokens = await coachTokens(), mid = yeniMid();
+      const r = await pushTo(tokens, `🔔 Yahya · ${String(k.name || "Öğrenci")}`, ozet.slice(0, 160), "/?ac=bildirim", mid);
+      await kocBildirimDurum("Kamp destek", tokens, r, mid);
+    }
+    await ref.set({ sonIlet: { id: nid, at: an } }, { merge: true });
   }
   if (kriz) { /* kriz belirtisi: koça hemen, öncelikli bildirim */
     const son = mesajlar[mesajlar.length - 1].content.slice(0, 600);

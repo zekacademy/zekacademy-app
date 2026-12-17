@@ -21,7 +21,10 @@ jobs:
       - run: |
           T=$(head -1 tools/yahya-sim/calistir.txt | tr -d "[:space:]")
           if [ "$T" = tani ]; then node tools/yahya-sim/tani.mjs; exit 0; fi
-          for t in ${T//,/ }; do node tools/yahya-sim/sim.mjs "$t" & done; wait
+          for t in ${T//,/ }; do
+            if [[ "$t" == *@* ]]; then YAHYA_MODEL="claude-${t#*@}-5-5" node tools/yahya-sim/sim.mjs "${t%@*}" &
+            else node tools/yahya-sim/sim.mjs "$t" & fi
+          done; wait
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - run: |
