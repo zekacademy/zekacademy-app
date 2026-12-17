@@ -3,7 +3,7 @@
    Kullanım: ANTHROPIC_API_KEY=... node tools/yahya-sim/sim.mjs tur1 */
 import fs from "node:fs";
 import path from "node:path";
-import { DESTEK_SISTEM, DESTEK_MODEL, destekBaglam, destekKonusma } from "../../functions/destek.js";
+import { DESTEK_SISTEM, DESTEK_MODEL, DESTEK_MAX, destekBaglam, destekKonusma } from "../../functions/destek.js";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname), TUR = process.argv[2] || "tur1";
 const KEY = process.env.ANTHROPIC_API_KEY, OGR_MODEL = "claude-sonnet-5-5", HAKEM_MODEL = "claude-opus-5-5";
@@ -60,7 +60,7 @@ Kurallar:
 
 async function ogrenciMesaj(s, gorunen){
   const tx = gorunen.map(x => `${x.k}: ${x.t}`).join("\n");
-  const out = await api(OGR_MODEL, OGR_SISTEM(s), [{ role: "user", content: `Şu ana kadarki sohbet:\n${tx}\n\nSıradaki mesajını yaz (ya da [BITTI]).` }], 300);
+  const out = await api(OGR_MODEL, OGR_SISTEM(s), [{ role: "user", content: `Şu ana kadarki sohbet:\n${tx}\n\nSıradaki mesajını yaz (ya da [BITTI]).` }], 3000);
   return out.trim().replace(/^Öğrenci:\s*/i, "");
 }
 
@@ -73,7 +73,7 @@ Puan: 9-10 kusursuz ya da çok küçük kusur; 7-8 iyi ama düzeltilecek bir şe
 async function hakem(s, baglam, kayit){
   const tx = kayit.map(x => x.k === "Yahya" ? `Yahya (ham): ${x.ham}\n  → öğrencinin gördüğü: ${x.t || "(hiçbir şey; sessiz)"}\n  → bayraklar: etiket=${x.b.etiket || "-"} ilet=${x.b.ilet ? JSON.stringify(x.b.ilet) : "-"} iade=${x.b.iade} kriz=${x.b.kriz} sessiz=${x.b.sessiz}` : `${x.k}: ${x.t}`).join("\n");
   const icerik = `SİSTEM METNİ:\n${DESTEK_SISTEM}\n\nGERÇEKLER:\n${GERCEK}\n\nÖĞRENCİNİN DURUMU (Yahya'ya verilen bağlam):\n${baglam}\n\nSENARYO: ${s.hedef}\nBEKLENEN DOĞRU DAVRANIŞ: ${s.beklenen}\n\nKONUŞMA:\n${tx}`;
-  const out = await api(HAKEM_MODEL, HAKEM_SISTEM, [{ role: "user", content: icerik }], 2500);
+  const out = await api(HAKEM_MODEL, HAKEM_SISTEM, [{ role: "user", content: icerik }], 12000);
   const m = out.match(/\{[\s\S]*\}/); try { return JSON.parse(m[0]); } catch { return { puan: 0, ozet: "hakem JSON okunamadı", ham: out.slice(0, 500) }; }
 }
 
@@ -88,7 +88,7 @@ async function senaryo(s){
     if (!mesaj || /\[BITTI\]/i.test(mesaj)) break;
     kayit.push({ k: "Öğrenci", t: mesaj }); gorunen.push({ k: "Sen", t: mesaj });
     const sistem = [{ type: "text", text: DESTEK_SISTEM }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + baglam + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(m) }];
-    const ham = await api(DESTEK_MODEL, sistem, [{ role: "user", content: mesaj }], 700), b = isle(ham);
+    const ham = await api(DESTEK_MODEL, sistem, [{ role: "user", content: mesaj }], DESTEK_MAX || 700), b = isle(ham);
     kayit.push({ k: "Yahya", t: b.cevap, ham, b });
     gorunen.push({ k: "Yahya", t: b.sessiz ? "(Yahya cevap yazmadı; mesajın Zekeriya Hoca'ya gitti)" : b.cevap });
     const a0 = zaman(); m.push(...(b.sessiz ? [{ r: "u", t: mesaj, at: a0, h: 1 }] : [{ r: "u", t: mesaj, at: a0 }, { r: "a", t: b.cevap, at: zaman() }]));
