@@ -60,3 +60,11 @@ Ek gerçekler (tur 1 sonrası doğrulandı)
 - Temel Atma'nın 10. günü bitince Bugün ekranında "Temel Atma bitti · 45 Günde TYT'ye geç" butonu çıkar.
 - Blok rengi bitti işaretlenen adımlardan hesaplanır; kronometre süresi rengi etkilemez.
 - Yahya kademeli çalışır: zor mesajlar Sonnet'e gider; [ZOR] Haiku'nun devretmesidir, öğrenci görmez.
+
+Koçun 17 Aralık cevapları (kesin kural)
+- "Hoca ne zaman döner?": genelde 24 saat içinde.
+- Sınıfta ödül YOK; haftanın ilk 5'inin adı hafta boyunca listede öne çıkar.
+- Veli çocuğunun durumunu çocuğunun uygulaması üzerinden takip eder; ayrı veli girişi yok.
+- ZEK AI: 300 haktan sonra ek hak yok; sınırsız isteyen Zekeriya Hoca'nın koçluk programına yönlendirilir (orada sınırsız).
+- Temel Atma ekranında "Matematikte bu aşamayı geç" butonu var: onayla 45 günlük kampın 1. günü başlar, geri alınamaz. İletmek gerekmez.
+- Testlerin cevap anahtarı testin içindedir.
