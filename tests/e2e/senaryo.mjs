@@ -473,6 +473,21 @@ await sina("Kamp: son gün eksikli bitirilince telafi/kırmızı açılmaz; kır
   esit(acik, 0, "10. gün kilitli"); esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
+await sina("Kronometre: eksik kaydedilmiş sayaç (görev tarihi yok) Durdur ile kapanır ve süresi yazılır (17 Ara 2026, Burak)", async () => {
+  const pg = await ac(); const bas = Date.now() - 25 * 60000;
+  await pg.evaluate(bas => { const db = JSON.parse(localStorage.getItem("mockDb")); db["students/demo1"].timer = { start: bas, task: { id: "yokboyle" } }; localStorage.setItem("mockDb", JSON.stringify(db)); }, bas);
+  await pg.reload(); await pg.waitForTimeout(1800);
+  await act(pg, "tstop"); await pg.waitForTimeout(2500);
+  const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  if (x.timer) throw new Error("sayaç kapanmadı: " + JSON.stringify(x.timer));
+  const k = String(bas); if (!((x.sayacIslenen || {})[k] || (x.sayacBekleyen || {})[k])) throw new Error("kapanış kaydı yok");
+});
+await sina("Kronometre: çalışan sayaç değiştirilince sunucuya bütün olarak yazılır, alanları düşmez", async () => {
+  const pg = await ac();
+  await act(pg, "tstart"); await pg.waitForTimeout(1200); await act(pg, "tstop"); await pg.waitForTimeout(300); await act(pg, "tstart"); await pg.waitForTimeout(2500);
+  const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  if (!x.timer || !x.timer.cid || !x.timer.cihaz) throw new Error("sayaç eksik: " + JSON.stringify(x.timer));
+});
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
