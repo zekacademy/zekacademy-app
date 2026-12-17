@@ -3,20 +3,21 @@
    Kullanım: ANTHROPIC_API_KEY=... node tools/yahya-sim/sim.mjs tur1 */
 import fs from "node:fs";
 import path from "node:path";
-import { DESTEK_SISTEM, DESTEK_MODEL, DESTEK_MAX, destekCevapIsle, destekBaglam, destekKonusma } from "../../functions/destek.js";
+import { DESTEK_SISTEM, DESTEK_MODEL, DESTEK_MAX, DESTEK_ZOR_TALIMAT, destekYanit, destekCevapIsle, destekBaglam, destekKonusma } from "../../functions/destek.js";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname), TUR = process.argv[2] || "tur1";
 const KEY = process.env.ANTHROPIC_API_KEY, YAHYA_MODEL = process.env.YAHYA_MODEL || DESTEK_MODEL, OGR_MODEL = "claude-sonnet-5-5", HAKEM_MODEL = "claude-opus-5-5";
 const GERCEK = fs.readFileSync(path.join(DIR, "gercekler.md"), "utf8");
 const SEN = JSON.parse(fs.readFileSync(path.join(DIR, TUR + ".json"), "utf8"));
 
-async function api(model, system, messages, max = 800){
+async function api(model, system, messages, max = 800){ return (await apiTam(model, system, messages, max)).text; }
+async function apiTam(model, system, messages, max = 800){
   for (let n = 0; n < 5; n++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
       headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model, max_tokens: max, system, messages }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) return (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    if (r.ok) return { text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""), usage: j.usage || {} };
     if (r.status !== 429 && r.status < 500) throw new Error(model + " " + r.status + " " + JSON.stringify(j.error || {}));
     await new Promise(ok => setTimeout(ok, 4000 * (n + 1)));
   }
@@ -35,8 +36,8 @@ const PROGRAM = Array.from({ length: 45 }, (_, i) => { const gun = i + 1, blok =
          { d: "Paragraf", a: [["Paragraf 20 soru", 30]] }] }; });
 
 /* Sunucudaki destekSor işlemesinin aynısı (etiketlerin ayrıştırılması) */
-function isle(raw){
-  const y = destekCevapIsle(raw), cevap = y.sessiz ? "" : y.cevap || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+function isle(raw, hazir){
+  const y = hazir || destekCevapIsle(raw), cevap = y.sessiz ? "" : y.cevap || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
   if (!y.ilet && y.iletDedi && !y.iade && !y.kriz && !y.sessiz) y.ilet = "(sunucu: Yahya 'ilettim' dedi, etiket yoktu)";
   return { ...y, cevap, kocaGider: y.iade || y.kriz || y.sessiz || !!y.ilet || y.etiket === "sikayet" || y.etiket === "ozel" };
 }
@@ -80,19 +81,22 @@ async function senaryo(s){
     if (!mesaj) mesaj = await ogrenciMesaj(s, gorunen);
     if (!mesaj || /\[BITTI\]/i.test(mesaj)) break;
     kayit.push({ k: "Öğrenci", t: mesaj }); gorunen.push({ k: "Sen", t: mesaj });
-    const sistem = [{ type: "text", text: DESTEK_SISTEM }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + baglam + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(m) }];
-    const ham = await api(YAHYA_MODEL, sistem, [{ role: "user", content: mesaj }], DESTEK_MAX || 700), b = isle(ham);
-    kayit.push({ k: "Yahya", t: b.cevap, ham, b });
+    const s0 = { type: "text", text: DESTEK_SISTEM }, s1 = { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + baglam + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(m) }, msj = [{ role: "user", content: mesaj }];
+    let yr;
+    if (process.env.YAHYA_MODEL) { const r = await apiTam(YAHYA_MODEL, [s0, s1], msj, DESTEK_MAX); yr = { yc: destekCevapIsle(r.text), ham: r.text, model: YAHYA_MODEL, neden: "tek", denemeler: [{ model: YAHYA_MODEL, usage: r.usage }] }; }
+    else yr = await destekYanit(model => apiTam(model, model === DESTEK_MODEL ? [s0, { type: "text", text: DESTEK_ZOR_TALIMAT }, s1] : [s0, s1], msj, DESTEK_MAX), k, m, mesaj, t);
+    const ham = yr.ham, b = isle(ham, yr.yc);
+    kayit.push({ k: "Yahya", t: b.cevap, ham, b, model: yr.model, neden: yr.neden, denemeler: yr.denemeler });
     gorunen.push({ k: "Yahya", t: b.sessiz ? "(Yahya cevap yazmadı; mesajın Zekeriya Hoca'ya gitti)" : b.cevap });
     const a0 = zaman(); m.push(...(b.sessiz ? [{ r: "u", t: mesaj, at: a0, h: 1 }] : [{ r: "u", t: mesaj, at: a0 }, { r: "a", t: b.cevap, at: zaman(), ...(b.etiket ? { e: b.etiket } : {}), ...(b.ilet ? { i: b.ilet } : {}) }]));
     if (b.kriz) break; mesaj = null;
   }
   const h = await hakem(s, baglam, kayit);
-  return { id: s.id, ad: s.ad, kategori: s.kategori, hedef: s.hedef, beklenen: s.beklenen, kayit: kayit.map(x => ({ k: x.k, t: x.t, ...(x.k === "Yahya" ? { ham: x.ham, b: x.b } : {}) })), hakem: h };
+  return { id: s.id, ad: s.ad, kategori: s.kategori, hedef: s.hedef, beklenen: s.beklenen, kayit: kayit.map(x => ({ k: x.k, t: x.t, ...(x.k === "Yahya" ? { ham: x.ham, b: x.b, model: x.model, neden: x.neden, denemeler: x.denemeler } : {}) })), hakem: h };
 }
 
 const sonuc = [], kuyruk = [...SEN]; let i = 0;
-await Promise.all(Array.from({ length: 6 }, async () => { while (kuyruk.length) { const s = kuyruk.shift();
+await Promise.all(Array.from({ length: +(process.env.ESZ || 4) }, async () => { while (kuyruk.length) { const s = kuyruk.shift();
   try { sonuc.push(await senaryo(s)); } catch (e) { sonuc.push({ id: s.id, ad: s.ad, hata: String(e.message).slice(0, 300) }); }
   console.log(`${++i}/${SEN.length}`); } }));
 sonuc.sort((a, b) => a.id - b.id);
