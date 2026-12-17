@@ -470,7 +470,7 @@ const authMsg = e => ({ "auth/email-already-in-use":"Bu kullanıcı adı alınm�
 const fns = getFunctions(fbApp, "europe-west3");
 let SUNUCU_ISI = 0; /* süren sunucu işi (yükleme, karne okuma, soru çözme…): sürüm yenilemesi bunları kesmesin */
 const isTakip = p => { SUNUCU_ISI++; return p.finally(()=>{ SUNUCU_ISI--; }); };
-const callFn = (name, data) => window.ZK_ONZ && name!=="havuzGetir" ? Promise.reject(new Error("Önizlemede kullanılamaz")) : isTakip(httpsCallable(fns, name)(data)).then(r => r.data);
+const callFn = (name, data) => window.ZK_ONZ && name!=="havuzGetir" ? Promise.reject(new Error("Önizlemede kullanılamaz")) : isTakip(httpsCallable(fns, name, name==="destekSor" ? { timeout: 120000 } : undefined)(data)).then(r => r.data);
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let pushOk = null;
@@ -1033,7 +1033,7 @@ function kmTemel(s){ const K = kmK(s); kmTemelYukle(K); const T = K.temel || {},
     return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${sec===gun?"":"disabled"} data-act="kmtisle" data-id="${id}" role="checkbox" aria-checked="${ok}" aria-label="${esc(a[0])}"></button>
       <div class="kmat">${href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener">${esc(a[0])}</a>` : `<span>${esc(a[0])}</span>`}${yt && href ? `<a class="kmkapak" href="${href}" target="_blank" rel="noopener" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></a>` : ""}${/hata defter/i.test(a[0]) ? `<button type="button" class="kmvid kmhd" data-act="go" data-v="sorular">${icon("checkc","xs")} Hata defterini aç</button>` : /zek ai/i.test(a[0]) ? `<button type="button" class="kmvid" data-act="go" data-v="socoz">${icon("sparkle","xs")} ZEK AI'a sor</button>` : ""}</div><div class="kmsag"><em>${fmtMin(+a[1])}</em></div></div>`; };
   return `${kmUstBar(s, "Temel Atma Kampı", `${gun}. gün / 10 · matematik + paragraf`)}<div class="page kmpage">
-    <div class="card kmtemelust"><div class="kmtgs">${nokta}</div><p class="small muted" style="margin:10px 0 0">10 gün boyunca matematiğin temelini sıfırdan kuruyoruz; her gün 20 paragraf sorusuyla başlıyoruz. 5. ve 10. gün eksik kapatma günü. 10. günü bitirince <b>45 Günde TYT</b> kampının 1. gününe geçersin.</p></div>
+    <div class="card kmtemelust"><div class="kmtgs">${nokta}</div><p class="small muted" style="margin:10px 0 0">10 gün boyunca matematiğin temelini sıfırdan kuruyoruz; her gün 20 paragraf sorusuyla başlıyoruz. 5. ve 10. gün eksik kapatma günü. 10. günü bitirince <b>45 Günde TYT</b> kampının 1. gününe geçersin.</p><button type="button" class="btn sm kmtatla" data-act="kmtatla">Matematikte bu aşamayı geç</button></div>
     ${!g ? `<div class="card"><p class="muted" style="margin:0">${esc(KTM.hata || "Program yükleniyor…")}</p></div>` : `
     <div class="card"><div class="kmtgbas"><div><small>${sec}. gün${g.tip==="D" ? " · eksik kapatma" : ""}</small><h2>${esc(g.baslik)}</h2></div><div class="kmtyz"><b>%${yuzde}</b><small>${bit}/${L.length} adım</small></div></div>${g.giris ? `<p class="small muted" style="margin:6px 0 0">${esc(g.giris)}</p>` : ""}</div>
     ${g.b.map((b, bi) => `<div class="card kmblok"><h3 class="kogh">${/^(Okulda|Evde) · /.test(b.d||"") ? `<span class="kmyer ${/^Okulda/.test(b.d)?"ok":"ev"}">${/^Okulda/.test(b.d)?"Okulda":"Evde"}</span> ` : ""}${esc(kmBlokAdi(b.d))}</h3>${b.a.map((a, ai) => adim(a, bi, ai)).join("")}${b.n ? `<div class="kmnot"><img src="/zekeriya.jpg" alt="" width="28" height="28"><p><b>Zekeriya Hoca:</b> ${esc(b.n)}</p></div>` : ""}</div>`).join("")}
@@ -1319,6 +1319,7 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
     case "kmtisle": kmTemelIsle(b.dataset.id); return true;
     case "kmtgun": S.kmTg = +b.dataset.v || null; render(); window.scrollTo(0,0); return true;
     case "kmtgec": kmTemelGec(s); return true;
+    case "kmtatla": kmOnay("Temel Atma'yı geç", "Temel Atma'yı bırakıp 45 Günde TYT kampının 1. gününe geçiyorsun. Bu geri alınamaz. Matematik netin gerçekten 5'in altındaysa önce Temel Atma'yı bitirmeni öneririm.", "Geç", () => { kmYaz(K2 => { const T2 = K2.temel; if(!T2) return; T2.bitti = today(); T2.atla = today(); K2.bas = today(); K2.gun = 1; }); S.kmTg = null; window.scrollTo(0,0); toast("45 Günde TYT'nin 1. günü başladı."); }); return true; /* 17 Ara 2026: netini yanlış girenler için (koç) */
     case "kmkitapbekle": kmYaz(K => { if(!K.kitapBekle) K.kitapBekle = nowISO(); }); toast("Tamam. Kitapların gelince Kampa başla'ya bas, 1. gün o gün başlar."); return true;
     case "kmyeniden": KP.hataAt = 0; KP.surum = null; render(); return true;
     case "kmfoyindir": { const [kod, dosya] = String(v||"").split("/"); if(kod && dosya) kmFoyIndir(kod, dosya); return true; }
@@ -1440,7 +1441,7 @@ function kmkYol(x){ const K = x.kamp || {}, sp = x.siparis ? (KMK.sip[x.siparis]
   A.push({ad:"Uygulamaya ilk giriş", ok:!!ilk, z: ilk.length === 10 ? kmkTarih(ilk) : zt(ilk)});
   A.push({ad:"Kendi şifresini belirledi", ok:!x.ilkSifre});
   if(K.kitapBekle || (!K.bas && !K.temel && ilk)) A.push({ad:"Kitaplar", ok:!!(K.bas || K.temel), z: K.kitapBekle ? "bekliyor · " + zt(K.kitapBekle) : "", bilgi: K.kitapBekle && !K.bas && !K.temel ? "Kitaplarının gelmesini bekliyor" : ""});
-  if(K.temel) A.push({ad:"Temel Atma (10 gün, net 5 altı)", ok:!!K.temel.bitti, z: K.temel.bitti ? `bitti · ${kmkTarih(K.temel.bitti)}` : `${kmkTarih(K.temel.bas)} başladı · şu an ${+K.temel.gun||1}. gün`});
+  if(K.temel) A.push({ad:"Temel Atma (10 gün, net 5 altı)", ok:!!K.temel.bitti, z: K.temel.atla ? `öğrenci atladı · ${kmkTarih(K.temel.atla)}` : K.temel.bitti ? `bitti · ${kmkTarih(K.temel.bitti)}` : `${kmkTarih(K.temel.bas)} başladı · şu an ${+K.temel.gun||1}. gün`});
   A.push({ad:"Kampa başladı", ok:!!K.bas, z: K.bas ? `${kmkTarih(K.bas)} · şu an ${K.gun||1}. gün` : ""});
   const cur = A.findIndex(a => !a.ok && !a.yumusak);
   return `<div class="card"><h3 class="kogh">Başlangıç yolu</h3><p class="muted small" style="margin:-4px 0 10px">${cur < 0 ? "Bütün adımlar tamam, kampta." : `Şu an: <b>${esc(A[cur].ad)}</b> adımında`}</p><ol class="kmkyol">${A.map((a, i) => `<li class="${a.ok ? "ok" : i === cur ? "su" : a.yumusak ? "yum" : ""}"><span class="kmkyi">${a.ok ? "✓" : i === cur ? "●" : ""}</span><div><b>${esc(a.ad)}</b>${a.z ? `<small>${esc(a.z)}</small>` : !a.ok ? `<small>${i === cur ? "bekleniyor" : a.yumusak ? "gönderilmedi" : "—"}</small>` : ""}${a.uyar ? `<small style="color:var(--bad)">${esc(a.uyar)}</small>` : ""}${a.bilgi ? `<small style="color:#D97706">${esc(a.bilgi)}</small>` : ""}</div></li>`).join("")}</ol></div>`; }
