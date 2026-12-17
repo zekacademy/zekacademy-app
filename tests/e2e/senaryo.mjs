@@ -159,9 +159,11 @@ await sina("Deneme: pencere açıkken uygulamadan çıkıp dönünce de deneme k
 await sina("Kronometre: gün sınırını (04.00) geçen süre iki güne bölünür", async () => {
   const pg = await ac(), t = await bugun(pg);
   const dun = await pg.evaluate(t => { const x = new Date(t + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); }, t);
-  const g0 = { ...((await sunucuOku(pg)).gunluk || {}) }; await sayacBaslat(pg, 40, true); /* 4 saati aştığı için kendiliğinden de kapanabilir; sonuç aynı olmalı */
+  const g0 = { ...((await sunucuOku(pg)).gunluk || {}) }; await sayacBaslat(pg, 40, true);
   const bugunDk = await pg.evaluate(() => { const g = new Date(Date.now() - 4 * 3600e3); g.setHours(4, 0, 0, 0); return Math.min(200, Math.round((Date.now() - g.getTime()) / 60000)); });
   await act(pg, "tstop"); await pg.waitForTimeout(1500); const s = await sunucuOku(pg);
+  /* 17 Aralık 2026: 4 saati aşan (unutulmuş) sayaca süre yazılmaz; test saatine göre bu yol da sınanır */
+  if (40 + bugunDk >= 240) { esit([s.gunluk[dun] || 0, s.gunluk[t] || 0], [g0[dun] || 0, g0[t] || 0], "4 saati aşan sayaca süre yazılmadı"); await pg.context().close(); return; }
   esit(s.gunluk[dun], (g0[dun] || 0) + 40, "dünkü kısım");
   if (Math.abs(s.gunluk[t] - ((g0[t] || 0) + bugunDk)) > 1) throw new Error(`bugünkü kısım: ${s.gunluk[t]} / beklenen ${(g0[t] || 0) + bugunDk}`);
   await pg.context().close();
@@ -487,6 +489,16 @@ await sina("Kronometre: çalışan sayaç değiştirilince sunucuya bütün olar
   await act(pg, "tstart"); await pg.waitForTimeout(1200); await act(pg, "tstop"); await pg.waitForTimeout(300); await act(pg, "tstart"); await pg.waitForTimeout(2500);
   const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
   if (!x.timer || !x.timer.cid || !x.timer.cihaz) throw new Error("sayaç eksik: " + JSON.stringify(x.timer));
+});
+await sina("Kronometre: 4 saatten uzun unutulan sayaç süre yazılmadan kapanır, 'Süre ekle' kartı çıkar (17 Ara 2026, koçun kararı)", async () => {
+  const pg = await ac(); const bas = Date.now() - 6 * 3600e3;
+  const g0 = await pg.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("mockDb"))["students/demo1"].gunluk || {}));
+  await pg.evaluate(bas => { const db = JSON.parse(localStorage.getItem("mockDb")); db["students/demo1"].timer = { start: bas, cihaz: "telefon", cid: "baska" }; localStorage.setItem("mockDb", JSON.stringify(db)); }, bas);
+  await pg.reload(); await pg.waitForTimeout(3000);
+  const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  if (x.timer) throw new Error("sayaç kapanmadı");
+  esit(JSON.stringify(x.gunluk || {}), g0, "süre yazılmadı");
+  esit([!!x.kronOto, x.kronOtoSifir], [true, true], "kart bilgisi");
 });
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }

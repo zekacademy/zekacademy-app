@@ -1763,8 +1763,8 @@ function sayacKaydiGonder(id, key, rec){ const kol = KOL(id); rec = JSON.parse(J
   if(window.ZK_ONZ){ isle(); return; }
   /* BASE yalnız sunucu kabul ettikten sonra işlenir; reddedilirse normal kayıt yolu (persistDoc) sayacın kapanışını yeniden yazar (17 Aralık 2026) */
   updateDoc(doc(fdb,kol,id), new FieldPath("sayacBekleyen", key), rec).then(isle).catch(e=>{ console.error(e); persistDoc(kol, id, 0); toast("Süre kaydedilemedi, tekrar deneniyor"); }); }
-function sayacDurdur(bitti){ let added = 0, ad = "", key = null, rec = null; const id = sid();
-  mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sayacParca(T.start, simdi(), kronTavan());
+function sayacDurdur(bitti, sifir){ let added = 0, ad = "", key = null, rec = null; const id = sid(); /* sifir: süre yazmadan kapat (unutulan sayaç) */
+  mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sifir ? {} : sayacParca(T.start, simdi(), kronTavan());
     added = Object.values(parca).reduce((a,m)=>a+m, 0);
     const tk = T.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(bitti){ it.done = true; it.doneAt = today(); } } }
     rec = {parca, gorev: tk ? {id:tk.id, ...(tk.date ? {date:tk.date} : {})} : null, at: Math.round(simdi()), ders: timerDers(s) || null};
@@ -2479,7 +2479,7 @@ function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.se
 /* Kronometre otomatik kapanma (4 saat) */
 function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(simdi()-s.timer.start < kronTavan()*60000) return;
   if(s.timer.cid && s.timer.cid !== CIHAZ && simdi()-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
-  const d = trGun(s.timer.start); sayacDurdur(false); mutate(x=>{ x.kronOto = d; delete x.kronOtoSifir; }); render(); toast(`Kronometre ${kronTavan()/60} saat açık kaldığı için kendiliğinden kapandı`); }
+  const d = trGun(s.timer.start); sayacDurdur(false, true); mutate(x=>{ x.kronOto = d; x.kronOtoSifir = true; }); render(); toast(`Kronometre ${kronTavan()/60} saatten uzun açık kaldığı için kapatıldı · süre yazılmadı, çalıştığın süreyi ekle`); } /* 17 Aralık 2026 (koç): unutulan sayaca süre yazılmaz, öğrenci gerçek süreyi ekler */
 function otoKapanmaKart(s){ if(!s.kronOto) return ""; if(s.kronOtoSifir) return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kapatıldı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre çok uzun süre açık kaldığı için kapatıldı. O çalışma için süre yazılmadı; o gün çalıştığın süreyi ekle.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süre ekle</button><button class="btn sm" data-act="otoTamam">Tamam</button></div></div>`; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
 /* ---------- Koç sınıfta: "Zekeriya Hoca" kartı, koçun kronometresi, sınıf duyurusu ve koçun yıldızı ----------
    gruplar/{gid}/canli/koc: koçun çalışma durumu (koç yazar, üyeler okur). Sıralamaya ve ödüllere GİRMEZ (yalnız uyeler sıralanır).
