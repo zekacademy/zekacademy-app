@@ -15,7 +15,7 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
-import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
+import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -470,8 +470,8 @@ export const soruTakip = onCall({ timeoutSeconds: 120, maxInstances: 5 }, async 
   if (!x.koc && ((k.takip || {})[date] || 0) >= c.takipGunluk) throw new HttpsError("resource-exhausted", "takip");
   if ((g.dolar || 0) >= c.tavan) throw new HttpsError("resource-exhausted", "butce");
   const istek = [{ type: "text", text: takipIstegi(tur, d.baglam, d.metin, Number(d.adim) || 1) }];
-  let a = await claude(c.modelKolay, istek, tur === "benzer" ? 1500 : 800), dolar = maliyet(c, "kolay", a.usage);
-  if (!a.text.trim()) { logger.warn("takip boş yanıt", tur, a.stop); a = await claude(c.modelZor, istek, tur === "benzer" ? 1500 : 900); dolar += maliyet(c, "zor", a.usage); } /* boş geldiyse güçlü model */
+  let a = await claude(c.modelKolay, istek, tur === "benzer" ? 3000 : 2500), dolar = maliyet(c, "kolay", a.usage);
+  if (!a.text.trim()) { logger.warn("takip boş yanıt", tur, a.stop); a = await claude(c.modelZor, istek, tur === "benzer" ? 3000 : 2500); dolar += maliyet(c, "zor", a.usage); } /* boş geldiyse güçlü model */
   await aiKaydet(x, { dolar, takip: 1 });
   if (!a.text.trim()) throw new HttpsError("unavailable", "bos-yanit");
   /* Takip soruları da çözüm kaydına eklenir (öğrenci geri dönünce ve koç bakınca görsün) */
@@ -862,7 +862,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Yarın yine yazabilirsin; Zekeriya Hoca konuşmalarını okuyor.`);
   const program = await kampProgramOku((k.kamp || {}).surum);
   const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) }];
-  const c = await claude(DESTEK_MODEL, mesajlar, 700, sistem, 1);
+  const c = await claude(DESTEK_MODEL, mesajlar, DESTEK_MAX, sistem, 1);
   await yahyaHarcama("ogrenci", c.usage);
   let cevap = String(c.text || "").trim();
   const em = cevap.match(/\[ETIKET:\s*([a-zçğıöşü]+)\]\s*$/i), etiket = em ? em[1].toLowerCase().slice(0, 12) : "";
@@ -1056,7 +1056,7 @@ export const yahyaKoc = onCall({ timeoutSeconds: 90, memory: "512MiB", maxInstan
   const iletiler = ns.docs.map(d => d.data()).filter(n => (n.at || "") >= hafta).sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   const veri = yahyaKocVeri(ks.docs, ds.docs, iletiler, istanbulNow().date);
   const sistem = [{ type: "text", text: YAHYA_KOC_SISTEM }, { type: "text", text: "VERİ\n" + veri.slice(0, 60000) }];
-  const c = await claude("claude-sonnet-5-5", mesajlar, 900, sistem, 1);
+  const c = await claude("claude-sonnet-5-5", mesajlar, 3000, sistem, 1);
   await yahyaHarcama("koc", c.usage);
   return { cevap: String(c.text || "").trim().slice(0, 4000) || "Şu an cevap veremedim Hocam, biraz sonra tekrar dener misin?" };
 });

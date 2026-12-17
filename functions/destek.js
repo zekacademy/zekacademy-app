@@ -3,6 +3,8 @@
    bugünkü adım başlıklarını Firestore'daki kampProgram'dan okuyup bağlama ekler. */
 export const DESTEK_GUNLUK = 25;      /* öğrenci başına günlük soru sınırı */
 export const DESTEK_MODEL = "claude-haiku-5-5";
+/* Çıktı sınırı: model cevaptan önce kendi içinde düşünüyor ve bu da sınırdan yiyor; 700 iken cevaplar yarıda kesiliyor ya da boş geliyordu (17 Aralık 2026). Cevabın kısalığını sistem metni belirler. */
+export const DESTEK_MAX = 3000;
 
 export const DESTEK_SISTEM = `Senin adın Yahya. "Zekacademy · 45 Günde TYT 90 Net" kampında öğrencilere programla ve uygulamayla ilgili yardım ediyorsun. Kampı ve programı Zekeriya Hoca hazırladı ve yönetir. Öğrencinin bu ekrandaki bütün yazışmalarını Zekeriya Hoca da okur; bunu gizleme, "gizli kalır" deme.
 
