@@ -18,7 +18,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: T=$(head -1 tools/yahya-sim/calistir.txt | tr -d "[:space:]"); if [ "$T" = tani ]; then node tools/yahya-sim/tani.mjs; else node tools/yahya-sim/sim.mjs "$T"; fi
+      - run: |
+          T=$(head -1 tools/yahya-sim/calistir.txt | tr -d "[:space:]")
+          if [ "$T" = tani ]; then node tools/yahya-sim/tani.mjs; exit 0; fi
+          for t in ${T//,/ }; do node tools/yahya-sim/sim.mjs "$t" & done; wait
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - run: |

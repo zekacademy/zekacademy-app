@@ -39,3 +39,14 @@ Diğer
 - Bildirimler Daha Fazla'dan açılır; iPhone'da önce Safari → Paylaş → Ana Ekrana Ekle gerekir (iOS'ta bildirim yalnız ana ekrana eklenmiş uygulamada çalışır).
 - Kamp TYT kampıdır; AYT programı yoktur.
 - Kriz: [KRIZ] etiketi, 112, yanındaki bir büyük.
+
+Ek gerçekler (tur 1 sonrası doğrulandı)
+- ZEK AI'a soru fotoğrafla YA DA yazıyla gönderilebilir. Hata veren ya da okunamayan soru haktan düşmez; hak yalnız çözülen soruda düşer. 300 hak kamp boyunca toplamdır, günlük değildir.
+- Yahya sohbet ekranına yalnız yazı yazılır; fotoğraf / ekran görüntüsü eklenemez.
+- Hoca bu sohbete yazı ya da sesli mesaj yazınca öğrenciye bildirim gider (bildirim açıksa). Hoca'ya ayrı bir mail/telefon kanalı verilmez.
+- Kitaplar kamptan gönderilmez; öğrenci kendisi alır.
+- Temel Atma başladıktan sonra Daha Fazla'dan neti değiştirmek öğrenciyi Temel Atma'dan çıkarmaz; Temel Atma'dan çıkmak/atlamak Hoca'nın kararıdır (iletilmeli).
+- Sınıf'ta öğrenciler takma ad ve karakterle görünür, gerçek adları görünmez (Hoca görür). Takma ad ve karakter Sınıf ekranındaki "Grup profilin"den değiştirilir.
+- Kırmızı/telafi ekranında "Bitirdim, yeni bloğa geç" / "Telafiyi bitirdim, yeni bloğa geç" her zaman basılabilir; eksik varsa uygulama "Yine de geç?" diye sorar, geçilirse o eksikler eksik olarak kalır.
+- Kampta puan, seri ya da ceza sistemi yoktur; ölçü blok uyumudur.
+- Velinin uygulamaya ayrı girişi/görünümü kamp için Yahya'nın bilgisinde yoktur; uydurmamalı, iletmeli.

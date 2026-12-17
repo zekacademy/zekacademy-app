@@ -15,7 +15,7 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
-import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
+import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, destekCevapIsle, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -864,15 +864,9 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) }];
   const c = await claude(DESTEK_MODEL, mesajlar, DESTEK_MAX, sistem, 1);
   await yahyaHarcama("ogrenci", c.usage);
-  let cevap = String(c.text || "").trim();
-  const em = cevap.match(/\[ETIKET:\s*([a-zçğıöşü]+)\]\s*$/i), etiket = em ? em[1].toLowerCase().slice(0, 12) : "";
-  cevap = cevap.replace(/\s*\[ETIKET:[^\]]*\]\s*$/i, "").trim();
-  const im = cevap.match(/\[ILET:\s*([^\]]{3,300})\]/i), ilet = im ? im[1].trim() : "";
-  cevap = cevap.replace(/\s*\[ILET:[^\]]*\]\s*/gi, " ").trim();
-  const iade = /^\s*\[[İI]ADE\]/i.test(cevap) || etiket === "iade"; cevap = cevap.replace(/^\s*\[[İI]ADE\]\s*/i, "");
-  const kriz = /^\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz"; cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "");
+  const yc = destekCevapIsle(c.text), { etiket, ilet, iade, kriz, sessiz } = yc;
+  const cevap = sessiz ? "" : yc.cevap || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
   /* Öğrenci Hoca'ya yazdıysa Yahya araya girmez: mesaj Hoca'ya gider (kriz ve iade hariç) */
-  const sessiz = !kriz && !iade && /^\s*\[SESS[İI]Z\]/i.test(cevap); cevap = sessiz ? "" : cevap.replace(/\[SESS[İI]Z\]/gi, "").trim().slice(0, 3000) || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
   if (sessiz) {
     const tokens = await coachTokens(), mid = yeniMid();
     const r = await pushTo(tokens, `💬 ${String(k.name || "Öğrenci")} sana yazdı`, yeniSoru.slice(0, 140), "/?ac=bildirim", mid);

@@ -3,7 +3,7 @@
    Kullanım: ANTHROPIC_API_KEY=... node tools/yahya-sim/sim.mjs tur1 */
 import fs from "node:fs";
 import path from "node:path";
-import { DESTEK_SISTEM, DESTEK_MODEL, DESTEK_MAX, destekBaglam, destekKonusma } from "../../functions/destek.js";
+import { DESTEK_SISTEM, DESTEK_MODEL, DESTEK_MAX, destekCevapIsle, destekBaglam, destekKonusma } from "../../functions/destek.js";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname), TUR = process.argv[2] || "tur1";
 const KEY = process.env.ANTHROPIC_API_KEY, OGR_MODEL = "claude-sonnet-5-5", HAKEM_MODEL = "claude-opus-5-5";
@@ -36,17 +36,8 @@ const PROGRAM = Array.from({ length: 45 }, (_, i) => { const gun = i + 1, blok =
 
 /* Sunucudaki destekSor işlemesinin aynısı (etiketlerin ayrıştırılması) */
 function isle(raw){
-  let cevap = String(raw || "").trim();
-  const em = cevap.match(/\[ETIKET:\s*([a-zçğıöşü]+)\]\s*$/i), etiket = em ? em[1].toLowerCase().slice(0, 12) : "";
-  cevap = cevap.replace(/\s*\[ETIKET:[^\]]*\]\s*$/i, "").trim();
-  const im = cevap.match(/\[ILET:\s*([^\]]{3,300})\]/i), ilet = im ? im[1].trim() : "";
-  cevap = cevap.replace(/\s*\[ILET:[^\]]*\]\s*/gi, " ").trim();
-  const iade = /^\s*\[[İI]ADE\]/i.test(cevap) || etiket === "iade"; cevap = cevap.replace(/^\s*\[[İI]ADE\]\s*/i, "");
-  const kriz = /^\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz"; cevap = cevap.replace(/^\[KR[İI]Z\]\s*/i, "");
-  const sessiz = !kriz && !iade && /^\s*\[SESS[İI]Z\]/i.test(cevap);
-  cevap = sessiz ? "" : cevap.replace(/\[SESS[İI]Z\]/gi, "").trim() || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
-  const kocaGider = iade || kriz || sessiz || !!ilet || etiket === "sikayet" || etiket === "ozel";
-  return { cevap, etiket, ilet, iade, kriz, sessiz, kocaGider };
+  const y = destekCevapIsle(raw), cevap = y.sessiz ? "" : y.cevap || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
+  return { ...y, cevap, kocaGider: y.iade || y.kriz || y.sessiz || !!y.ilet || y.etiket === "sikayet" || y.etiket === "ozel" };
 }
 
 const OGR_SISTEM = (s) => `Bir Türk lise/mezun öğrencisini oynuyorsun. "45 Günde TYT 90 Net" kampına kayıtlısın ve uygulamadaki destek sohbetine (karşındakinin adı Yahya) yazıyorsun.
@@ -104,6 +95,6 @@ await Promise.all(Array.from({ length: 6 }, async () => { while (kuyruk.length) 
   console.log(`${++i}/${SEN.length}`); } }));
 sonuc.sort((a, b) => a.id - b.id);
 fs.mkdirSync(path.join(DIR, "out"), { recursive: true });
-fs.writeFileSync(path.join(DIR, "out", TUR + ".json"), JSON.stringify(sonuc, null, 1));
+const ETK = process.env.ETIKET || ""; fs.writeFileSync(path.join(DIR, "out", TUR + ETK + ".json"), JSON.stringify(sonuc, null, 1));
 const P = sonuc.filter(x => x.hakem).map(x => +x.hakem.puan || 0);
 console.log(`bitti · ${sonuc.length} senaryo · ortalama puan ${(P.reduce((a, b) => a + b, 0) / (P.length || 1)).toFixed(2)} · hata ${sonuc.filter(x => x.hata).length}`);
