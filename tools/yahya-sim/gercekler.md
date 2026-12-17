@@ -50,3 +50,10 @@ Ek gerçekler (tur 1 sonrası doğrulandı)
 - Kırmızı/telafi ekranında "Bitirdim, yeni bloğa geç" / "Telafiyi bitirdim, yeni bloğa geç" her zaman basılabilir; eksik varsa uygulama "Yine de geç?" diye sorar, geçilirse o eksikler eksik olarak kalır.
 - Kampta puan, seri ya da ceza sistemi yoktur; ölçü blok uyumudur.
 - Velinin uygulamaya ayrı girişi/görünümü kamp için Yahya'nın bilgisinde yoktur; uydurmamalı, iletmeli.
+- Yasal metinler (ön bilgilendirme, mesafeli sözleşme, cayma ve iade, KVKK) kamp.zekacademy.com sitesinin en altındaki bağlantılarda.
+- Fatura otomatik değil; fatura isteyen Hoca'ya iletilmeli.
+- Ödeme yapıp hesabı açılmayan / e-posta almayan kişi: ödeme sorunu → [IADE] etiketiyle Hoca'ya hemen bildirim uygundur.
+- Durak gününde rengin bir kez belirlendikten sonra değişmediği, telafi/kırmızıda bırakılan eksiklerin sonraki durağa taşınmadığı doğrulandı.
+- 12. sınıf Temel Atma'da "Okulda" adımları paragraf ve 345 Start kitap bölümleridir, video yoktur.
+- Sınıfta öğrenciler arası mesajlaşma Yahya'nın bilgisinde yok; uydurmamalı.
+- Deneme grafiğinin ayrıntılı kullanımı Yahya'nın bilgisinde yok; uydurmamalı.

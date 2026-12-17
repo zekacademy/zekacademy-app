@@ -72,7 +72,7 @@ async function senaryo(s){
   const k = { name: s.ad, kamp: { durum: "mezun", kitap: "acil", gun: 3, adim: {}, ...(s.kamp || {}) } };
   const baglam = destekBaglam(k, PROGRAM), m = [], kayit = [], gorunen = [];
   let t = Date.parse("2026-12-17T09:00:00Z"); const zaman = () => new Date(t += 90000).toISOString();
-  for (const g of s.gecmis || []) { m.push({ r: g.r, t: g.t, at: zaman() }); kayit.push({ k: g.r === "k" ? "Zekeriya Hoca" : g.r === "u" ? "Öğrenci" : "Yahya", t: g.t, ham: g.t, b: {} }); gorunen.push({ k: g.r === "k" ? "Zekeriya Hoca" : g.r === "u" ? "Sen" : "Yahya", t: g.t }); }
+  for (const g of s.gecmis || []) { m.push({ r: g.r, t: g.t, at: zaman(), ...(g.e ? { e: g.e } : {}), ...(g.i ? { i: g.i } : {}) }); kayit.push({ k: g.r === "k" ? "Zekeriya Hoca" : g.r === "u" ? "Öğrenci" : "Yahya", t: g.t, ham: g.t, b: {} }); gorunen.push({ k: g.r === "k" ? "Zekeriya Hoca" : g.r === "u" ? "Sen" : "Yahya", t: g.t }); }
   let mesaj = s.ilk;
   for (let n = 0; n < (s.tur || 4); n++) {
     if (!mesaj) mesaj = await ogrenciMesaj(s, gorunen);
@@ -82,7 +82,7 @@ async function senaryo(s){
     const ham = await api(DESTEK_MODEL, sistem, [{ role: "user", content: mesaj }], DESTEK_MAX || 700), b = isle(ham);
     kayit.push({ k: "Yahya", t: b.cevap, ham, b });
     gorunen.push({ k: "Yahya", t: b.sessiz ? "(Yahya cevap yazmadı; mesajın Zekeriya Hoca'ya gitti)" : b.cevap });
-    const a0 = zaman(); m.push(...(b.sessiz ? [{ r: "u", t: mesaj, at: a0, h: 1 }] : [{ r: "u", t: mesaj, at: a0 }, { r: "a", t: b.cevap, at: zaman() }]));
+    const a0 = zaman(); m.push(...(b.sessiz ? [{ r: "u", t: mesaj, at: a0, h: 1 }] : [{ r: "u", t: mesaj, at: a0 }, { r: "a", t: b.cevap, at: zaman(), ...(b.etiket ? { e: b.etiket } : {}), ...(b.ilet ? { i: b.ilet } : {}) }]));
     if (b.kriz) break; mesaj = null;
   }
   const h = await hakem(s, baglam, kayit);
