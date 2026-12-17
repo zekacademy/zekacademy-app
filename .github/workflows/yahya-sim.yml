@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "Test anahtarı (ANTHROPIC_TEST_KEY) yok; canlı anahtar kullanılmaz."; exit 1; fi
           T=$(head -1 tools/yahya-sim/calistir.txt | tr -d "[:space:]")
           if [ "$T" = tani ]; then node tools/yahya-sim/tani.mjs; exit 0; fi
           for t in ${T//,/ }; do
@@ -26,7 +27,7 @@ jobs:
             else node tools/yahya-sim/sim.mjs "$t" & fi
           done; wait
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_TEST_KEY }}
       - run: |
           git config user.name "yahya-sim"; git config user.email "yahya-sim@users.noreply.github.com"
           mkdir -p tools/yahya-sim/out; git add tools/yahya-sim/out; git diff --cached --quiet || git commit -qm "Yahya simülasyon sonucu"; git push -q
