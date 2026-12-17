@@ -142,18 +142,19 @@ const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(3
 /* Bu cihazın kalıcı kimliği: kronometreyi başlatan cihaz onu kendisi durdurunca kayıt anında (çevrimdışı kuyruğa) yazılır */
 /* Cihaz saati yanlışsa (ör. telefonun saati ileri/geri) kronometre yanlış hesaplanmasın: sitenin saatine göre fark (1 Aralık) */
 let SAAT_FARKI = 0; const simdi = () => Date.now() + SAAT_FARKI;
-/* Bir sayacın başlangıcına göre "şimdi": düzeltilmiş saat başlangıçtan gerideyse (fark yanlış ölçülmüş) cihaz saati kullanılır */
-const anSimdi = bas => { const n = simdi(); return (typeof bas === "number" && n < bas && Date.now() >= bas) ? Date.now() : n; };
-/* 17 Aralık 2026: tek ölçüm bazı telefonlarda önbellekteki eski bir yanıtın saatini alıp farkı saatlerce geri çekiyordu (kronometreler 00:00 görünüyordu).
-   Artık: adres her seferinde benzersiz (önbelleğe takılmaz), Age başlığı eklenir, gidiş-dönüşü 3 sn'yi aşan ölçüm atılır,
-   3 ölçümün ortancası alınır ve ölçümler birbirini tutmazsa (30 sn'den fazla dağınık) fark değiştirilmez. */
-let SAAT_OLCUM = null;
-async function saatEsitle(){ try{ const R = [];
-  for(let i = 0; i < 3; i++){ const t0 = Date.now(), r = await fetch("/manifest.webmanifest?s=" + t0 + i, {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date");
-    if(!h || t1 - t0 > 3000) continue; const age = Number(r.headers.get("age")) || 0, d = Date.parse(h); if(!isFinite(d)) continue; R.push(d + age * 1000 + 500 - (t0 + t1) / 2); }
-  if(R.length < 2) return; R.sort((a, b) => a - b); if(R[R.length-1] - R[0] > 30000) return;
-  const fark = R[Math.floor(R.length / 2)]; SAAT_FARKI = Math.abs(fark) > 60000 ? fark : 0; SAAT_OLCUM = {at: Date.now(), fark: Math.round(fark / 1000)}; }catch(e){} }
+async function saatEsitle(){ try{ const t0 = Date.now(), r = await fetch("/manifest.webmanifest", {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date"); if(!h) return;
+  const fark = Date.parse(h) + 500 - (t0 + t1) / 2; SAAT_FARKI = Math.abs(fark) > 60000 ? fark : 0; }catch(e){} }
 saatEsitle();
+/* 17 Aralık 2026 · yalnız KOÇ ekranı: koçun telefonunda saat farkı önbellekteki eski bir yanıttan ölçülüp saatlerce geri kalmış,
+   sınıftaki kronometreler 00:00 ve unutulmuş sayaçlar "çalışıyor" görünmüştü. Koç için ayrı, sağlam ölçüm: benzersiz adres, Age,
+   3 ölçümün ortancası, tutarsızsa yok sayılır. Öğrencilerin saat hesabına dokunulmaz (öğrenci ekranında simdiG = simdi). */
+let KOC_FARK = null, kocOlcuyor = false;
+async function saatEsitleKoc(){ if(kocOlcuyor) return; kocOlcuyor = true; try{ const R = [];
+  for(let i = 0; i < 3; i++){ const t0 = Date.now(), r = await fetch("/manifest.webmanifest?k=" + t0 + i, {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date");
+    if(!h || t1 - t0 > 3000) continue; const d = Date.parse(h); if(!isFinite(d)) continue; R.push(d + (Number(r.headers.get("age")) || 0) * 1000 + 500 - (t0 + t1) / 2); }
+  if(R.length >= 2){ R.sort((a, b) => a - b); if(R[R.length-1] - R[0] <= 30000){ const f = R[Math.floor(R.length / 2)]; KOC_FARK = Math.abs(f) > 60000 ? f : 0; } }
+  }catch(e){} finally{ kocOlcuyor = false; } }
+const simdiG = () => { if(typeof S === "undefined" || S.role !== "admin") return simdi(); if(KOC_FARK === null) saatEsitleKoc(); return Date.now() + (KOC_FARK || 0); };
 const kronTavan = () => { const v = Number((typeof S!=="undefined" && S.settings && S.settings.kronTavanDk) || 0); return v >= 60 && v <= 720 ? v : SAYAC_TAVAN_DK; };
 const CIHAZ = (()=>{ try{ let c = localStorage.getItem("zk-cihaz"); if(!c){ c = uid(); localStorage.setItem("zk-cihaz", c); } return c; }catch(e){ return uid(); } })();
 const num = v => { if(v===""||v==null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
@@ -434,7 +435,7 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   if(KOL()==="kamp" && !s.ilkGiris) s.ilkGiris = nowISO();
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc(KOL(), S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); surumBak(); kendiniTazele().finally(girisKaydet); karneBekleyenBak(); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); if(S.role==="admin") saatEsitleKoc(); surumBak(); kendiniTazele().finally(girisKaydet); karneBekleyenBak(); } });
 /* Eski sürümde kalan telefonlar (uygulama günlerce tam kapatılmayınca bellekte eski kod kalıyor) yeni sürümü alsın — 4 Aralık.
    Yayın her seferinde surum.json'a yeni sürüm numarasını yazar; uygulama öne gelince bakar, farklıysa güvenli bir anda kendini yeniler. */
 let SURUM = null, SURUM_YENI = false;
@@ -532,10 +533,10 @@ const pNext = (s, st) => addDays(st, pLen(s,st));
 const curStart = s => pStart(s, today());
 const dayTasks = (s, date) => ((s.weeks||{})[pStart(s,date)]||{})[pIdx(s,date)] || [];
 function setDayTasks(s, date, list){ const w = pStart(s,date); s.weeks = s.weeks||{}; s.weeks[w] = s.weeks[w]||{}; s.weeks[w][pIdx(s,date)] = list; }
-function timerMin(s){ return s.timer && typeof s.timer.start==="number" ? Math.max(0, Math.min(kronTavan(), (anSimdi(s.timer.start)-s.timer.start)/60000)) : 0; } /* tavan: ayarlardan (varsayılan 4 saat) */
+function timerMin(s){ return s.timer && typeof s.timer.start==="number" ? Math.max(0, Math.min(kronTavan(), (simdi()-s.timer.start)/60000)) : 0; } /* tavan: ayarlardan (varsayılan 4 saat) */
 /* Çalışan kronometrenin süresini günlere böler: gün sınırını (04.00) geçen kısım yeni güne yazılır. {gün: dakika} döner; 4 saat tavanı korunur. */
 function timerGunler(s, bitis){ const T = s.timer; if(!T || typeof T.start!=="number" || !isFinite(T.start)) return {};
-  const bas = T.start, son = Math.min(bitis||anSimdi(bas), bas + kronTavan()*60000), out = {}; let t = bas;
+  const bas = T.start, son = Math.min(bitis||simdi(), bas + kronTavan()*60000), out = {}; let t = bas;
   while(t < son){ const d = trGun(t); if(!d) break; const k = Math.min(son, gunSinirMs(t)); out[d] = (out[d]||0) + (k-t)/60000; t = k; }
   return out; }
 function minutes(s, date, live=true){ let m = ((s.gunluk||{})[date]||0) + bekleyenGunDk(s, date); /* sunucunun henüz işlemediği kronometre kayıtları da sayılır */ if(live && s.timer && s.timer.start) m += timerGunler(s)[date]||0; return m; }
@@ -1754,7 +1755,7 @@ function sayacKaydiGonder(id, key, rec){ const b = BASE.get(KOL(id)+"/"+id); if(
   if(window.ZK_ONZ) return;
   updateDoc(doc(fdb,KOL(id),id), new FieldPath("sayacBekleyen", key), rec).catch(e=>{ console.error(e); toast("Süre kaydedilemedi, internet bağlantını kontrol et"); }); }
 function sayacDurdur(bitti){ let added = 0, ad = "", key = null, rec = null; const id = sid();
-  mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sayacParca(T.start, anSimdi(T.start), kronTavan());
+  mutate(s=>{ if(!s.timer) return; const T = s.timer; key = String(T.start); const parca = sayacParca(T.start, simdi(), kronTavan());
     added = Object.values(parca).reduce((a,m)=>a+m, 0);
     const tk = T.task; if(tk){ const it = dayTasks(s, tk.date).find(x=>x.id===tk.id); if(it){ ad = taskText(it); if(bitti){ it.done = true; it.doneAt = today(); } } }
     rec = {parca, gorev: tk ? {id:tk.id, date:tk.date} : null, at: Math.round(simdi()), ders: timerDers(s) || null};
@@ -2005,7 +2006,7 @@ const dRenk = k => DRENK[k] || DRENK[""];
 /* Bir günün oturumları: sunucunun yazdıkları + henüz işlenmemiş (bekleyen) kayıtlar + şu an çalışan sayaç */
 function gunOturumlari(s, d){ const L = Object.entries((s.oturum||{})[d] || {}).map(([k,o])=>({k, ...o})), var_ = new Set(L.map(o=>o.k));
   Object.entries(s.sayacBekleyen||{}).forEach(([k,r])=>{ if(var_.has(k) || (s.sayacIslenen||{})[k]) return; const m = Number((r.parca||{})[d])||0; if(m>0){ const b = Math.max(Number(k), gunBasi(d)); L.push({k, b, s:b+m*60000, d:r.ders||null, g:(r.gorev||{}).id||null, bek:true}); } });
-  if(s.timer && s.timer.start && trGun(s.timer.start)<=d){ const b = Math.max(s.timer.start, gunBasi(d)), son = Math.min(anSimdi(s.timer.start), s.timer.start + kronTavan()*60000); if(son > b && trGun(b)===d) L.push({k:"canli", b, s:son, d:timerDers(s)||null, canli:true}); }
+  if(s.timer && s.timer.start && trGun(s.timer.start)<=d){ const b = Math.max(s.timer.start, gunBasi(d)), son = Math.min(simdi(), s.timer.start + kronTavan()*60000); if(son > b && trGun(b)===d) L.push({k:"canli", b, s:son, d:timerDers(s)||null, canli:true}); }
   return L.filter(o=>o.s > o.b).sort((a,b)=>a.b-b.b); }
 /* Saati girilmeden eklenen elle süreler (yalnız dakika): kadranın halkasına çizilmez, toplamda ve ders dağılımında sayılır */
 const saatsizler = (s, d) => Object.entries((s.oturum||{})[d] || {}).filter(([,o])=>o && o.saatsiz && o.m > 0).map(([k,o])=>({k, ...o}));
@@ -2321,14 +2322,14 @@ function ligArka(x){ const lk = x.lig && x.lig.k; if(!lk || lk==="bronz") return
 function grAvatar(ad, key, canli, cls="", av){ return `<span class="gav ${canli?"on":""} ${cls}" style="--gc:${avRenk(key||ad)}" title="${esc(ad||"")}">${karakterSVG(av || avOf(key), true)}</span>`; }
 function timerDers(s){ const t = s && s.timer; if(!t) return ""; if(t.ders) return t.ders; if(t.task){ const it = dayTasks(s, t.task.date).find(x=>x.id===t.task.id); if(it) return /paragraf/i.test(taskText(it)) ? "tr" : dersKodu(taskText(it)); } return ""; }
 /* Canlı mı? 4 saati geçen açık sayaç "çalışmıyor" sayılır (telefon kapalı kalsa bile) */
-const canliMi = basla => typeof basla==="number" && isFinite(basla) && (anSimdi(basla)-basla) < kronTavan()*60000 && (basla-anSimdi(basla)) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
-const gecenSn = basla => Math.max(0, Math.min(kronTavan()*60, (anSimdi(basla)-basla)/1000));
+const canliMi = basla => typeof basla==="number" && isFinite(basla) && (simdiG()-basla) < kronTavan()*60000 && (basla-simdiG()) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
+const gecenSn = basla => Math.max(0, Math.min(kronTavan()*60, (simdiG()-basla)/1000));
 /* Bir üyenin özeti: hem öğrenci kaydından (koç) hem canli belgesinden (öğrenci) aynı biçimde */
 const gEkle = (d, n) => iso(new Date(new Date(d+"T12:00:00").getTime()+n*864e5));
 /* Seviye: son 7 günün toplamına göre (günde ort. <1 sa → 1 … 4+ sa → 5) */
 function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli = canliMi(c.basla), canliDk = canli ? gecenSn(c.basla)/60 : 0;
   const gece = gunBasi(t); /* gün sınırını (04.00) geçen sayaçta yalnız bugüne düşen kısım */
-  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (anSimdi(c.basla) - Math.max(c.basla, gece))/60000)) : 0);
+  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (simdiG() - Math.max(c.basla, gece))/60000)) : 0);
   const tum = {}, ondort = {}; Object.entries(c.gunler||{}).forEach(([d,v])=>{ if(d<t){ ondort[d] = v; if(d>=y7) tum[d] = v; } }); tum[t] = c.gun===t ? (c.bugunDk||0) : 0; ondort[t] = bugun;
   const gunler = {}; Object.entries(tum).forEach(([d,v])=>{ if(d>=w) gunler[d] = v; });
   const hafta = Object.values(gunler).reduce((a,b)=>a+b,0) + canliDk, yedi = Object.values(tum).reduce((a,b)=>a+b,0) + canliDk;
@@ -2467,8 +2468,8 @@ function pGrup(s){ const head = topbar(`<h1 class="ttl">Sınıf</h1>`);
 function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.sec) ? GR.sec : [...GR.list.keys()][0], g = GR.list.get(gid), L = grUyeler(gid), on = L.filter(x=>x.canli && !x.ben);
   return `<button class="card gkart" data-act="go" data-v="grup"><div class="gyig">${(on.length?on:L.filter(x=>!x.ben)).slice(0,4).map(x=>grAvatar(x.takma, x.uid, x.canli)).join("")}</div><div style="min-width:0;flex:1"><b>${esc(g.ad)}</b><small>${on.length ? `<span class="gcanli"><i></i>${on.length} arkadaşın şu an çalışıyor</span>` : "Şu an grupta çalışan yok, ilk sen başla"}</small></div>${icon("chev","sm")}</button>`; }
 /* Kronometre otomatik kapanma (4 saat) */
-function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(anSimdi(s.timer.start)-s.timer.start < kronTavan()*60000) return;
-  if(s.timer.cid && s.timer.cid !== CIHAZ && anSimdi(s.timer.start)-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
+function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(simdi()-s.timer.start < kronTavan()*60000) return;
+  if(s.timer.cid && s.timer.cid !== CIHAZ && simdi()-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
   const d = trGun(s.timer.start); sayacDurdur(false); mutate(x=>{ x.kronOto = d; }); render(); toast(`Kronometre ${kronTavan()/60} saat açık kaldığı için kendiliğinden kapandı`); }
 function otoKapanmaKart(s){ if(!s.kronOto) return ""; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
 /* ---------- Koç sınıfta: "Zekeriya Hoca" kartı, koçun kronometresi, sınıf duyurusu ve koçun yıldızı ----------
