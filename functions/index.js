@@ -838,7 +838,7 @@ async function kampProgramOku(surum){
 }
 
 /* Öğrenci destek asistanı: uygulama ve program soruları (günde DESTEK_GUNLUK soru); "ilet" ile koça bildirim */
-export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInstances: 10 }, async (req) => {
+export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInstances: 10 }, async (req) => { /* kademeli modelde Haiku + Sonnet art arda çalışabilir */
   if (!req.auth) throw new HttpsError("unauthenticated", "giris");
   const uid = req.auth.uid, kd = await db.doc(`kamp/${uid}`).get();
   if (!kd.exists) throw new HttpsError("permission-denied", "Destek şimdilik kamp öğrencilerine açık.");
