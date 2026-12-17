@@ -145,6 +145,16 @@ let SAAT_FARKI = 0; const simdi = () => Date.now() + SAAT_FARKI;
 async function saatEsitle(){ try{ const t0 = Date.now(), r = await fetch("/manifest.webmanifest", {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date"); if(!h) return;
   const fark = Date.parse(h) + 500 - (t0 + t1) / 2; SAAT_FARKI = Math.abs(fark) > 60000 ? fark : 0; }catch(e){} }
 saatEsitle();
+/* 17 Aralık 2026 · yalnız KOÇ ekranı: koçun telefonunda saat farkı önbellekteki eski bir yanıttan ölçülüp saatlerce geri kalmış,
+   sınıftaki kronometreler 00:00 ve unutulmuş sayaçlar "çalışıyor" görünmüştü. Koç için ayrı, sağlam ölçüm: benzersiz adres, Age,
+   3 ölçümün ortancası, tutarsızsa yok sayılır. Öğrencilerin saat hesabına dokunulmaz (öğrenci ekranında simdiG = simdi). */
+let KOC_FARK = null, kocOlcuyor = false;
+async function saatEsitleKoc(){ if(kocOlcuyor) return; kocOlcuyor = true; try{ const R = [];
+  for(let i = 0; i < 3; i++){ const t0 = Date.now(), r = await fetch("/manifest.webmanifest?k=" + t0 + i, {method:"HEAD", cache:"no-store"}), t1 = Date.now(), h = r.headers.get("date");
+    if(!h || t1 - t0 > 3000) continue; const d = Date.parse(h); if(!isFinite(d)) continue; R.push(d + (Number(r.headers.get("age")) || 0) * 1000 + 500 - (t0 + t1) / 2); }
+  if(R.length >= 2){ R.sort((a, b) => a - b); if(R[R.length-1] - R[0] <= 30000){ const f = R[Math.floor(R.length / 2)]; KOC_FARK = Math.abs(f) > 60000 ? f : 0; } }
+  }catch(e){} finally{ kocOlcuyor = false; } }
+const simdiG = () => { if(typeof S === "undefined" || S.role !== "admin") return simdi(); if(KOC_FARK === null) saatEsitleKoc(); return Date.now() + (KOC_FARK || 0); };
 const kronTavan = () => { const v = Number((typeof S!=="undefined" && S.settings && S.settings.kronTavanDk) || 0); return v >= 60 && v <= 720 ? v : SAYAC_TAVAN_DK; };
 const CIHAZ = (()=>{ try{ let c = localStorage.getItem("zk-cihaz"); if(!c){ c = uid(); localStorage.setItem("zk-cihaz", c); } return c; }catch(e){ return uid(); } })();
 const num = v => { if(v===""||v==null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
@@ -425,7 +435,7 @@ function girisKaydet(){ if(S.role!=="student" || !S.me) return; const s = S.stud
   const gg = {...(s.girisGun||{})}; gg[t] = (gg[t]||0) + 1; const sinir = addDays(t,-30); Object.keys(gg).forEach(d=>{ if(d < sinir) delete gg[d]; });
   if(KOL()==="kamp" && !s.ilkGiris) s.ilkGiris = nowISO();
   s.sonGiris = nowISO(); s.lastSeen = t; s.girisGun = gg; persistDoc(KOL(), S.me); }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); surumBak(); kendiniTazele().finally(girisKaydet); karneBekleyenBak(); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ saatEsitle(); if(S.role==="admin") saatEsitleKoc(); surumBak(); kendiniTazele().finally(girisKaydet); karneBekleyenBak(); } });
 /* Eski sürümde kalan telefonlar (uygulama günlerce tam kapatılmayınca bellekte eski kod kalıyor) yeni sürümü alsın — 4 Aralık.
    Yayın her seferinde surum.json'a yeni sürüm numarasını yazar; uygulama öne gelince bakar, farklıysa güvenli bir anda kendini yeniler. */
 let SURUM = null, SURUM_YENI = false;
@@ -2312,14 +2322,14 @@ function ligArka(x){ const lk = x.lig && x.lig.k; if(!lk || lk==="bronz") return
 function grAvatar(ad, key, canli, cls="", av){ return `<span class="gav ${canli?"on":""} ${cls}" style="--gc:${avRenk(key||ad)}" title="${esc(ad||"")}">${karakterSVG(av || avOf(key), true)}</span>`; }
 function timerDers(s){ const t = s && s.timer; if(!t) return ""; if(t.ders) return t.ders; if(t.task){ const it = dayTasks(s, t.task.date).find(x=>x.id===t.task.id); if(it) return /paragraf/i.test(taskText(it)) ? "tr" : dersKodu(taskText(it)); } return ""; }
 /* Canlı mı? 4 saati geçen açık sayaç "çalışmıyor" sayılır (telefon kapalı kalsa bile) */
-const canliMi = basla => typeof basla==="number" && isFinite(basla) && (simdi()-basla) < kronTavan()*60000 && (basla-simdi()) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
-const gecenSn = basla => Math.max(0, Math.min(kronTavan()*60, (simdi()-basla)/1000));
+const canliMi = basla => typeof basla==="number" && isFinite(basla) && (simdiG()-basla) < kronTavan()*60000 && (basla-simdiG()) < 864e5; /* bozuk ya da çok ileri tarihli sayaç "çalışıyor" sayılmaz */
+const gecenSn = basla => Math.max(0, Math.min(kronTavan()*60, (simdiG()-basla)/1000));
 /* Bir üyenin özeti: hem öğrenci kaydından (koç) hem canli belgesinden (öğrenci) aynı biçimde */
 const gEkle = (d, n) => iso(new Date(new Date(d+"T12:00:00").getTime()+n*864e5));
 /* Seviye: son 7 günün toplamına göre (günde ort. <1 sa → 1 … 4+ sa → 5) */
 function uyeOzet(c){ const t = today(), w = monday(t), y7 = gEkle(t,-6), canli = canliMi(c.basla), canliDk = canli ? gecenSn(c.basla)/60 : 0;
   const gece = gunBasi(t); /* gün sınırını (04.00) geçen sayaçta yalnız bugüne düşen kısım */
-  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (simdi() - Math.max(c.basla, gece))/60000)) : 0);
+  const bugun = (c.gun===t ? (c.bugunDk||0) : 0) + (canli ? Math.min(canliDk, Math.max(0, (simdiG() - Math.max(c.basla, gece))/60000)) : 0);
   const tum = {}, ondort = {}; Object.entries(c.gunler||{}).forEach(([d,v])=>{ if(d<t){ ondort[d] = v; if(d>=y7) tum[d] = v; } }); tum[t] = c.gun===t ? (c.bugunDk||0) : 0; ondort[t] = bugun;
   const gunler = {}; Object.entries(tum).forEach(([d,v])=>{ if(d>=w) gunler[d] = v; });
   const hafta = Object.values(gunler).reduce((a,b)=>a+b,0) + canliDk, yedi = Object.values(tum).reduce((a,b)=>a+b,0) + canliDk;
