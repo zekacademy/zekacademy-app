@@ -37,3 +37,18 @@ test("telafi gününde bugünün adımları gösterilmez", () => {
   assert.match(t, /telafi günü/); assert.doesNotMatch(t, /Bugünün adımları/);
 });
 test("çıktı sınırı düşünmeye yer bırakır", () => { assert.ok(DESTEK_MAX >= 2000); });
+test("kademeli model: zor durumlar Sonnet'e, sıradan sorular Haiku'ya", async () => {
+  const { destekZorMu, destekYanit, DESTEK_MODEL, DESTEK_ZOR_MODEL } = await import("../functions/destek.js");
+  assert.equal(destekZorMu({ kamp: { gun: 3 } }, [], "föy nerede"), "");
+  assert.equal(destekZorMu({ kamp: { telafi: 1 } }, [], "selam"), "blok");
+  assert.equal(destekZorMu({ kamp: {} }, [], "paramı geri istiyorum"), "konu");
+  assert.equal(destekZorMu({ kamp: {} }, [{ r: "a", t: "ilettim", i: "x" }], "tamam"), "");
+  const az = new Date(Date.now() - 60e3).toISOString();
+  assert.equal(destekZorMu({ kamp: {} }, [{ r: "a", t: "Program'dan dokun", at: az }], "bulamadım ya"), "takip");
+  assert.equal(destekZorMu({ kamp: {} }, [{ r: "a", t: "Program'dan dokun", at: az }], "tamam teşekkürler"), "");
+  const cagir = t => async model => ({ text: model === DESTEK_MODEL ? t : "Sonnet\n[ETIKET: program]", usage: {} });
+  assert.equal((await destekYanit(cagir("Kolay.\n[ETIKET: uygulama]"), { kamp: {} }, [], "soru")).model, DESTEK_MODEL);
+  const z = await destekYanit(cagir("[ZOR]"), { kamp: {} }, [], "soru");
+  assert.equal(z.model, DESTEK_ZOR_MODEL); assert.equal(z.yc.cevap, "Sonnet"); assert.equal(z.denemeler.length, 2);
+  assert.equal((await destekYanit(cagir(""), { kamp: {} }, [], "soru")).neden, "bos");
+});

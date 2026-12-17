@@ -15,7 +15,7 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
-import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, destekCevapIsle, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
+import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, DESTEK_ZOR_TALIMAT, destekYanit, destekCevapIsle, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -824,9 +824,9 @@ async function sayacIsleOlay(e){
 
 /* ===================== 45 Günde TYT kampı · destek, koç yönetimi, kaçak kayıt (13 Aralık 2026) ===================== */
 /* Yahya'nın API harcaması: aylık aiKullanim/{ay}_yahya (koç ana sayfasındaki API kartı okur) */
-async function yahyaHarcama(tur, usage){ try {
-  const date = istanbulNow().date, ay = ayOf(date), dolar = maliyet(aiCfg({}), tur === "koc" ? "zor" : "kolay", usage), inc = FieldValue.increment;
-  await db.doc(`aiKullanim/${ay}_yahya`).set({ ay, dolar: inc(dolar), [tur === "koc" ? "kocDolar" : "ogrenciDolar"]: inc(dolar), [tur === "koc" ? "kocMesaj" : "ogrenciMesaj"]: inc(1), gun: { [date]: inc(dolar) } }, { merge: true });
+async function yahyaHarcama(tur, usage, zor = tur === "koc", sayma = false){ try {
+  const date = istanbulNow().date, ay = ayOf(date), dolar = maliyet(aiCfg({}), zor ? "zor" : "kolay", usage), inc = FieldValue.increment;
+  await db.doc(`aiKullanim/${ay}_yahya`).set({ ay, dolar: inc(dolar), [tur === "koc" ? "kocDolar" : "ogrenciDolar"]: inc(dolar), [tur === "koc" ? "kocMesaj" : "ogrenciMesaj"]: inc(sayma ? 0 : 1), ...(tur !== "koc" && zor ? { ogrenciZor: inc(1), ogrenciZorDolar: inc(dolar) } : {}), gun: { [date]: inc(dolar) } }, { merge: true });
 } catch (e) { logger.warn("yahya harcama", e.message); } }
 const KP_ONBELLEK = new Map(); /* sürüm → {v, gunler, at}: program her çağrıda yeniden çözülmesin */
 async function kampProgramOku(surum){
@@ -861,10 +861,13 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   if (!mesajlar.length) throw new HttpsError("invalid-argument", "Mesaj boş.");
   if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Yarın yine yazabilirsin; Zekeriya Hoca konuşmalarını okuyor.`);
   const program = await kampProgramOku((k.kamp || {}).surum);
-  const sistem = [{ type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) }];
-  const c = await claude(DESTEK_MODEL, mesajlar, DESTEK_MAX, sistem, 1);
-  await yahyaHarcama("ogrenci", c.usage);
-  const yc = destekCevapIsle(c.text), { etiket, iade, kriz, sessiz } = yc;
+  const s0 = { type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, s1 = { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) };
+  /* Kademeli model: sıradan sorular Haiku, zor durumlar Sonnet (destekYanit) */
+  const cagir = model => claude(model, mesajlar, DESTEK_MAX, model === DESTEK_MODEL ? [s0, { type: "text", text: DESTEK_ZOR_TALIMAT }, s1] : [s0, s1], 1);
+  const yr = await destekYanit(cagir, k, md.m, yeniSoru);
+  for (let i = 0; i < yr.denemeler.length; i++) await yahyaHarcama("ogrenci", yr.denemeler[i].usage, yr.denemeler[i].model !== DESTEK_MODEL, i > 0);
+  const c = { usage: yr.denemeler.reduce((t, x) => ({ input_tokens: (t.input_tokens || 0) + ((x.usage || {}).input_tokens || 0), output_tokens: (t.output_tokens || 0) + ((x.usage || {}).output_tokens || 0) }), {}) };
+  const yc = yr.yc, { etiket, iade, kriz, sessiz } = yc;
   /* Yahya "ilettim" dediyse ama etiketi unuttuysa yine de iletilir: öğrenciye söylenen her zaman doğru olsun */
   const ilet = yc.ilet || (yc.iletDedi && !iade && !kriz && !sessiz ? "Öğrencinin mesajı: " + yeniSoru.slice(0, 240) : "");
   const cevap = sessiz ? "" : yc.cevap || "Şu an cevap veremedim, biraz sonra tekrar dener misin?";
@@ -905,7 +908,7 @@ export const destekSor = onCall({ timeoutSeconds: 60, memory: "256MiB", maxInsta
   const t0 = new Date(), t1 = new Date(t0.getTime() + 1);
   await db.runTransaction(async tx => { const m0 = ((await tx.get(mRef)).data() || {}).m || [];
     const yeni = sessiz ? [{ r: "u", t: yeniSoru.slice(0, 1200), at: t0.toISOString(), h: 1 }]
-      : [{ r: "u", t: yeniSoru.slice(0, 1200), at: t0.toISOString() }, { r: "a", t: cevap.slice(0, 3000), at: t1.toISOString(), ...(etiket ? { e: etiket } : {}), ...(ilet ? { i: ilet.slice(0, 300) } : {}) }];
+      : [{ r: "u", t: yeniSoru.slice(0, 1200), at: t0.toISOString() }, { r: "a", t: cevap.slice(0, 3000), at: t1.toISOString(), ...(yr.model !== DESTEK_MODEL ? { z: yr.neden || "zor" } : {}), ...(etiket ? { e: etiket } : {}), ...(ilet ? { i: ilet.slice(0, 300) } : {}) }];
     tx.set(mRef, { m: [...m0, ...yeni].slice(-200), at: t1.toISOString() }); });
   await ref.set({ gun: { [date]: FieldValue.increment(1) }, name: k.name || "", at: t1.toISOString(), sonMesaj: yeniSoru.slice(0, 160), sonR: "u", sonEtiket: sessiz ? "hoca" : etiket, kocYeni: FieldValue.increment(1),
     ...(iade || kriz || ilet ? { onemli: t1.toISOString() } : {}),
