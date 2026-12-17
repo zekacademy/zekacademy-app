@@ -138,8 +138,9 @@ export function destekCevapIsle(ham){
   cevap = cevap.replace(/\s*\[ETIKET:[^\]]*\]?\s*$/i, "").replace(/\s*\[ETIKET:[^\]]*\]/gi, " ").trim();
   const im = cevap.match(/\[ILET:\s*([^\]]{3,300})\]/i), ilet = im ? im[1].trim() : "";
   cevap = cevap.replace(/\s*\[ILET:[^\]]*\]\s*/gi, " ").replace(/\s*\[ILET:[^\]]*$/i, "").trim();
-  const iade = /\[[İI]ADE\]/i.test(cevap) || etiket === "iade";
-  const kriz = /\[KR[İI]Z\]/i.test(cevap) || etiket === "kriz";
+  /* [IADE]/[KRIZ] yalnız cevabın başında ya da kendi satırında tek başına sayılır; cümle içinde anılması (ör. "[KRIZ] yazamam") bildirim tetiklemez */
+  const iade = /^\s*\[[İI]ADE\]|(^|\n)[ \t]*\[[İI]ADE\][ \t]*(\n|$)/i.test(cevap) || etiket === "iade";
+  const kriz = /^\s*\[KR[İI]Z\]|(^|\n)[ \t]*\[KR[İI]Z\][ \t]*(\n|$)/i.test(cevap) || etiket === "kriz";
   cevap = cevap.replace(/\s*\[[İI]ADE\]\s*/gi, " ").replace(/\s*\[KR[İI]Z\]\s*/gi, " ").trim();
   const sessiz = !kriz && !iade && /^\s*\[SESS[İI]Z\]/i.test(cevap);
   cevap = sessiz ? "" : cevap.replace(/\[SESS[İI]Z\]/gi, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 3000);
