@@ -74,7 +74,7 @@ jobs:
         with:
           node-version: 20
       - name: Birim testleri (program birleştirme + kronometre kayıtları)
-        run: node --test tests/birlestir.test.js tests/sayac.test.js
+        run: node --test tests/birlestir.test.js tests/sayac.test.js tests/krono.test.js
       - name: Tarayıcı kurulumu
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0

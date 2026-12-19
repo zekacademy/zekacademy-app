@@ -1,68 +1,95 @@
-# Kronometre v2 — tasarım (19 Aralık 2026, onay bekliyor)
+# Kronometre v2 · "defter" (20 Aralık 2026)
 
 ## Koça kısa anlatım
 
-**Bugünkü yapının sorunu:** Süre "olay olunca ekle" mantığıyla tutuluyor ("durdurdu → güne 45 dk ekle"). Olay iki kez gelirse süre iki kez yazılıyor, hiç gelmezse kayboluyor, geç gelirse çöpe gidiyordu. Sayaç da öğrencinin dev kaydının bir parçası; telefon, bilgisayar, koç ve sunucu aynı kayda yazıp birbirini eziyordu. Bunu önlemek için üst üste yamalar eklendi ve her yama yeni bir açık doğurdu.
+**Eski yapının sorunu:** Süre "olay olunca ekle" mantığıyla tutuluyordu ("durdurdu → güne 45 dk ekle"). Olay iki kez gelince süre iki kez yazılıyordu. Hiç gelmeyince kayboluyor, geç gelince çöpe gidiyordu. Sayaç da öğrencinin büyük kaydının bir parçasıydı: telefon, bilgisayar, koç ve sunucu aynı alana yazıp birbirini eziyordu.
 
-**Yeni yapı — "defter" mantığı:**
-1. Her çalışma oturumu öğrencinin kaydında **tek satırlık bir defter kaydı** olur: "13:05'te başladı, Geometri görevi, telefondan".
-2. Durdurunca aynı satıra **"14:40'ta bitti"** eklenir. Hiçbir zaman toplam süreye "ekleme" yapılmaz.
-3. **Günün süresi her seferinde defterden baştan hesaplanır.** Bir kayıt iki kez gelse, geç gelse, iki cihazdan gelse de sonuç aynı ve doğru çıkar. Aynı saatler iki kez sayılamaz: telefonla bilgisayarın üst üste binen dakikaları tek sayılır.
-4. **Tek sayaç, bütün cihazlar:** Açık oturum sunucudadır. Telefondan başlatıp bilgisayarı açan öğrenci aynı sayacı akarken görür. Referans **ilk başlatılan an**dır. Hangi cihazdan "Durdur"a basılırsa basılsın oturum her yerde biter; **ilk basılan "Durdur" geçerlidir**.
-5. **Unutulan sayaç:** 4 saat dolunca sayaç durur, kaydı silinmez. Öğrenciye "4 saati geçti, unuttun mu?" sorulur, öğrenci seçer ya da yazar. İnternetsiz telefonun gerçek "Durdur" bilgisi sonradan gelirse o geçerli olur ve soru kendiliğinden kalkar.
-6. **Eski sürümde kalan uygulama:** Kendini yeniler (Ctrl+R gibi). Yenilenene kadar sunucu eski usul kayıtları yeni deftere çevirir.
-7. **Hiçbir yazma başka bir yazmayı ezemez:** Başlat, durdur, bekçi ve cevap defterin ayrı hücrelerine yazılır.
-
-**Mevcut veriler:** Geçişten önceki bütün günlerin süreleri olduğu gibi "taban" olarak dondurulur; yeni günler defterden hesaplanır. Geçiş gecesi 03.30 yedeğinden sonra yapılır. Ardından her öğrencinin her günü eski ve yeni hesapla karşılaştırılır; 1 dakika fark çıkarsa geri alınır.
+**Yeni yapı:**
+1. Her çalışma oturumu öğrencinin kaydında **tek bir satırdır**: "13:05'te başladı, Geometri görevi, telefondan".
+2. Her cihaz satırın **yalnız kendi hücresine** yazar: telefon kendi "durdurdum" anını, bilgisayar kendi anını yazar. Hücreler çakışmaz, kimse kimseyi ezemez.
+3. **Tek sayaç, bütün cihazlar:** Açık oturum herkesin ekranında aynı sayaç olarak akar. Hangi cihazdan "Durdur"a basılırsa basılsın oturum her yerde biter. **İlk basılan "Durdur" geçerlidir.**
+4. **Makbuz:** Sunucu her kapanan oturumu günlük süreye bir kez işler. "Bu oturumdan 45 dk ekledim" diye bir makbuz bırakır. Aynı kayıt tekrar gelirse makbuza bakar, fark yoksa hiçbir şey eklemez. Geç gelen bir "Durdur" süreyi değiştirirse yalnız farkı ekler ya da çıkarır.
+5. **İki cihaz internetsiz ayrı ayrı başlattıysa** üst üste binen dakikalar bir kez sayılır.
+6. **Unutulan sayaç (koçun kuralı):**
+   - 4 saat dolunca süre yazılmaz. Öğrenciye "Kronometren 4 saati geçti, unuttun mu?" diye sorulur; öğrenci seçer ya da yazar.
+   - İnternetsiz telefonun gerçek "Durdur"u sonradan gelirse o geçerli olur. Cevap geri alınır, süre çift sayılmaz.
+7. **Eski sürümde kalan uygulama:**
+   - Eski telefonun başlattığı ya da durdurduğu sayacı sunucu yeni deftere çevirir. Telefon ve bilgisayar farklı sürümde olsa da aynı sayacı görür.
+   - Bunun dışında uygulama öne gelince sürümüne bakar ve kendini yeniler.
+8. **Mevcut veriler:**
+   - Günlük süreler, görev süreleri, elle eklenenler ve koçun düzeltmeleri olduğu gibi kalır; toplu taşıma yok.
+   - Defter sadece açıldığı andan sonraki oturumları işler.
+9. **Aç/kapa:**
+   - Koç ayarlarında "Kronometre altyapısı (yeni)" bölümü vardır: Kapalı (varsayılan) / Sadece seçtiklerim / Herkese açık.
+   - "Kapalı"ya alınırsa her şey eski düzene döner. Açık sayaç eski düzende durdurulur ve süresi bir kez yazılır.
 
 ## Doğrulanan teknik gerçekler (Firebase belgeleri)
-- İstemci işlemleri (transaction) **internet yokken başarısız olur**. Bu yüzden başlat/durdur istemcide transaction kullanmaz; düz alan yazımıdır ve internetsizken kuyruğa girer.
-- İnternetsiz yazımlar bağlanınca gönderilir; aynı alana iki yazımda **son yazan kazanır**. Bu yüzden her cihaz kendi hücresine yazar (`bitis.{cihaz}`), hücreler çakışmaz.
-- Sunucu fonksiyonları transaction kullanabilir. Günün toplamı (önbellek) sunucuda transaction içinde, kaydın en güncel hâlinden hesaplanır; sıra dışı tetiklenme eski değer yazamaz.
+- İstemcide işlem (transaction) **internet yokken başarısız olur**. Bu yüzden başlat/durdur/cevap düz alan yazımıdır; internetsizken kuyruğa girer, bağlanınca gider.
+- Aynı alana iki yazımda son yazan kazanır. Bu yüzden her cihaz kendi hücresine yazar (`krono.<oturum>.bitis.<cihaz>`).
+- Sunucu fonksiyonları işlem kullanır. Defterin hesabı her zaman kaydın en güncel hâlinden, işlem içinde yapılır.
 
 ## Veri yapısı
 ```
-students/{uid} (ve kamp/{uid}):
-  krono: {
-    "<startMs>": {
-      b: startMs, cihaz: "tel"|"pc"|"tab", cid,          // başlatan
-      g: görevId?, gd: görevGünü?, d: ders?,              // neye çalıştı
-      bitis: { "<cid>": stopMs },                         // her cihaz kendi hücresi; geçerli = en küçüğü
-      bekci: atMs?,                                       // tavanı aştı, süre bekliyor
-      cevap: { dk, at }?,                                 // öğrencinin "unuttun mu?" cevabı
-      elle: { dk } | { s: bitişMs }?                      // elle eklenen çalışma
-    } }
-  kronoTaban: { "<gün>": dk }      // geçişten önceki günlerin donmuş toplamı
-  kronoDuzelt: { "<gün>": {dk, at} }  // "günün toplamını düzelt"
-  gunluk: { "<gün>": dk }          // SADECE sunucunun yazdığı önbellek (veli, ödül, bonus okur)
+students/{uid} ve kamp/{uid}:
+  krono.<başlangıç ms> = { b, cid, cihaz, t (tavan dk, başlarken), g (görev), gd, d (ders), km (kamp adımı),
+                           bitis: { <cihaz>: ms },     // geçerli olan EN ERKENİ
+                           cevap: { dk, at } }         // "unuttun mu?" cevabı
+  kronoUyg.<başlangıç ms> = { p: {gün: dk}, g, gm }    // makbuz: sunucu bu oturumdan ne işledi (yalnız sunucu/koç yazar)
+  kronoKirli: true                                     // istemci yazdı, sunucu hesaplasın (sunucu siler)
+  timer                                                // sunucunun aynası: açık oturum (eski sürümler ve koç ekranı okur)
+  gunluk, oturum, weeks[..].dk                         // eskisi gibi; sunucu makbuz farkı kadar ARTIRIR/AZALTIR
 ```
-- Oturumun sayılan aralığı: `[b, min(geçerli bitiş, b + tavan)]`. Bitiş yoksa ve süre dolmamışsa: canlı. Bitiş yok ve tavan dolduysa: cevap varsa `cevap.dk`, yoksa 0 (soru bekler).
-- Gün toplamı = `taban[gün] + düzeltme + (o güne düşen aralıkların BİRLEŞİMİNİN uzunluğu) + saatsiz elle dakikalar`. 04.00 sınırını geçen aralık iki güne bölünür.
-- 120 günden eski oturumlar sunucuda transaction içinde tabana katlanıp silinir (kayıt büyümesin).
+- Oturum durumu:
+  - **bitti:** en erken bitiş ≤ b + tavan
+  - **cevap:** bitiş yok ya da tavanı aşmış, cevap var
+  - **unutuldu:** tavan dolmuş, cevap yok
+  - **canlı**
+- Sayılan aralık:
+  - bitti: [b, bitiş]
+  - cevap: [b, b + cevap]
+  - unutuldu: hiç
+- Oturumlar başlangıca göre sıralanır; önceki oturumlarla çakışan kısım sayılmaz (birleşim). Gece 04.00'ı geçen kısım ertesi güne yazılır.
+- Kapanan oturum ve makbuzu 14 gün tutulur, sonra silinir; süre gunluk'ta kalır. 14 günden eski bir hücre sonradan gelirse süre eklemez.
+- Tavan oturum başlarken saklanır: koç ayarı sonradan değişse de geçmiş oturumların süresi değişmez.
 
-## Kurallar
-- `krono` alanını uygulamanın genel "fark yazıcısı" hiç yazmaz; yalnız özel fonksiyonlar tek tek hücre yazar (`updateDoc(FieldPath("krono", key, "bitis", cid), ms)`).
-- Başlatırken açık oturum görünüyorsa yenisi açılmaz, mevcut gösterilir. İki cihaz internetsizken ayrı ayrı başlattıysa birleşim hesabı çift sayımı önler; ilk başlayan sayaç olarak gösterilir, "Durdur" hepsini kapatır.
-- Görev süresi (`dk`) oturumlardan hesaplanır; program verisine (`weeks`) sunucu yazmaz.
-- Başlangıç zamanı sunucu saatine göre düzeltilmiş istemci saatidir; güvenlik kuralı geleceğe (5 dk'dan fazla) başlangıcı reddeder.
-- Uygulama öne geldiğinde ve kronometre düğmelerinde sürüm denetimi; eskiyse sayfa yenilenir.
+## Dosyalar
+- `public/krono.js` = `functions/krono.js`: bütün hesap (birebir aynı; CI denetler). Sunucu: `kronoTx` (tetikleyici + bekçi). Telefon: `sayacBaslat`, `kronoDurdur`, `kronoTik`, `kronSoruCevap`.
+- `writeDoc` defter alanlarını hiç yazmaz; açık öğrencide `timer` alanını da yazmaz.
+- Kurallar:
+  - `kronoUyg` yalnız koç ve sunucu yazar.
+  - Öğrenci defterden oturum silemez.
+- Bekçi (30 dk):
+  - Açık öğrencide tavanı dolan oturumun aynasını kapatır.
+  - `kronoKirli` kalmış kayıtları yeniden hesaplar.
+  - Kapalı öğrencide eskisi gibi çalışır.
 
-## Hata senaryoları ve sonuçları
-| Senaryo | Eski yapı | Yeni yapı |
-|---|---|---|
-| İki cihazdan aynı anda durdur | anahtar ile korunuyordu | en erken durdurma geçerli, tek sayım |
-| Telefonda başlat, bilgisayarda devam/durdur | çoğu zaman çalışıyordu | aynı oturum, bilgisayardan durdur |
-| İki cihaz internetsiz ayrı başlattı | süre kaybı ("ezildi") | birleşim: üst üste dakikalar bir kez |
-| Durdur kaydı geç geldi (internetsiz) | bekçiden sonra atılıyordu | geçerli olur, soru kalkar |
-| Durdur kaydı hiç gelmedi | kayıp | 4 saatte soru, öğrenci yazar |
-| Uygulama eski sürümde | hatalı yazım | kendini yeniler; sunucu çevirir |
-| Sunucu tetikleyicisi iki kez/sıra dışı çalıştı | çift ekleme riski | baştan hesap, aynı sonuç |
-| Koç programı düzenlerken öğrenci durdurdu | birbirini ezme riski | farklı alanlar, çakışma yok |
-| Gece 04.00'ı geçen çalışma | bölünüyordu | bölünür (aynı) |
-| Saat yanlış telefon | düzeltmeli | düzeltmeli + kural denetimi |
+## Hata senaryoları
+| Senaryo | Sonuç |
+|---|---|
+| İki cihazdan durdur | En erken durdurma geçerli, tek sayım |
+| Telefonda başlat, bilgisayarda durdur | Aynı oturum, her yerde durur |
+| İki cihaz internetsiz ayrı başlattı | Birleşim: üst üste dakikalar bir kez |
+| Durdur kaydı geç geldi | Geçerli olur, cevap/soru kendiliğinden düzelir |
+| Durdur kaydı hiç gelmedi | 4 saatte soru, öğrenci yazar |
+| Sunucu iki kez/sıra dışı çalıştı | Makbuz: fark yok, değişiklik yok |
+| Sunucu bir kez çalışamadı | `kronoKirli` kalır; bekçi 30 dk içinde hesaplar |
+| Eski sürüm başlattı/durdurdu/tavanda kapattı | Sunucu deftere çevirir |
+| Koç ayarı kapattı | Eski düzen; açık sayaç eski yolla bir kez yazılır |
+| Koç tavanı değiştirdi | Geçmiş oturumlar değişmez |
 
-## Test planı
-- Birim: gün toplamı hesabı (birleşim, 04.00, tavan, cevap, elle, düzeltme, taban), geçiş dönüştürücüsü, eski usul kayıt çevirici, 120 gün katlama.
-- Tarayıcı senaryoları (gerçek Firebase emülatörüyle, birden çok tarayıcı penceresi): telefon+bilgisayar aynı sayaç, internetsiz başlat/durdur, uygulamayı kapatıp açma, eski sürüm, unutma + geç gelen durdur, iki cihaz internetsiz başlat.
-- Geçiş provası: canlı verinin salt okunur kopyasıyla her öğrencinin her günü eski = yeni.
-- Pilot: birkaç gönüllü öğrenci, 2–3 gün; sonra herkes.
+## Testler
+- `tests/krono.test.js` (19 test). Bunlardan biri 3000 turluk rastgele sınama: olaylar rastgele sırada, tekrarlı ve gecikmeli gelir; sonuç her seferinde defterin doğrudan hesabına eşit çıkar. Kasıtlı hata eklenince testler yakalıyor.
+- `tests/e2e/senaryo.mjs` (7 yeni senaryo, demo modunda):
+  - iki cihaz aynı sayaç
+  - iki cihaz internetsiz ayrı başlattı (birleşim)
+  - unutma + cevap + geç gelen durdurma
+  - "Hiç çalışmadım"
+  - eski sürümün açtığı sayaç
+  - eski sürümün bekleyen kaydı
+  - koç ayarı kapatınca geri dönüş
+- `tests/rules.test.js`: defter hücreleri yazılır; makbuz yazılamaz; oturum silinemez.
+
+## Açılış planı
+1. Yayın: ayar "Kapalı" kalır, öğrenci tarafında hiçbir şey değişmez.
+2. Koç 2–3 gönüllü öğrenciyi "Sadece seçtiklerim"e alır; 2–3 gün izlenir. Öncesinde canlı verinin salt okunur kopyasıyla prova yapılır: sunucunun ilk çalışmada ne yapacağına bakılır.
+3. Gece 03.30–04.00 arası "Herkese açık".

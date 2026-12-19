@@ -6,6 +6,7 @@ import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { sayacIsle, GUN_BAS_SAAT, trGun as trGunMs } from "./sayac.js";
 import { bekciKarar, bekciTavan, BEKCI_PAY_DK } from "./bekci.js";
+import { kronoIsle, kronoAcikMi, esitDeger } from "./krono.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -806,18 +807,26 @@ export const kampOdaAta = onDocumentCreated({ document: "kamp/{sid}", retry: fal
 });
 /* Kronometre bekçisi (17 Aralık 2026): uygulamanın kapatamadığı, tavan + 30 dk'dan uzun açık kronometreyi süre yazmadan kapatır */
 export const kronometreBekci = onSchedule({ schedule: "*/30 * * * *", timeZone: TZ, retryCount: 0 }, async () => {
-  const simdi = Date.now(), tavan = bekciTavan((await db.doc("settings/main").get()).data() || {}), sinir = simdi - (tavan + BEKCI_PAY_DK) * 60000;
-  let kapanan = 0;
+  const ayar = (await db.doc("settings/main").get()).data() || {}, simdi = Date.now(), tavan = bekciTavan(ayar);
+  let kapanan = 0, defter = 0;
   for (const kol of ["students", "kamp"]) {
-    const q = await db.collection(kol).where("timer.start", "<", sinir).get();
+    /* Kronometre v2 (20 Aralık 2026): tavanı dolan açık oturumun aynası kapanır, işlenmemiş kalmış kayıt (kronoKirli) yeniden hesaplanır */
+    const v2 = new Map();
+    if ((ayar.kronoMod || "kapali") !== "kapali") {
+      const [q1, q2] = await Promise.all([db.collection(kol).where("timer.start", "<", simdi - tavan * 60000).get(), db.collection(kol).where("kronoKirli", "==", true).get()]);
+      [...q1.docs, ...q2.docs].forEach(d => { if (kronoAcikMi(ayar, d.id)) v2.set(d.id, d.ref); });
+      for (const [id, ref] of v2) { try { if (await kronoTx(ref, null, ayar)) defter++; } catch (e) { logger.warn("kronometre defteri", kol, id, e.message); } }
+    }
+    const q = await db.collection(kol).where("timer.start", "<", simdi - (tavan + BEKCI_PAY_DK) * 60000).get();
     for (const d of q.docs) {
+      if (v2.has(d.id) || kronoAcikMi(ayar, d.id)) continue;
       try { const ok = await db.runTransaction(async tx => { const g = await tx.get(d.ref); const u = bekciKarar(g.data(), Date.now(), tavan); if (!u) return false;
           const args = []; Object.entries(u).forEach(([k, v]) => args.push(new FieldPath(...k.split(".")), v)); tx.update(d.ref, ...args); return true; });
         if (ok) { kapanan++; logger.info("kronometre bekçisi kapattı", kol, d.id); } }
       catch (e) { logger.warn("kronometre bekçisi", kol, d.id, e.message); }
     }
   }
-  if (kapanan) logger.info("kronometre bekçisi", kapanan);
+  if (kapanan || defter) logger.info("kronometre bekçisi", kapanan, "defter", defter);
 });
 /* Kamp öğrencisinin kronometresi aynı kurallarla (12 Aralık 2026) */
 export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 10, retry: false }, async (e) => sayacIsleOlay(e));
@@ -827,6 +836,11 @@ async function sayacIsleOlay(e){
   const a = sonra.data() || {}, b = once && once.exists ? once.data() : null;
   const bekleyen = a.sayacBekleyen && Object.keys(a.sayacBekleyen).length;
   const ezildi = b && b.timer && a.timer && b.timer.start !== a.timer.start;
+  /* Kronometre v2 (20 Aralık 2026): defter değiştiyse ya da eski sürümün bıraktığı bir kayıt varsa yeniden hesapla */
+  const v2Ilgili = !esitDeger(a.krono, b && b.krono) || a.kronoKirli !== undefined || !esitDeger(a.timer, b && b.timer) || (a.sayacBekci && Object.keys(a.sayacBekci).length);
+  if (!bekleyen && !ezildi && !v2Ilgili) return;
+  const ayar = (await db.doc("settings/main").get()).data() || {};
+  if (kronoAcikMi(ayar, e.params.sid)) { await kronoTx(sonra.ref, b, ayar); return; }
   if (!bekleyen && !ezildi) return;
   const ref = sonra.ref;
   await db.runTransaction(async (tx) => {
@@ -834,6 +848,15 @@ async function sayacIsleOlay(e){
     const u = sayacIsle(g.data(), b, { inc: n => FieldValue.increment(n), sil: () => FieldValue.delete(), simdi: Date.now() });
     if (!u) return; const args = []; Object.entries(u).forEach(([k, v]) => { args.push(new FieldPath(...k.split(".")), v); });
     tx.update(ref, ...args);
+  });
+}
+/* Kronometre v2: kaydı defterden işlem (transaction) içinde yeniden hesapla. Aynı anda iki tetikleme olsa da sırayla çalışır; ikincisi fark bulamaz. */
+async function kronoTx(ref, once, ayar){
+  return db.runTransaction(async (tx) => {
+    const g = await tx.get(ref); if (!g.exists) return false;
+    const u = kronoIsle(g.data(), once, { inc: n => FieldValue.increment(n), sil: () => FieldValue.delete(), simdi: Date.now() }, { cevir: true, tavanDk: bekciTavan(ayar) });
+    if (!u) return false; const args = []; Object.entries(u).forEach(([k, v]) => { args.push(new FieldPath(...k.split(".")), v); });
+    tx.update(ref, ...args); return true;
   });
 }
 
