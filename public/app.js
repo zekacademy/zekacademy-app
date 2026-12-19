@@ -731,7 +731,7 @@ function studentShell(){
   const pages = {home:sHome, mesaj:sMesaj, socoz:pSoruCoz, program:()=>pProgram(s,false), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), daha:sMore, cetele:()=>dersSayfa(s,"cetele"), kronometre:()=>pCalisma(s), grup:()=>pGrup(s), bildirim:sBell, sorular:()=>dersSayfa(s,"sorular"), videolar:()=>dersSayfa(s,"videolar"), ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), havuz:cHavuz, kitap:pKitap, hizli:pHizli};
   const nots = studentNotices(s).length;
   if(S.view==="mesaj") return `<div class="shell msgshell">${sMesaj()}</div>`;
-  return (window.ZK_ONZ ? `<div class="onzbar"><span>${icon("eye","xs")} Öğrenci gözünden · kaydedilmez</span><button class="btn sm" data-act="onzkapat">Koç paneline dön</button></div>` : "") + `<div class="shell">${(pages[S.view]||sHome)(s)}</div>` + navHTML([["home","home","Ana Sayfa"],["ders","book","Ders"],["program",(s.timer&&s.timer.start)?"timer":"cal",(s.timer&&s.timer.start)?"Çalışıyorsun":"Haftalık Program",true,0,!!(s.timer&&s.timer.start)],["grup","user","Sınıf", false, 0],["daha","more","Daha Fazla", false, 0]]).replace(/(data-v="([a-z]+)")/g, (m, a, v)=> S.tur!=null && turListe()[S.tur]?.nav===v ? a+' data-tur="1"' : a) + (S.tur!=null ? turHTML(s) : "");
+  return (window.ZK_ONZ ? `<div class="onzbar"><span>${icon("eye","xs")} Öğrenci gözünden · kaydedilmez</span><button class="btn sm" data-act="onzkapat">Koç paneline dön</button></div>` : "") + `<div class="shell">${(pages[S.view]||sHome)(s)}</div>` + kronSoruHTML(s) + navHTML([["home","home","Ana Sayfa"],["ders","book","Ders"],["program",(s.timer&&s.timer.start)?"timer":"cal",(s.timer&&s.timer.start)?"Çalışıyorsun":"Haftalık Program",true,0,!!(s.timer&&s.timer.start)],["grup","user","Sınıf", false, 0],["daha","more","Daha Fazla", false, 0]]).replace(/(data-v="([a-z]+)")/g, (m, a, v)=> S.tur!=null && turListe()[S.tur]?.nav===v ? a+' data-tur="1"' : a) + (S.tur!=null ? turHTML(s) : "");
 }
 /* ---------- Ders: Deneme analizi + Konu ilerlemesi (öğrenci alt menüsünde tek bölüm) ---------- */
 const DERS_SEK = [["analiz","chart","Deneme analizi"],["konular","book","Konu ilerlemesi"],["cetele","list","Yanlış çetelesi"],["sorular","note","Takıldığım sorular"],["videolar","play","Video Kütüphanesi"]];
@@ -991,7 +991,7 @@ function kampShell(){ const s = st(); if(!s) return ""; const K = kmK(s);
   if(!K.surum || S.kmSecim) return kmTanisma(s);
   if(kmTemelAktif(K)){ pages.home = kmTemel; pages.kprogram = kmTemel; }
   const calisiyor = !!(s.timer && s.timer.start);
-  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + navHTML([[calisiyor ? "kronometre" : "kprogram", calisiyor?"timer":"cal", calisiyor?"Çalışıyorsun":"Program", true, 0, calisiyor],["home","home","Bugün"],["grup","user","Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
+  return `<div class="shell">${(pages[S.view] || kmBugun)(s)}</div>` + kronSoruHTML(s) + navHTML([[calisiyor ? "kronometre" : "kprogram", calisiyor?"timer":"cal", calisiyor?"Çalışıyorsun":"Program", true, 0, calisiyor],["home","home","Bugün"],["grup","user","Sınıf"],["ders","book","Ders"],["daha","more","Daha Fazla"]]);
 }
 /* Kampa giriş: "Hangisisin?" + TYT matematik neti; kitap netten seçilir (16 ve altı Acil, üstü Bilgi Sarmal) */
 const kmNetKitap = n => (+n <= 16 ? "acil" : "bs");
@@ -2480,8 +2480,21 @@ function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.se
 /* Kronometre otomatik kapanma (4 saat) */
 function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(simdi()-s.timer.start < kronTavan()*60000) return;
   if(s.timer.cid && s.timer.cid !== CIHAZ && simdi()-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
-  const d = trGun(s.timer.start); sayacDurdur(false, true); mutate(x=>{ x.kronOto = d; x.kronOtoSifir = true; }); render(); toast(`Kronometre ${kronTavan()/60} saatten uzun açık kaldığı için kapatıldı · süre yazılmadı, çalıştığın süreyi ekle`); } /* 17 Aralık 2026 (koç): unutulan sayaca süre yazılmaz, öğrenci gerçek süreyi ekler */
-function otoKapanmaKart(s){ if(!s.kronOto) return ""; if(s.kronOtoSifir) return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kapatıldı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre çok uzun süre açık kaldığı için kapatıldı. O çalışma için süre yazılmadı; o gün çalıştığın süreyi ekle.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süre ekle</button><button class="btn sm" data-act="otoTamam">Tamam</button></div></div>`; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
+  /* 19 Aralık 2026: unutulan sayaç süre yazılmadan kapanır, sayacBekci'ye girer; öğrenciye hemen "kaç dakika çalıştın?" sorulur (kronSoruHTML) */
+  const k = String(s.timer.start), d = trGun(s.timer.start); mutate(x=>{ x.sayacBekci = {...(x.sayacBekci||{}), [k]: {at: simdi(), d}}; x.timerSon = simdi(); x.timer = null; }); render(); } /* 17 Aralık 2026 (koç): unutulan sayaca süre yazılmaz, öğrenci gerçek süreyi ekler */
+/* Unutulan kronometre sorusu (19 Aralık 2026): kapatılan her gün için öğrenciye sorulur, cevaplamadan geçilmez */
+function kronSoruGun(s){ if(!s) return null; const G = new Set(Object.values(s.sayacBekci||{}).map(b => b && b.d).filter(Boolean)); if(s.kronOto && s.kronOtoSifir) G.add(s.kronOto); return [...G].sort()[0] || null; }
+function kronSoruHTML(s){ const d = kronSoruGun(s); if(!d || S.role !== "student" || A()) return "";
+  return `<div class="ov kronsoru"><div class="sheet"><h3 style="margin:0 0 6px">${icon("timer","sm")} Kronometren açık kalmış</h3>
+    <p class="small" style="margin:0 0 12px">${GUN[dIdx(d)]} (${d.slice(8)}.${d.slice(5,7)}) günü kronometren uzun süre açık kaldığı için kapatıldı ve süresi yazılmadı. O gün kronometrenin saymadığı çalışma süren ne kadardı?</p>
+    <form data-kd="kronsoru" data-date="${d}"><div class="row" style="gap:8px"><label class="f" style="flex:1">Saat<input name="sa" type="number" inputmode="numeric" min="0" max="15" placeholder="0"></label><label class="f" style="flex:1">Dakika<input name="dk" type="number" inputmode="numeric" min="0" max="59" placeholder="0"></label></div>
+    <button class="btn pri" type="submit" style="width:100%;margin-top:10px">Kaydet</button></form>
+    <button class="btn" data-act="kronsoru0" data-date="${d}" style="width:100%;margin-top:8px">O gün başka çalışmadım</button></div></div>`; }
+function kronSoruCevap(d, dk){ const s = st(); if(!s) return;
+  if(dk > 0){ const h = oturumSureEkle(d, dk); if(h){ toast(h); return; } }
+  mutate(x=>{ Object.entries(x.sayacBekci||{}).forEach(([k, b]) => { if(b && b.d === d) delete x.sayacBekci[k]; }); if(x.kronOto === d){ delete x.kronOto; delete x.kronOtoSifir; } });
+  render(); toast(dk > 0 ? `${Math.floor(dk/60) ? Math.floor(dk/60)+" sa " : ""}${dk%60 ? dk%60+" dk " : ""}eklendi` : "Tamam"); }
+function otoKapanmaKart(s){ if(!s.kronOto) return ""; if(s.kronOtoSifir) return ""; if(false) return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kapatıldı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre çok uzun süre açık kaldığı için kapatıldı. O çalışma için süre yazılmadı; o gün çalıştığın süreyi ekle.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süre ekle</button><button class="btn sm" data-act="otoTamam">Tamam</button></div></div>`; return `<div class="card gotok"><b>${icon("timer","sm")} Kronometren kendiliğinden kapandı</b><p class="small" style="margin:4px 0 10px">${GUN[dIdx(s.kronOto)]} günü kronometre ${kronTavan()/60} saatten uzun açık kaldı. ${kronTavan()/60} saat kaydedildi; farklı çalıştıysan düzelt.</p><div class="pills"><button class="btn sm pri" data-act="sheet" data-v="sure" data-date="${s.kronOto}">Süreyi düzelt</button><button class="btn sm" data-act="otoTamam">Doğru, kalsın</button></div></div>`; }
 /* ---------- Koç sınıfta: "Zekeriya Hoca" kartı, koçun kronometresi, sınıf duyurusu ve koçun yıldızı ----------
    gruplar/{gid}/canli/koc: koçun çalışma durumu (koç yazar, üyeler okur). Sıralamaya ve ödüllere GİRMEZ (yalnız uyeler sıralanır).
    gruplar/{gid}.kocNot {metin, at} · .kocYildiz {uid, takma, not, at}: koç yazar; 7 gün görünür. */
@@ -5501,6 +5514,7 @@ document.addEventListener("click", e=>{
     case "avcins": { const a = S.avT, ilk = !a.cins; a.cins = v; if(ilk) Object.assign(a, CINS_ORNEK[v], {masa:a.masa||[]}); else if(!SAC_CINS[v].includes(a.sac)) a.sac = CINS_ORNEK[v].sac; if(v==="k") a.sakal = "yok"; else a.sacAks = "yok"; avYenile(); break; }
     case "avrast": { const r = L => L[Math.floor(Math.random()*L.length)], i = n => Math.floor(Math.random()*n); S.avT = {...S.avT, sacAks:S.avT.cins==="k" ? r(["yok","yok","toka","bant","kurdele"]) : "yok", ruh:r(AVK.ruh), detay:r(["yok","yok","cil","ben"]), ten:i(5), sac:r(SAC_CINS[S.avT.cins||"e"]), sacR:i(8), basR:i(8), giy:r(AVK.giy), gom:i(10), sakal:S.avT.cins==="k" ? "yok" : r(["yok","yok","hafif","biyik","keci","sakal"]), goz:r(AVK.goz), kas:r(AVK.kas), aks:r(["yok","yok","gozluk","yuvarlak","kulaklik"])}; avYenile(); break; }
     case "grfiltre": GR.filtre = v; render(); break;
+    case "kronsoru0": kronSoruCevap(b.dataset.date, 0); break;
     case "otoTamam": mutate(x=>{ delete x.kronOto; delete x.kronOtoSifir; }); render(); break;
     case "grsil": if(confirm("Bu grup silinsin mi? Öğrencilerin kayıtları silinmez.")){ (async()=>{ try{ if(v===OTO_GRUP){ S.settings.otoSinif = false; saveSettings(); } await deleteDoc(doc(fdb,"gruplar",v)); closeSheet(); toast("Grup silindi"); }catch(e){ toast("Silinemedi"); } })(); } break;
     case "tstop": { const {added} = sayacDurdur(false); render(); toast(added>0?`+${fmtMin(added)} kaydedildi`:"1 dakikadan kısa süre kaydedilmedi"); break; }
@@ -5605,6 +5619,8 @@ function setField(path, v){ if(!A()) return; mutate(s=>{ const [a,b]=path.split(
 document.addEventListener("submit", e=>{
   const f = e.target; if(f.id==="sheetForm") return; e.preventDefault();
   if(f.dataset && f.dataset.kd==="koc"){ const ta = f.querySelector("textarea"); const v = ta ? ta.value : ""; if(ta) ta.value = ""; kyGonder(v); return; }
+  if(f.dataset && f.dataset.kd==="kronsoru"){ const n = k => Math.max(0, Math.round(Number(f.querySelector(`[name=${k}]`).value) || 0)); const dk = n("sa")*60 + n("dk");
+    if(!(dk > 0)){ toast("Süreyi yaz ya da “O gün başka çalışmadım”a bas"); return; } kronSoruCevap(f.dataset.date, dk); return; }
   if(f.dataset && f.dataset.kd==="form"){ const t = f.querySelector("textarea"); const v = t ? t.value : ""; if(t) t.value = ""; kdGonder(v); return; }
   authErr("");
   try{ if(f.id==="fForgot") doForgot(f); else if(f.id==="fSignup") doSignup(f); else if(f.id==="fLogin") doLogin(f); else if(f.id==="fFirst") doFirstPassword(f); }
