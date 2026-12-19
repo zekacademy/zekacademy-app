@@ -1699,27 +1699,10 @@ body.dersacik{overflow:hidden}
 @keyframes knefes{50%{transform:translateY(1.5%) scale(1.01)}}
 .kzz{position:absolute;right:8%;top:2%;color:var(--faint);font-weight:700;font-size:13px;z-index:3;animation:kzz 2.4s ease-in-out infinite}
 .kzz small{font-size:10px;margin-left:1px;vertical-align:super}
-/* Sınıf animasyonu: çalışan öğrencinin masası (20 Aralık 2026). Yalnız transform/opacity (eski telefonda da akıcı); "hareketi azalt" açıksa hiçbiri oynamaz. */
-/* karakter: baş kitaba eğilir, ara ara kalkıp bakar; gözler satırları izler ve kırpar; eller yazar / klavyede yazar / sayfa çevirir */
-.ksah.on .kbas{transform-origin:50px 58px;animation:kbas 9s ease-in-out infinite;animation-delay:var(--fz,0s)}
-@keyframes kbas{0%,100%{transform:translateY(2.2px) rotate(-1.5deg)}30%{transform:translateY(2.8px) rotate(1.5deg)}52%{transform:translateY(2.4px) rotate(-1deg)}62%,72%{transform:translateY(0) rotate(0)}82%{transform:translateY(2.2px) rotate(-1.5deg)}}
-.ksah.on .kgozb{animation:kgozb 2.6s ease-in-out infinite;animation-delay:var(--fz,0s)}
-@keyframes kgozb{0%{transform:translate(-.9px,.9px)}72%{transform:translate(.9px,.9px)}80%{transform:translate(-.9px,1.1px)}100%{transform:translate(-.9px,.9px)}}
-.ksah.on .kgoz{transform-box:fill-box;transform-origin:50% 50%;animation:kgoz 4.7s linear infinite;animation-delay:var(--fz,0s)}
-@keyframes kgoz{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.12)}}
-.ksah .mkalem{animation:mkalem 1.5s ease-in-out infinite;animation-delay:var(--fz,0s)}
-@keyframes mkalem{0%,100%{transform:translate(0,0)}20%{transform:translate(-1.4px,.5px)}40%{transform:translate(-.3px,-.4px)}60%{transform:translate(-2.4px,.6px)}80%{transform:translate(-1px,-.2px)}}
-.ksah .msol{animation:msol 9s ease-in-out infinite;animation-delay:var(--fz,0s)}
-@keyframes msol{0%,78%,100%{transform:none}86%{transform:translate(9px,-2.5px)}92%{transform:translate(-2px,-1px)}}
-.ksah .mtus1{animation:mtus .46s ease-in-out infinite alternate;animation-delay:var(--fz,0s)}
-.ksah .mtus2{animation:mtus .46s ease-in-out infinite alternate-reverse;animation-delay:var(--fz,0s)}
-@keyframes mtus{from{transform:translateY(0)}to{transform:translateY(-1.3px)}}
-.ksah .msayfa{transform-box:fill-box;transform-origin:0 50%;animation:msayfa 9s ease-in-out infinite;animation-delay:var(--fz,0s)}
-@keyframes msayfa{0%,86%{transform:scaleX(1)}93%{transform:scaleX(-.05)}100%{transform:scaleX(-1)}}
-.ksah .mekran{animation:mekran 3.2s ease-in-out infinite;animation-delay:var(--fz,0s)}
-@keyframes mekran{0%,100%{opacity:.85}45%{opacity:.55}60%{opacity:1}}
-.ksah .mlamba{animation:mlamba 4s ease-in-out infinite;animation-delay:var(--fz,0s)}
-@keyframes mlamba{0%,100%{opacity:.16}50%{opacity:.32}}
+/* Sınıf animasyonu: çalışan öğrencinin masası (20 Aralık 2026). Karakter ve masa hareketleri app.js'te ksahKare() ile saniyede 2 kez,
+   yalnız ekranda görünen masalarda güncellenir (SVG'de CSS animasyonu eski telefonda her karede çizim yaptırıyordu). Burada yalnız balon. */
+.kbalon{display:none}
+.ksah.gor .kbalon{display:block}
 .kbalon{position:absolute;left:6%;top:-2%;z-index:5;font:800 10px/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--dr);background:var(--card,#fff);border:1.5px solid var(--dr);border-radius:9px;padding:3px 5px;white-space:nowrap;pointer-events:none;opacity:0;animation:kbalon 6s ease-in-out infinite;animation-delay:var(--fz,0s)}
 @keyframes kbalon{0%,8%{opacity:0;transform:translateY(6px) scale(.85)}18%,62%{opacity:1;transform:translateY(0) scale(1)}78%,100%{opacity:0;transform:translateY(-8px) scale(.95)}}
 @keyframes kzz{0%{opacity:.2;transform:translateY(4px)}50%{opacity:1}100%{opacity:.2;transform:translateY(-6px)}}
