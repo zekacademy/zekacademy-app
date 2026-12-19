@@ -327,3 +327,15 @@ test("kampSiparis: yalnız koç okur, kimse istemciden yazamaz; öğrenci sipari
   await assertSucceeds(updateDoc(doc(K, "kamp/ali"), { hosgeldin: "2026-12-15" }));
   await assertFails(getDoc(doc(K, "odemeSinir/x")));
 });
+
+test("kronometre v2: öğrenci defterine oturum açar, kendi durdurma hücresini ve cevabı yazar; makbuzu yazamaz, oturum silemez", async () => {
+  const b = "1766235600000";
+  await assertSucceeds(updateDoc(doc(ali(), "students/ali"), { [`krono.${b}`]: { b: +b, cid: "A", t: 240 }, kronoKirli: true }));
+  await assertSucceeds(updateDoc(doc(ali(), "students/ali"), { [`krono.${b}.bitis.A`]: +b + 60000, [`krono.${b}.cevap`]: { dk: 30, at: 1 } }));
+  await assertFails(updateDoc(doc(ali(), "students/ali"), { [`kronoUyg.${b}`]: { p: { "2026-12-20": 999 } } }));
+  await assertFails(updateDoc(doc(ali(), "students/ali"), { krono: {} }));
+  await assertSucceeds(updateDoc(doc(ali(), "students/ali"), { gunluk: { "2026-12-20": 10 } })); /* defter dışı alanlar eskisi gibi */
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), "students/ali"), { [`kronoUyg.${b}`]: { p: {} } }); });
+  await assertSucceeds(updateDoc(doc(ali(), "students/ali"), { [`krono.${b}.bitis.B`]: +b + 90000 })); /* makbuz varken de kendi hücresi yazılır */
+  await assertSucceeds(updateDoc(doc(coach(), "students/ali"), { [`kronoUyg.${b}`]: { p: {} } }));
+});

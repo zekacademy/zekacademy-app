@@ -8,7 +8,9 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isCoach() { return signedIn() && request.auth.token.email == 'zekacademy@app.zekacademy.com'; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
-    function coachOnlyKeys() { return ['koctanNot', 'hedef', 'donem', 'programYeni', 'kullanici', 'sbAd', 'aiBonus']; }
+    function coachOnlyKeys() { return ['koctanNot', 'hedef', 'donem', 'programYeni', 'kullanici', 'sbAd', 'aiBonus', 'kronoUyg']; }
+    // Kronometre v2 (20 Aralık 2026): kronoUyg (sunucunun "şu kadar süre işledim" makbuzu) yalnız sunucu/koç yazar; öğrenci defterden (krono) oturum silemez.
+    function kronoSilinmez() { return request.resource.data.get('krono', {}).keys().hasAll(resource.data.get('krono', {}).keys()); }
 
     match /students/{uid} {
       allow read: if isCoach() || isSelf(uid);
@@ -16,13 +18,14 @@ service cloud.firestore {
       allow update: if isCoach()
         || (isSelf(uid)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(coachOnlyKeys())
+            && kronoSilinmez()
             && (request.resource.data.get('ilkSifre', false) == false || resource.data.get('ilkSifre', false) == true));
       allow delete: if isCoach();
     }
 
     // 45 Günde TYT kampı (12 Aralık 2026): kamp öğrencisinin kaydı koçluktan ayrı durur.
     // Öğrenci kendi kaydını okur/günceller; ödeme, hak ve hesap alanlarını yalnız koç (ya da sunucu) yazar.
-    function kampKocKeys() { return ['odeme', 'aiHak', 'kullanici', 'aktif', 'koctanNot', 'oda', 'name', 'kitapNo', 'silindi', 'siparis', 'kaynak', 'hosgeldin', 'testOdeme', 'iade']; }
+    function kampKocKeys() { return ['odeme', 'aiHak', 'kullanici', 'aktif', 'koctanNot', 'oda', 'name', 'kitapNo', 'silindi', 'siparis', 'kaynak', 'hosgeldin', 'testOdeme', 'iade', 'kronoUyg']; }
     function kampOgrencisi() { return signedIn() && exists(/databases/$(database)/documents/kamp/$(request.auth.uid)); }
     match /kamp/{uid} {
       allow read: if isCoach() || isSelf(uid);
@@ -30,6 +33,7 @@ service cloud.firestore {
       allow update: if isCoach()
         || (isSelf(uid)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(kampKocKeys())
+            && kronoSilinmez()
             && (request.resource.data.get('ilkSifre', false) == false || resource.data.get('ilkSifre', false) == true));
     }
     // Kamp programı (4 sürüm): koç yükler, yalnız kamp öğrencileri okur. İçerik repoda durmaz.

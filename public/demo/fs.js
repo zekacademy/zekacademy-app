@@ -1,4 +1,5 @@
 import { sayacIsle } from "/sayac-isle.js";
+import { kronoIsle, kronoAcikMi, tavanGecerli } from "/krono.js";
 const load = () => { try{ return JSON.parse(localStorage.getItem("mockDb")||"{}"); }catch(e){ return {}; } };
 const store = () => window.__db || (window.__db = load());
 const persist = () => localStorage.setItem("mockDb", JSON.stringify(store()));
@@ -12,7 +13,9 @@ export function increment(n){ return {__inc:n}; }
 export class FieldPath{ constructor(...s){ this.segs = s; } }
 /* Sunucudaki sayacKaydet fonksiyonunun demo karşılığı: öğrenci kaydı yazılınca kronometre kayıtlarını işle */
 function sunucuIsle(path, once){ if(!/^(students|kamp)\/[^/]+$/.test(path) || window.__sunucuYok) return; const d = store()[path]; if(!d) return;
-  const u = sayacIsle(d, once, { inc: n=>({__inc:n}), sil: ()=>DEL, simdi: Date.now() }); if(!u) return;
+  /* Kronometre v2 (20 Aralık 2026): ayar açıksa defter işlenir (functions/index.js kronoTx karşılığı) */
+  const ayar = store()["settings/main"] || {}, H = { inc: n=>({__inc:n}), sil: ()=>DEL, simdi: Date.now() };
+  const u = kronoAcikMi(ayar, path.split("/")[1]) ? kronoIsle(d, once, H, { cevir: true, tavanDk: tavanGecerli(ayar.kronTavanDk) }) : sayacIsle(d, once, H); if(!u) return;
   Object.entries(u).forEach(([k, v])=>{ const segs = k.split("."); let o = d; for(let j=0;j<segs.length-1;j++){ if(!o[segs[j]] || typeof o[segs[j]]!=="object") o[segs[j]] = {}; o = o[segs[j]]; } const son = segs[segs.length-1];
     if(v===DEL) delete o[son]; else if(v && v.__inc!==undefined) o[son] = (+o[son]||0) + v.__inc; else o[son] = clone(v); });
   persist(); }

@@ -551,6 +551,108 @@ await sina("Kronometre: 4 saati geçen sayaçta öğrenci 'Hepsinde çalıştım
   esit(await pg.locator(".kronsoru").count(), 0, "soru kapandı");
 });
 
+/* ===================== Kronometre v2 · defter (20 Aralık 2026) ===================== */
+const v2Ac = async (ctx, mod = "herkes") => { const pg = await ac(ctx);
+  await pg.evaluate(mod => { const db = JSON.parse(localStorage.getItem("mockDb")); db["settings/main"] = { ...(db["settings/main"] || {}), kronoMod: mod }; localStorage.setItem("mockDb", JSON.stringify(db)); window.__db = db; }, mod);
+  await pg.reload(); await pg.waitForTimeout(2000); await pg.evaluate(() => document.querySelectorAll(".turov").forEach(e => e.remove())); return pg; };
+const dbOku = pg => pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+const dbYaz = (pg, fn, arg) => pg.evaluate(([fn, arg]) => { const db = JSON.parse(localStorage.getItem("mockDb")); new Function("x", "arg", fn)(db["students/demo1"], arg); localStorage.setItem("mockDb", JSON.stringify(db)); window.__db = db; }, [fn, arg]);
+const sunucuCalis = pg => pg.evaluate(() => window.__sunucuIsle("students/demo1"));
+const gunOf = (pg, ms) => pg.evaluate(b => { const g = new Date(b - 4 * 3600e3); return g.getFullYear() + "-" + String(g.getMonth()+1).padStart(2,"0") + "-" + String(g.getDate()).padStart(2,"0"); }, ms);
+const calisiyor = pg => pg.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "go"; e.dataset.v = "kronometre"; document.body.appendChild(e); e.click(); e.remove(); return new Promise(ok => setTimeout(() => ok(!!document.querySelector("[data-act=tstop], [data-act=tgbitir]")), 400)); });
+
+await sina("Kronometre v2: telefonda başlatılan görev sayacı bilgisayarda aynı sayaç olarak görünür; bilgisayardan durdurulunca her yerde durur, süre bir kez yazılır", async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
+  const p1 = await v2Ac(ctx), t = await bugun(p1);
+  const g = await p1.evaluate(t => { const x = JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]; for (const w in x.weeks || {}) for (const i in x.weeks[w]) for (const it of x.weeks[w][i] || []) if (it && it.t && !it.done) return { id: it.id, w, i, t: it.t }; return null; }, t);
+  if (!g) throw new Error("demo görevi yok");
+  await act(p1, "tgbasla", { id: g.id, date: t }); await p1.waitForTimeout(1500);
+  let x = await dbOku(p1); const k = Object.keys(x.krono || {})[0];
+  if (!k) throw new Error("defter satırı açılmadı"); esit([x.krono[k].g, x.krono[k].t, !!x.krono[k].cid], [g.id, 240, true], "satır: görev, tavan, cihaz");
+  esit(x.timer && x.timer.start, +k, "sunucu aynası (eski sürümler için)");
+  if (/mat|geo|fiz|kim|biy|türk|parag|tarih|coğ|edeb/i.test(g.t)) esit(!!x.krono[k].d, true, "görev sayacının dersi kaydedildi (Ders dağılımı)");
+  /* oturum 50 dk önce başlamış olsun */
+  const b0 = Date.now() - 50 * 60000; await dbYaz(p1, `const o = x.krono[arg.k]; delete x.krono[arg.k]; o.b = arg.b0; x.krono[String(arg.b0)] = o; x.timer = null;`, { k, b0 });
+  await sunucuCalis(p1); const g0 = ((await dbOku(p1)).gunluk || {})[t] || 0, dk0 = await p1.evaluate(g => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"].weeks[g.w][g.i].find(y => y.id === g.id).dk || 0, g);
+  await p1.reload(); await p1.waitForTimeout(2000);
+  await p1.evaluate(() => localStorage.setItem("zk-cihaz", "bilgisayar"));
+  const p2 = await ac(ctx); await p2.waitForTimeout(1000);
+  esit(await calisiyor(p2), true, "bilgisayar aynı sayacı görüyor");
+  await act(p2, "tgbitir", { v: "ara" }); await p2.waitForTimeout(1500);
+  x = await dbOku(p2);
+  esit(Object.keys(x.krono[String(b0)].bitis || {}), ["bilgisayar"], "durdurma bilgisayarın hücresine yazıldı");
+  esit((x.gunluk[t] || 0) - g0, 50, "50 dk bir kez"); esit(x.timer, null, "ayna kapandı");
+  esit((x.weeks[g.w][g.i].find(y => y.id === g.id).dk || 0) - dk0, 50, "görevin süresi");
+  await p1.evaluate(() => { window.__db = JSON.parse(localStorage.getItem("mockDb")); }); await bildir(p1); await p1.waitForTimeout(800); esit(await calisiyor(p1), false, "telefonda da durdu");
+  await act(p1, "tstop"); await p1.waitForTimeout(1500); /* telefon da geç bastı: değişmez */
+  x = await dbOku(p1); esit((x.gunluk[t] || 0) - g0, 50, "ikinci durdurma süreyi değiştirmedi");
+  for (const p of [p1, p2]) if (p.hata.length) throw new Error(p.hata.join(" | "));
+  await ctx.close();
+});
+
+await sina("Kronometre v2: iki cihaz internetsiz ayrı sayaç açtı; üst üste binen dakikalar bir kez sayılır", async () => {
+  const pg = await v2Ac(), t = await bugun(pg), n = Date.now(), a = n - 90 * 60000, c = n - 60 * 60000;
+  const g0 = ((await dbOku(pg)).gunluk || {})[t] || 0;
+  await dbYaz(pg, `x.krono = { ...(x.krono||{}), [arg.a]: { b: arg.a, t: 240, bitis: { A: arg.a + 60*60000 } }, [arg.c]: { b: arg.c, t: 240, bitis: { B: arg.c + 50*60000 } } };`, { a, c });
+  await sunucuCalis(pg);
+  esit(((await dbOku(pg)).gunluk[t] || 0) - g0, 80, "14.00-15.00 ∪ 14.30-15.20 = 80 dk");
+});
+
+await sina("Kronometre v2: unutulan sayaç sorulur, cevap yazılır; internetsiz telefonun gerçek durdurması sonradan gelirse o geçerli olur", async () => {
+  const pg = await v2Ac(), bas = Date.now() - 5 * 3600e3, gun = await gunOf(pg, bas), k = String(bas);
+  await dbYaz(pg, `x.krono = { ...(x.krono||{}), [arg]: { b: +arg, t: 240, cid: "baska" } };`, k);
+  const g0 = ((await dbOku(pg)).gunluk || {})[gun] || 0;
+  await pg.reload(); await pg.waitForTimeout(2500);
+  esit(await pg.locator(".kronsoru").count(), 1, "soru ekranı");
+  esit(/unuttun mu/.test(await pg.locator(".kronsoru h3").innerText()), true, "başlık");
+  esit(await calisiyor(pg), false, "sayaç çalışıyor görünmüyor");
+  await pg.locator(".kronsoru [data-act=kronsorusec]", { hasText: "2 saat" }).evaluate(e => e.click()); await pg.waitForTimeout(1500);
+  let x = await dbOku(pg); esit(x.krono[k].cevap.dk, 120, "cevap hücresi"); esit((x.gunluk[gun] || 0) - g0, 120, "2 saat yazıldı");
+  esit(await pg.locator(".kronsoru").count(), 0, "soru kapandı");
+  await dbYaz(pg, `x.krono[arg].bitis = { tel: +arg + 90*60000 };`, k); await sunucuCalis(pg);
+  x = await dbOku(pg); esit((x.gunluk[gun] || 0) - g0, 90, "gerçek durdurma (90 dk) cevabın yerine geçti");
+  if (pg.hata.length) throw new Error(pg.hata.join(" | "));
+});
+
+await sina("Kronometre v2: 'Hiç çalışmadım' süre yazmaz, soru kapanır", async () => {
+  const pg = await v2Ac(), bas = Date.now() - 6 * 3600e3, gun = await gunOf(pg, bas), k = String(bas);
+  await dbYaz(pg, `x.krono = { ...(x.krono||{}), [arg]: { b: +arg, t: 240 } };`, k);
+  const g0 = ((await dbOku(pg)).gunluk || {})[gun] || 0; await pg.reload(); await pg.waitForTimeout(2500);
+  await pg.click(".kronsoru [data-act=kronsoru0]"); await pg.waitForTimeout(1500);
+  const x = await dbOku(pg); esit(x.krono[k].cevap.dk, 0, "cevap 0"); esit((x.gunluk[gun] || 0), g0, "süre yazılmadı");
+  esit(await pg.locator(".kronsoru").count(), 0, "soru kapandı");
+});
+
+await sina("Kronometre v2: eski sürümün açtığı sayaç (timer) görünür, deftere geçer, durdurulunca bir kez sayılır", async () => {
+  const pg = await v2Ac(), t = await bugun(pg), bas = Date.now() - 30 * 60000;
+  await dbYaz(pg, `x.timer = { start: arg, cihaz: "tel", cid: "eski-telefon" };`, bas);
+  const g0 = ((await dbOku(pg)).gunluk || {})[t] || 0; await pg.reload(); await pg.waitForTimeout(3000);
+  esit(await calisiyor(pg), true, "sayaç görünüyor");
+  esit(!!((await dbOku(pg)).krono || {})[String(bas)], true, "sunucu deftere geçirdi");
+  await act(pg, "tstop"); await pg.waitForTimeout(1500);
+  const x = await dbOku(pg); esit((x.gunluk[t] || 0) - g0, 30, "30 dk bir kez"); esit(x.timer, null, "kapandı");
+  await sunucuCalis(pg); esit(((await dbOku(pg)).gunluk[t] || 0) - g0, 30, "tekrar işlemek değiştirmez");
+});
+
+await sina("Kronometre v2: eski sürüm (başka telefon) bekleyen kayıtla durdurur; yeni düzende bir kez sayılır", async () => {
+  const pg = await v2Ac(), t = await bugun(pg), bas = Date.now() - 40 * 60000, k = String(bas);
+  await dbYaz(pg, `x.krono = { ...(x.krono||{}), [arg]: { b: +arg, t: 240, cid: "A" } };`, k); await sunucuCalis(pg);
+  const g0 = ((await dbOku(pg)).gunluk || {})[t] || 0;
+  await dbYaz(pg, `x.sayacBekleyen = { [arg.k]: { parca: { [arg.t]: 40 }, at: +arg.k + 40*60000 } }; x.timer = null;`, { k, t }); await sunucuCalis(pg);
+  const x = await dbOku(pg); esit((x.gunluk[t] || 0) - g0, 40, "40 dk bir kez"); esit(Object.keys(x.sayacBekleyen || {}).length, 0, "bekleyen temizlendi");
+});
+
+await sina("Kronometre v2: koç ayarı kapatınca (geri dönüş) açık sayaç eski düzende durdurulur, süre bir kez yazılır", async () => {
+  const pg = await v2Ac(), t = await bugun(pg), bas = Date.now() - 20 * 60000, k = String(bas);
+  await dbYaz(pg, `x.krono = { ...(x.krono||{}), [arg]: { b: +arg, t: 240, cid: "A" } };`, k); await sunucuCalis(pg);
+  esit(((await dbOku(pg)).timer || {}).start, bas, "ayna");
+  await pg.evaluate(() => { const db = JSON.parse(localStorage.getItem("mockDb")); db["settings/main"].kronoMod = "kapali"; localStorage.setItem("mockDb", JSON.stringify(db)); window.__db = db; });
+  const g0 = ((await dbOku(pg)).gunluk || {})[t] || 0; await pg.reload(); await pg.waitForTimeout(2000);
+  esit(await calisiyor(pg), true, "eski düzende sayaç görünüyor");
+  await act(pg, "tstop"); await pg.waitForTimeout(1500); await sunucuCalis(pg);
+  const x = await dbOku(pg); esit((x.gunluk[t] || 0) - g0, 20, "20 dk bir kez"); esit(x.timer, null, "kapandı");
+});
+
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
