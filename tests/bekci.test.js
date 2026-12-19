@@ -5,7 +5,7 @@ import { bekciKarar, bekciTavan } from "../functions/bekci.js";
 const S = Date.parse("2026-12-16T17:13:58Z"), saat = 36e5;
 test("tavan + 30 dk geçmiş takılı sayaç süre yazılmadan kapanır", () => {
   const u = bekciKarar({ timer: { start: S, task: { id: "x" } } }, S + 21 * saat, 240);
-  assert.deepEqual(u, { timer: null, [`sayacBekci.${S}`]: { at: S + 21 * saat, d: "2026-12-16" } });
+  assert.deepEqual(u, { timer: null, [`sayacBekci.${S}`]: { at: S + 21 * saat, d: "2026-12-16", g: "x", gd: "2026-12-16" } });
   assert.equal(Object.keys(u).some(k => k.startsWith("gunluk")), false);
 });
 test("yeni sayaca, kapanmakta olana ve sayaçsız kayda dokunmaz", () => {
