@@ -564,12 +564,13 @@ const calisiyor = pg => pg.evaluate(() => { const e = document.createElement("bu
 await sina("Kronometre v2: telefonda başlatılan görev sayacı bilgisayarda aynı sayaç olarak görünür; bilgisayardan durdurulunca her yerde durur, süre bir kez yazılır", async () => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   const p1 = await v2Ac(ctx), t = await bugun(p1);
-  const g = await p1.evaluate(t => { const x = JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]; for (const w in x.weeks || {}) for (const i in x.weeks[w]) for (const it of x.weeks[w][i] || []) if (it && it.t && !it.done) return { id: it.id, w, i }; return null; }, t);
+  const g = await p1.evaluate(t => { const x = JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]; for (const w in x.weeks || {}) for (const i in x.weeks[w]) for (const it of x.weeks[w][i] || []) if (it && it.t && !it.done) return { id: it.id, w, i, t: it.t }; return null; }, t);
   if (!g) throw new Error("demo görevi yok");
   await act(p1, "tgbasla", { id: g.id, date: t }); await p1.waitForTimeout(1500);
   let x = await dbOku(p1); const k = Object.keys(x.krono || {})[0];
   if (!k) throw new Error("defter satırı açılmadı"); esit([x.krono[k].g, x.krono[k].t, !!x.krono[k].cid], [g.id, 240, true], "satır: görev, tavan, cihaz");
   esit(x.timer && x.timer.start, +k, "sunucu aynası (eski sürümler için)");
+  if (/mat|geo|fiz|kim|biy|türk|parag|tarih|coğ|edeb/i.test(g.t)) esit(!!x.krono[k].d, true, "görev sayacının dersi kaydedildi (Ders dağılımı)");
   /* oturum 50 dk önce başlamış olsun */
   const b0 = Date.now() - 50 * 60000; await dbYaz(p1, `const o = x.krono[arg.k]; delete x.krono[arg.k]; o.b = arg.b0; x.krono[String(arg.b0)] = o; x.timer = null;`, { k, b0 });
   await sunucuCalis(p1); const g0 = ((await dbOku(p1)).gunluk || {})[t] || 0, dk0 = await p1.evaluate(g => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"].weeks[g.w][g.i].find(y => y.id === g.id).dk || 0, g);

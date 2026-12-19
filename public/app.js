@@ -1808,15 +1808,18 @@ function kronoYaz(id, ciftler){ if(window.ZK_ONZ || !id) return; const args = []
 function kronoTik(){ const s = st(); if(!kronoAktif(s)) return false; kronoCevirBak(s, sid()); const T = kronoTimerOf(s); if(!kronoEsit(s.timer || null, T)){ s.timer = T; render(); } return true; }
 function sayacBaslat(T){ const s = st(), id = sid(); if(!s) return;
   if(!kronoAktif(s)){ mutate(x=>{ x.timer = T; }); return; }
-  const k = String(T.start), tk = T.task || {}, o = {b:T.start, t:kronTavan(), cid:T.cid, cihaz:T.cihaz, ...(T.ders?{d:T.ders}:{}), ...(tk.id?{g:tk.id}:{}), ...(tk.id && tk.date?{gd:tk.date}:{}), ...(T.km?{km:T.km}:{})};
+  const k = String(T.start), tk = T.task || {}, dz = T.ders || kronoGorevDers(s, tk.id, tk.date), o = {b:T.start, t:kronTavan(), cid:T.cid, cihaz:T.cihaz, ...(dz?{d:dz}:{}), ...(tk.id?{g:tk.id}:{}), ...(tk.id && tk.date?{gd:tk.date}:{}), ...(T.km?{km:T.km}:{})};
   s.krono = {...(s.krono||{}), [k]: o}; s.timer = kronoTimer(k, o); kronoYaz(id, [[["krono", k], o]]); canliSenk(); }
+/* Görev sayacının dersi (Ders dağılımı için; eski düzendeki timerDers ile aynı kural) */
+function kronoGorevDers(s, g, gd){ if(!s || !g) return ""; const it = dayTasks(s, gd).find(x=>x.id===g); if(!it) return ""; return (/paragraf/i.test(taskText(it)) ? "tr" : dersKodu(taskText(it))) || ""; }
 /* Durdur: açık oturumların HEPSİNE bu cihazın durdurma anı yazılır (başka cihazda açılmış olsa da) */
 function kronoDurdur(bitti){ const s = st(), id = sid(); let added = 0, ad = ""; if(!s) return {added, ad};
   const now = Math.round(simdi()), tv = kronTavan(), ciftler = [], K = {...(s.krono||{})}, kapat = kronoAciklar(s, now, tv).map(([k])=>k), T = s.timer;
   if(T && typeof T.start === "number" && !K[String(T.start)]){ const k = String(T.start), tk = T.task || {}; /* eski sürümün açtığı sayaç: alan alan yazılır, sunucunun çevirisiyle birleşir */
     const o = {b:T.start, t:tv, ...(T.cid?{cid:T.cid}:{}), ...(T.cihaz?{cihaz:T.cihaz}:{}), ...(T.ders?{d:T.ders}:{}), ...(tk.id?{g:tk.id}:{}), ...(tk.id && tk.date?{gd:tk.date}:{})};
     K[k] = o; Object.entries(o).forEach(([a, v]) => ciftler.push([["krono", k, a], v])); kapat.push(k); }
-  kapat.forEach(k => { K[k] = {...K[k], bitis:{...(K[k].bitis||{}), [CIHAZ]: now}}; ciftler.push([["krono", k, "bitis", CIHAZ], now]); });
+  kapat.forEach(k => { const dz = !K[k].d && kronoGorevDers(s, K[k].g, K[k].gd); if(dz){ K[k] = {...K[k], d:dz}; ciftler.push([["krono", k, "d"], dz]); } /* ders dağılımı için (eski düzende timerDers) */
+    K[k] = {...K[k], bitis:{...(K[k].bitis||{}), [CIHAZ]: now}}; ciftler.push([["krono", k, "bitis", CIHAZ], now]); });
   const KT = kronoKatki(K, now, tv); added = kapat.reduce((a, k) => a + (KT[k] && KT[k].tip === "bitti" ? KT[k].top : 0), 0);
   const tk = T && T.task;
   mutate(x=>{ x.krono = K; x.timer = null; x.timerSon = now; if(tk){ const it = dayTasks(x, tk.date).find(y=>y.id===tk.id); if(it){ ad = taskText(it); if(bitti){ it.done = true; it.doneAt = today(); } } } });
@@ -2556,7 +2559,8 @@ function kronSoruCevap(d, dk){ const s = st(); if(!s) return;
   if(L2.length){ /* v2: cevap her oturumun kendi hücresine yazılır; sonradan gerçek durdurma gelirse o geçerli olur, çift sayılmaz */
     const now = Math.round(simdi()), K = {...(s.krono||{})}, ciftler = []; let kalan = Math.max(0, Math.round(dk));
     L2.forEach(o => { const t = o.t || kronTavan(), pay = Math.min(kalan, t), cv = {dk: pay, at: now}; kalan -= pay;
-      if(!K[o.k]){ const yeni = {b:o.b, t, ...(o.g?{g:o.g}:{}), ...(o.g && o.gd?{gd:o.gd}:{})}; Object.entries(yeni).forEach(([a, v]) => ciftler.push([["krono", o.k, a], v])); K[o.k] = yeni; }
+      const dz = !(K[o.k] && K[o.k].d) && kronoGorevDers(s, o.g, o.gd); if(dz && K[o.k]){ K[o.k] = {...K[o.k], d:dz}; ciftler.push([["krono", o.k, "d"], dz]); }
+      if(!K[o.k]){ const yeni = {b:o.b, t, ...(o.g?{g:o.g}:{}), ...(o.g && o.gd?{gd:o.gd}:{}), ...(dz?{d:dz}:{})}; Object.entries(yeni).forEach(([a, v]) => ciftler.push([["krono", o.k, a], v])); K[o.k] = yeni; }
       K[o.k] = {...K[o.k], cevap: cv}; ciftler.push([["krono", o.k, "cevap"], cv]); if((s.sayacBekci||{})[o.k]) ciftler.push([["sayacBekci", o.k], deleteField()]); });
     s.krono = K; if(s.sayacBekci){ s.sayacBekci = {...s.sayacBekci}; L2.forEach(o => delete s.sayacBekci[o.k]); } kronoYaz(sid(), ciftler);
     if(s.kronOto === d) mutate(x=>{ delete x.kronOto; delete x.kronOtoSifir; });
