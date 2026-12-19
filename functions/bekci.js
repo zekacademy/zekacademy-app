@@ -10,5 +10,6 @@ export function bekciKarar(x, simdi, tavanDk){
   const key = String(T.start);
   if((x.sayacBekleyen || {})[key] || (x.sayacIslenen || {})[key] || (x.sayacBekci || {})[key]) return null; /* öğrenci zaten kapatıyor ya da kapatmış: normal yol işler */
   /* 19 Aralık 2026: işlenmiş sayılmaz; sayacBekci'ye yazılır. Öğrenciye "kaç dakika çalıştın?" sorulur; internetsiz telefondan gerçek kayıt gelirse o işlenir. */
-  return { timer: null, [`sayacBekci.${key}`]: { at: simdi, d: trGun(T.start) } };
+  const tk = T.task && T.task.id ? { g: String(T.task.id), gd: T.task.date || trGun(T.start) } : {};
+  return { timer: null, [`sayacBekci.${key}`]: { at: simdi, d: trGun(T.start), ...tk } };
 }

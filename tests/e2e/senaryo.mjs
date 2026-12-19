@@ -513,6 +513,9 @@ await sina("Kronometre: 4 saatten uzun unutulan sayaç kapanır, uygulama 'kaç 
   esit(((x.gunluk || {})[gun] || 0), g0, "cevaptan önce süre yazılmadı");
   esit(!!(x.sayacBekci || {})[String(bas)], true, "bekçi kaydı");
   esit(await pg.locator(".kronsoru").count(), 1, "soru ekranı görünür");
+  esit(/kaydedilmedi/.test(await pg.locator(".kronsoru").innerText()), true, "süre kaydedilmedi açıkça yazıyor");
+  esit(await pg.locator(".kronsoru [data-act=kronsorusec]").count(), 4, "4 seçenek (4, 3, 2, 1 saat)");
+  esit(await pg.locator(".kronsoru [data-act=kronsoru0]").innerText(), "Hiç çalışmadım, kronometreyi açık unuttum", "düğme metni");
   await pg.fill(".kronsoru [name=sa]", "1"); await pg.fill(".kronsoru [name=dk]", "30"); await pg.press(".kronsoru [name=dk]", "Enter"); await pg.waitForTimeout(1500);
   x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
   esit(((x.gunluk || {})[gun] || 0), g0 + 90, "cevap süreye yazıldı");
@@ -529,6 +532,22 @@ await sina("Kronometre: unutulan sayaç sorusu 'O gün başka çalışmadım' il
   await pg.click(".kronsoru [data-act=kronsoru0]"); await pg.waitForTimeout(1200);
   const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
   esit(JSON.stringify(x.gunluk || {}), g0, "süre eklenmedi"); esit([x.kronOto || null, x.kronOtoSifir || null], [null, null], "bayraklar temizlendi");
+  esit(await pg.locator(".kronsoru").count(), 0, "soru kapandı");
+});
+
+await sina("Kronometre: 4 saati geçen sayaçta öğrenci 'Hepsinde çalıştım'ı seçerse 4 saat yazılır, görev adı ekranda görünür", async () => {
+  const pg = await ac(); const bas = Date.now() - 5 * 3600e3;
+  const gun = await pg.evaluate(b => { const g = new Date(b - 4 * 3600e3); return g.getFullYear() + "-" + String(g.getMonth()+1).padStart(2,"0") + "-" + String(g.getDate()).padStart(2,"0"); }, bas);
+  const bilgi = await pg.evaluate(({bas, gun}) => { const db = JSON.parse(localStorage.getItem("mockDb")), x = db["students/demo1"]; let it = null;
+    for (const w in x.weeks || {}) for (const g in x.weeks[w]) for (const t of x.weeks[w][g] || []) if (!it && t.t) it = t;
+    x.timer = { start: bas, cihaz: "telefon", cid: "baska", task: it ? { id: it.id, date: gun } : null }; localStorage.setItem("mockDb", JSON.stringify(db)); return { g0: (x.gunluk || {})[gun] || 0 }; }, {bas, gun});
+  await pg.reload(); await pg.waitForTimeout(3000);
+  esit(await pg.locator(".kronsoru").count(), 1, "soru ekranı");
+  esit(/unuttun mu/.test(await pg.locator(".kronsoru h3").innerText()), true, "başlık 'unuttun mu?'");
+  await pg.locator(".kronsoru [data-act=kronsorusec]").first().evaluate(e => e.click()); await pg.waitForTimeout(1500);
+  const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  esit(((x.gunluk || {})[gun] || 0) - bilgi.g0, 240, "4 saat eklendi");
+  esit(Object.keys(x.sayacBekci || {}).length, 0, "bekçi kaydı temizlendi");
   esit(await pg.locator(".kronsoru").count(), 0, "soru kapandı");
 });
 

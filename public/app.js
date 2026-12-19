@@ -2481,15 +2481,21 @@ function grupKart(s){ if(!GR.list.size) return ""; const gid = GR.list.has(GR.se
 function kronOtoKapat(){ if(!S.role || A()) return; const s = st(); if(!s || !s.timer || !s.timer.start) return; if(simdi()-s.timer.start < kronTavan()*60000) return;
   if(s.timer.cid && s.timer.cid !== CIHAZ && simdi()-s.timer.start < (kronTavan()+15)*60000) return; /* önce sayacı başlatan cihaz kapatsın */
   /* 19 Aralık 2026: unutulan sayaç süre yazılmadan kapanır, sayacBekci'ye girer; öğrenciye hemen "kaç dakika çalıştın?" sorulur (kronSoruHTML) */
-  const k = String(s.timer.start), d = trGun(s.timer.start); mutate(x=>{ x.sayacBekci = {...(x.sayacBekci||{}), [k]: {at: simdi(), d}}; x.timerSon = simdi(); x.timer = null; }); render(); } /* 17 Aralık 2026 (koç): unutulan sayaca süre yazılmaz, öğrenci gerçek süreyi ekler */
+  const k = String(s.timer.start), d = trGun(s.timer.start), tk = s.timer.task && s.timer.task.id ? {g: s.timer.task.id, gd: s.timer.task.date || d} : {}; mutate(x=>{ x.sayacBekci = {...(x.sayacBekci||{}), [k]: {at: simdi(), d, ...tk}}; x.timerSon = simdi(); x.timer = null; }); render(); } /* 17 Aralık 2026 (koç): unutulan sayaca süre yazılmaz, öğrenci gerçek süreyi ekler */
 /* Unutulan kronometre sorusu (19 Aralık 2026): kapatılan her gün için öğrenciye sorulur, cevaplamadan geçilmez */
 function kronSoruGun(s){ if(!s) return null; const G = new Set(Object.values(s.sayacBekci||{}).map(b => b && b.d).filter(Boolean)); if(s.kronOto && s.kronOtoSifir) G.add(s.kronOto); return [...G].sort()[0] || null; }
 function kronSoruHTML(s){ const d = kronSoruGun(s); if(!d || S.role !== "student" || A()) return "";
-  return `<div class="ov kronsoru"><div class="sheet"><h3 style="margin:0 0 6px">${icon("timer","sm")} Kronometren açık kalmış</h3>
-    <p class="small" style="margin:0 0 12px">${GUN[dIdx(d)]} (${d.slice(8)}.${d.slice(5,7)}) günü kronometren uzun süre açık kaldığı için kapatıldı ve süresi yazılmadı. O gün kronometrenin saymadığı çalışma süren ne kadardı?</p>
-    <form data-kd="kronsoru" data-date="${d}"><div class="row" style="gap:8px"><label class="f" style="flex:1">Saat<input name="sa" type="number" inputmode="numeric" min="0" max="15" placeholder="0"></label><label class="f" style="flex:1">Dakika<input name="dk" type="number" inputmode="numeric" min="0" max="59" placeholder="0"></label></div>
-    <button class="btn pri" type="submit" style="width:100%;margin-top:10px">Kaydet</button></form>
-    <button class="btn" data-act="kronsoru0" data-date="${d}" style="width:100%;margin-top:8px">O gün başka çalışmadım</button></div></div>`; }
+  /* 19 Aralık 2026 (akşam): öğrenci "başka çalışmadım"ı "sayaç zaten saydı" sanıp süresini kaybediyordu → hangi sayaç olduğu açıkça yazılır */
+  const L = Object.entries(s.sayacBekci||{}).filter(([,b]) => b && b.d === d).map(([k, b]) => { const it = b.g ? dayTasks(s, b.gd || d).find(x => x.id === b.g) : null; return {saat: toHm(Math.round(((+k + 3*3600e3) % 864e5) / 6e4)), gorev: it ? taskText(it) : ""}; });
+  const ne = L.length ? L.map(o => `${o.gorev ? `<b>${esc(o.gorev)}</b> için açtığın kronometre` : "açtığın kronometre"} (başlangıç <b>${o.saat}</b>)`).join(" ve ") : "kronometren";
+  const n = Math.max(1, L.length), tv = kronTavan(), say = h => `${h} saat`, sec = [tv, ...[3,2,1].map(h=>h*60).filter(m=>m<tv)];
+  return `<div class="ov kronsoru"><div class="sheet"><h3 style="margin:0 0 6px">${icon("timer","sm")} Kronometren ${tv/60} saati geçti, unuttun mu?</h3>
+    <p class="small" style="margin:0 0 8px">${GUN[dIdx(d)]} (${d.slice(8)}.${d.slice(5,7)}) ${ne} ${tv/60} saati geçtiği için durduruldu. <b>Bu çalışmanın süresi henüz kaydedilmedi.</b></p>
+    <p class="small" style="margin:0 0 10px">Bu sürenin ne kadarında gerçekten çalıştın? Seç ya da kendin yaz.</p>
+    <div class="pills" style="margin:0 0 10px">${sec.map(m=>`<button class="btn sm${m===tv?" pri":""}" data-act="kronsorusec" data-date="${d}" data-v="${m*n}">${m===tv?`Hepsinde çalıştım · ${say(tv/60*n)}`:say(m/60*n)}</button>`).join("")}</div>
+    <form data-kd="kronsoru" data-date="${d}" data-max="${tv*n}"><div class="row" style="gap:8px"><label class="f" style="flex:1">Saat<input name="sa" type="number" inputmode="numeric" min="0" max="${Math.ceil(tv*n/60)}" placeholder="0"></label><label class="f" style="flex:1">Dakika<input name="dk" type="number" inputmode="numeric" min="0" max="59" placeholder="0"></label></div>
+    <button class="btn" type="submit" style="width:100%;margin-top:10px">Yazdığım süreyi kaydet</button></form>
+    <button class="btn" data-act="kronsoru0" data-date="${d}" style="width:100%;margin-top:8px">Hiç çalışmadım, kronometreyi açık unuttum</button></div></div>`; }
 function kronSoruCevap(d, dk){ const s = st(); if(!s) return;
   if(dk > 0){ const h = oturumSureEkle(d, dk); if(h){ toast(h); return; } }
   mutate(x=>{ Object.entries(x.sayacBekci||{}).forEach(([k, b]) => { if(b && b.d === d) delete x.sayacBekci[k]; }); if(x.kronOto === d){ delete x.kronOto; delete x.kronOtoSifir; } });
@@ -5515,6 +5521,7 @@ document.addEventListener("click", e=>{
     case "avrast": { const r = L => L[Math.floor(Math.random()*L.length)], i = n => Math.floor(Math.random()*n); S.avT = {...S.avT, sacAks:S.avT.cins==="k" ? r(["yok","yok","toka","bant","kurdele"]) : "yok", ruh:r(AVK.ruh), detay:r(["yok","yok","cil","ben"]), ten:i(5), sac:r(SAC_CINS[S.avT.cins||"e"]), sacR:i(8), basR:i(8), giy:r(AVK.giy), gom:i(10), sakal:S.avT.cins==="k" ? "yok" : r(["yok","yok","hafif","biyik","keci","sakal"]), goz:r(AVK.goz), kas:r(AVK.kas), aks:r(["yok","yok","gozluk","yuvarlak","kulaklik"])}; avYenile(); break; }
     case "grfiltre": GR.filtre = v; render(); break;
     case "kronsoru0": kronSoruCevap(b.dataset.date, 0); break;
+    case "kronsorusec": kronSoruCevap(b.dataset.date, +b.dataset.v || 0); break;
     case "otoTamam": mutate(x=>{ delete x.kronOto; delete x.kronOtoSifir; }); render(); break;
     case "grsil": if(confirm("Bu grup silinsin mi? Öğrencilerin kayıtları silinmez.")){ (async()=>{ try{ if(v===OTO_GRUP){ S.settings.otoSinif = false; saveSettings(); } await deleteDoc(doc(fdb,"gruplar",v)); closeSheet(); toast("Grup silindi"); }catch(e){ toast("Silinemedi"); } })(); } break;
     case "tstop": { const {added} = sayacDurdur(false); render(); toast(added>0?`+${fmtMin(added)} kaydedildi`:"1 dakikadan kısa süre kaydedilmedi"); break; }
@@ -5620,7 +5627,7 @@ document.addEventListener("submit", e=>{
   const f = e.target; if(f.id==="sheetForm") return; e.preventDefault();
   if(f.dataset && f.dataset.kd==="koc"){ const ta = f.querySelector("textarea"); const v = ta ? ta.value : ""; if(ta) ta.value = ""; kyGonder(v); return; }
   if(f.dataset && f.dataset.kd==="kronsoru"){ const n = k => Math.max(0, Math.round(Number(f.querySelector(`[name=${k}]`).value) || 0)); const dk = n("sa")*60 + n("dk");
-    if(!(dk > 0)){ toast("Süreyi yaz ya da “O gün başka çalışmadım”a bas"); return; } kronSoruCevap(f.dataset.date, dk); return; }
+    if(!(dk > 0)){ toast("Süreyi seç, yaz ya da “Hiç çalışmadım”a bas"); return; } const mx = +f.dataset.max || 0; if(mx && dk > mx){ toast(`En fazla ${fmtMin(mx)} yazabilirsin; kronometre bundan uzun açık kalmadı`); return; } kronSoruCevap(f.dataset.date, dk); return; }
   if(f.dataset && f.dataset.kd==="form"){ const t = f.querySelector("textarea"); const v = t ? t.value : ""; if(t) t.value = ""; kdGonder(v); return; }
   authErr("");
   try{ if(f.id==="fForgot") doForgot(f); else if(f.id==="fSignup") doSignup(f); else if(f.id==="fLogin") doLogin(f); else if(f.id==="fFirst") doFirstPassword(f); }
