@@ -123,3 +123,23 @@ test("oturum kaydı: ezilen sayacın oturumu da kurtarılır; eski oturum günle
   assert.equal(y.oturum["2026-12-01"][String(a)].d, "fiz"); assert.equal(y.gunluk["2026-12-01"], 60);
   assert.equal(u["oturum.2026-07-01"], SIL, "120 günden eski oturum günü silinir");
 });
+
+/* 19 Aralık 2026: bekçinin süre yazmadan kapattığı sayaç (sayacBekci); internetsiz telefondan gelen gerçek kayıt yine işlenir */
+test("bekçinin kapattığı sayacın sonradan gelen gerçek kaydı işlenir, bir kez", () => {
+  const H = { sil: () => "SIL", inc: n => ({ inc: n }), simdi: Date.parse("2026-12-18T14:00:00Z") };
+  const k = String(Date.parse("2026-12-18T08:00:00Z")), x = { timer: null, sayacBekci: { [k]: { at: H.simdi - 3600e3, d: "2026-12-18" } }, sayacBekleyen: { [k]: { parca: { "2026-12-18": 223 } } } };
+  const u = sayacIsle(x, { timer: null }, H);
+  assert.deepEqual(u["gunluk.2026-12-18"], { inc: 223 }); assert.equal(u[`sayacBekci.${k}`], "SIL"); assert.equal(u[`sayacIslenen.${k}`], H.simdi);
+  const x2 = { timer: null, sayacIslenen: { [k]: H.simdi }, sayacBekleyen: { [k]: { parca: { "2026-12-18": 223 } } } };
+  assert.equal((sayacIsle(x2, { timer: null }, H) || {})["gunluk.2026-12-18"], undefined, "ikinci kez eklenmez");
+});
+test("bekçi kaydı olmayan, kapanmış sayacın geç kaydı eskisi gibi eklenmez", () => {
+  const H = { sil: () => "SIL", inc: n => ({ inc: n }), simdi: Date.parse("2026-12-18T14:00:00Z") }, k = "1797500000000";
+  const u = sayacIsle({ timer: null, sayacBekleyen: { [k]: { parca: { "2026-12-18": 60 } } } }, { timer: null }, H);
+  assert.equal(u["gunluk.2026-12-18"], undefined);
+});
+test("eski bekçi kayıtları 14 günde temizlenir", () => {
+  const H = { sil: () => "SIL", inc: n => ({ inc: n }), simdi: Date.parse("2026-12-30T00:00:00Z") };
+  const u = sayacIsle({ sayacBekci: { "1": { at: Date.parse("2026-12-01T00:00:00Z"), d: "2026-12-01" }, "2": { at: H.simdi - 864e5, d: "2026-12-29" } } }, {}, H);
+  assert.equal(u["sayacBekci.1"], "SIL"); assert.equal(u["sayacBekci.2"], undefined);
+});

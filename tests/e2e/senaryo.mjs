@@ -502,16 +502,36 @@ await sina("Kronometre: çalışan sayaç değiştirilince sunucuya bütün olar
   const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
   if (!x.timer || !x.timer.cid || !x.timer.cihaz) throw new Error("sayaç eksik: " + JSON.stringify(x.timer));
 });
-await sina("Kronometre: 4 saatten uzun unutulan sayaç süre yazılmadan kapanır, 'Süre ekle' kartı çıkar (17 Ara 2026, koçun kararı)", async () => {
+await sina("Kronometre: 4 saatten uzun unutulan sayaç kapanır, uygulama 'kaç dakika çalıştın?' diye sorar, cevap süreye yazılır (19 Ara 2026)", async () => {
   const pg = await ac(); const bas = Date.now() - 6 * 3600e3;
-  const g0 = await pg.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("mockDb"))["students/demo1"].gunluk || {}));
+  const gun = await pg.evaluate(b => { const g = new Date(b - 4 * 3600e3); return g.getFullYear() + "-" + String(g.getMonth()+1).padStart(2,"0") + "-" + String(g.getDate()).padStart(2,"0"); }, bas);
+  const g0 = await pg.evaluate(gun => (JSON.parse(localStorage.getItem("mockDb"))["students/demo1"].gunluk || {})[gun] || 0, gun);
   await pg.evaluate(bas => { const db = JSON.parse(localStorage.getItem("mockDb")); db["students/demo1"].timer = { start: bas, cihaz: "telefon", cid: "baska" }; localStorage.setItem("mockDb", JSON.stringify(db)); }, bas);
   await pg.reload(); await pg.waitForTimeout(3000);
-  const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  let x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
   if (x.timer) throw new Error("sayaç kapanmadı");
-  esit(JSON.stringify(x.gunluk || {}), g0, "süre yazılmadı");
-  esit([!!x.kronOto, x.kronOtoSifir], [true, true], "kart bilgisi");
+  esit(((x.gunluk || {})[gun] || 0), g0, "cevaptan önce süre yazılmadı");
+  esit(!!(x.sayacBekci || {})[String(bas)], true, "bekçi kaydı");
+  esit(await pg.locator(".kronsoru").count(), 1, "soru ekranı görünür");
+  await pg.fill(".kronsoru [name=sa]", "1"); await pg.fill(".kronsoru [name=dk]", "30"); await pg.press(".kronsoru [name=dk]", "Enter"); await pg.waitForTimeout(1500);
+  x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  esit(((x.gunluk || {})[gun] || 0), g0 + 90, "cevap süreye yazıldı");
+  esit(Object.keys(x.sayacBekci || {}).length, 0, "bekçi kaydı temizlendi");
+  esit(await pg.locator(".kronsoru").count(), 0, "soru kapandı");
+  if (pg.hata && pg.hata.length) throw new Error(pg.hata.join(" | "));
 });
+await sina("Kronometre: unutulan sayaç sorusu 'O gün başka çalışmadım' ile süre eklemeden kapanır; eski karttaki gün de sorulur", async () => {
+  const pg = await ac();
+  await pg.evaluate(() => { const db = JSON.parse(localStorage.getItem("mockDb")); const x = db["students/demo1"]; x.kronOto = "2026-12-18"; x.kronOtoSifir = true; x.timer = null; localStorage.setItem("mockDb", JSON.stringify(db)); });
+  await pg.reload(); await pg.waitForTimeout(2000);
+  esit(await pg.locator(".kronsoru").count(), 1, "eski kart günü de soruluyor");
+  const g0 = await pg.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("mockDb"))["students/demo1"].gunluk || {}));
+  await pg.click(".kronsoru [data-act=kronsoru0]"); await pg.waitForTimeout(1200);
+  const x = await pg.evaluate(() => JSON.parse(localStorage.getItem("mockDb"))["students/demo1"]);
+  esit(JSON.stringify(x.gunluk || {}), g0, "süre eklenmedi"); esit([x.kronOto || null, x.kronOtoSifir || null], [null, null], "bayraklar temizlendi");
+  esit(await pg.locator(".kronsoru").count(), 0, "soru kapandı");
+});
+
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);
