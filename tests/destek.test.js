@@ -74,3 +74,15 @@ test("program bağlamı: gün ayrıntısı, notlar, test sonucu, bitmeyenler, ya
   const tt = destekBaglam({ name: "Ece", kamp: { temel: { gun: 1, adim: { 1: { "0-0": 1 } } } } }, [], T);
   assert.match(tt, /Temel Atma bugünün ayrıntısı/); assert.match(tt, /✓ 20 soru \(30 dk\)/); assert.match(tt, /1\. gün: Toplama \[bugün\]/);
 });
+
+test("kaynak listesi ve gün süresi programdan çıkar", async () => {
+  const { destekKaynaklar } = await import("../functions/destek.js");
+  const P = [{ gun: 1, b: [{ d: "Okulda · Matematik · A", a: [["Acil Matematiğin İlacı · A: 2 test", 60], ["Problem 20 · 345 TYT Matematik SB: 2 test", 30]] },
+    { d: "Evde · Kimya", a: [["Orbital TYT Kimya SB · X: 15 dakika tarama", 15], ["MEB YKS Çıkmış Sorular TYT kitabından bu bloğun soruları", 50, "https://ogmmateryal.eba.gov.tr/x"], ["Video: Y", 40, "https://youtu.be/abc"]] }] }];
+  const k = destekKaynaklar(P);
+  assert.ok(k.some(x => /Acil Matematiğin İlacı \(matematik soru kitabı/.test(x))); assert.ok(k.includes("345 TYT Matematik SB")); assert.ok(k.includes("Orbital TYT Kimya SB")); assert.ok(k.some(x => /^MEB YKS Çıkmış Sorular TYT/.test(x)));
+  const d = destekGunDetay(P[0], {});
+  assert.match(d, /Günün toplam süresi: 3 sa 15 dk \(Okulda kısmı 1 sa 30 dk, Evde kısmı 1 sa 45 dk\)/);
+  assert.match(d, /\[YouTube videosu, adımda açılır\]/); assert.match(d, /"Aç" düğmesi bağlantıyı açar: ogmmateryal\.eba\.gov\.tr/);
+  assert.match(destekHarita([{ gun: 1, ozet: ["Mat A"] }], k), /PROGRAMDA KULLANILAN SORU BANKALARI VE KİTAPLAR[\s\S]*- 345 TYT Matematik SB/);
+});

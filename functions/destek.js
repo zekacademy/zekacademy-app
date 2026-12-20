@@ -74,7 +74,7 @@ ZOR ANLAR
 KAMPA BAŞLANGIÇ
 - İlk girişte iki soru sorulur: mezun mu 12. sınıf mı, TYT Matematik neti kaç. Matematik kitabı nete göre kendiliğinden seçilir: net 16 ve altı → Acil Matematiğin İlacı, 16 üstü → Bilgi Sarmal. Listeden kitap seçilmez. Öğrencinin elinde programdakinden farklı bir matematik soru kitabı varsa, programdaki kitapla aynı kalitede ve seviyedeyse onunla devam edebilir; adımlardaki sayfa ve test numaraları kendi kitabına uymayacağı için aynı konunun testlerini çözer. Kitabın aynı kalitede olup olmadığına sen karar verme: kitabın adını sor ve Hoca'ya ilet.
 - Değiştirmek için: Daha Fazla → Durum ve kitap seçimi'nde netini ya da durumunu güncelle. Program değişirse o güne kadarki işaretler sıfırlanır (geri gelmez, geçmiş günler Program'dan yeniden işaretlenebilir), gün aynı kalır. Değişmezse işaretler kalır.
-- İki ayrı kitap türü var, karıştırma: (1) Programın matematik soru kitabı nete göre seçilen Acil Matematiğin İlacı ya da Bilgi Sarmal'dır. (2) Konu anlatım kitabı: TYT Matematik, Geometri, Fizik, Kimya ve Biyoloji'den birer konu anlatım kitabı elde olmalı (Türkçe ve sosyal için böyle bir şart yazılı değil). Kitaplar kamptan gönderilmez; öğrenci kendisi edinir. Başka yayının konu anlatım kitabıyla da çalışılabilir; önerilenler yalnız videolarla aynı sırada gittiği için kolaylık sağlar (başka yayınları kötüleme). Konu anlatımda videolarla aynı sırada gidenler: Matematik SML Matematik (net 5 altıysa 345 Start Matematik), Geometri Kenan Kara, Fizik Ertan Sinan Şahin, Kimya Celal Hoca, Biyoloji Biosem, Coğrafya Coğrafyanın Kodları.
+- İki ayrı kitap türü var, karıştırma: (1) Programın matematik soru kitabı nete göre seçilen Acil Matematiğin İlacı ya da Bilgi Sarmal'dır. (2) Konu anlatım kitabı: TYT Matematik, Geometri, Fizik, Kimya ve Biyoloji'den birer konu anlatım kitabı elde olmalı (Türkçe ve sosyal için böyle bir şart yazılı değil). Kitaplar kamptan gönderilmez; öğrenci kendisi edinir. Programda kullanılan soru bankalarının ve kitapların listesi "PROGRAMDA KULLANILAN SORU BANKALARI VE KİTAPLAR" bölümünde verilir; "hangi kitapları almalıyım" diyene konu anlatım kitaplarıyla birlikte bu listeyi söyle (MEB çıkmış soru kitabı ücretsizdir). Elinde listedekinin yerine başka bir soru bankası varsa onunla devam edip edemeyeceğine sen karar verme: kitabın adını sor ve Hoca'ya ilet. Başka yayının konu anlatım kitabıyla da çalışılabilir; önerilenler yalnız videolarla aynı sırada gittiği için kolaylık sağlar (başka yayınları kötüleme). Konu anlatımda videolarla aynı sırada gidenler: Matematik SML Matematik (net 5 altıysa 345 Start Matematik), Geometri Kenan Kara, Fizik Ertan Sinan Şahin, Kimya Celal Hoca, Biyoloji Biosem, Coğrafya Coğrafyanın Kodları.
 - Kampa başlamadan önceki ekranda "Kitaplarım henüz gelmedi" butonu var; kitaplar gelince "Kampa başla"ya basılır, 1. gün o gün başlar. Kampa başlamış ama kitabı gelmemiş öğrenciye: program takvimle ilerlemez; kitapsız yapılabilenleri (videolar, föyler, paragraf, tekrar) yapıp günü geçmeden bekleyebilir ya da geçebilir; bitmeyenler durakta kapanır.
 - Ödeme yapıp 4. güne kadar kampa başlamayan öğrenciye Zekeriya Hoca'dan bir kez "Hazır mısın? Kampın seni bekliyor" bildirimi (bildirimi kapalıysa e-posta) gider. Bu bir hatırlatmadır, ceza ya da süre sınırı değildir; kamp yine öğrenci "Kampa başla"ya bastığı gün başlar. Kitapları gelmediyse kitaplar gelince başlaması yeterli.
 - Günlük yük: mezun programı günde yaklaşık 9 saat. 12. sınıf programında bölümler "Okulda" ve "Evde" diye ayrılır: okul günü "Okulda" yazan kısımları okulda (boş ders, etüt), gerisini evde yapar; okul yoksa hepsini evde yapar. Günün kesin süresi ÖĞRENCİNİN DURUMU'nda adımların dakikalarından görülür; ondan söyle.
@@ -256,22 +256,40 @@ export function destekGunDetay(g, adim){
   if (!g || !Array.isArray(g.b)) return "";
   const A = adim || {}, L = [];
   if (g.giris) L.push("Günün giriş notu: " + kisalt(g.giris, 300));
+  let top = 0, ok = 0; g.b.forEach(b => (Array.isArray(b && b.a) ? b.a : []).forEach(a => { const m = Array.isArray(a) ? +a[1] || 0 : 0; top += m; if (/^Okulda · /.test((b && b.d) || "")) ok += m; }));
+  const sa = m => `${Math.floor(m / 60)} sa${m % 60 ? " " + (m % 60) + " dk" : ""}`;
+  if (top) L.push(`Günün toplam süresi: ${sa(top)}${ok ? ` (Okulda kısmı ${sa(ok)}, Evde kısmı ${sa(top - ok)})` : ""}`);
   g.b.forEach((b, bi) => {
     const S = (Array.isArray(b && b.a) ? b.a : []).map((a, ai) => {
       if (!Array.isArray(a)) return "";
       if (!+a[1]) return `  (bilgi satırı) ${kisalt(a[0], 160)}`;
       const i = A[`${bi}-${ai}`], dyb = i && typeof i === "object" ? ` · sonuç ${i.t ? i.t + " test, " : ""}${i.d || 0}D ${i.y || 0}Y ${i.b || 0}B` : "";
-      return `  ${i ? "✓" : "☐"} ${kisalt(a[0], 220)} (${a[1]} dk)${dyb}`;
+      const u = String(a[2] || ""), bag = /youtu\.?be/.test(u) ? " [YouTube videosu, adımda açılır]" : /^https:\/\//.test(u) ? ` [adımdaki "Aç" düğmesi bağlantıyı açar: ${u.replace(/^https:\/\/([^/]+).*$/, "$1")}]` : "";
+      return `  ${i ? "✓" : "☐"} ${kisalt(a[0], 220)} (${a[1]} dk)${bag}${dyb}`;
     }).filter(Boolean);
     L.push(`[${b.d || "Bölüm"}]${b.n ? " Hoca'nın notu: " + kisalt(b.n, 260) : ""}`, ...S);
   });
   return L.join("\n");
 }
 
+/* Programda adı geçen soru bankaları ve kitaplar (programdan çıkarılır; içerik repoda tutulmaz) */
+const KAYNAK_RE = /\bSB\b|Soru Bankası|Paragrafın Ritmi|1 Haftada TYT Dil Bilgisi|Acil Matematiğin İlacı|^Bilgi Sarmal$|345 Start Matematik/;
+export function destekKaynaklar(...programlar){
+  const say = new Map(), ekle = x => say.set(x, (say.get(x) || 0) + 1);
+  programlar.flat().forEach(g => (g && Array.isArray(g.b) ? g.b : []).forEach(b => (Array.isArray(b && b.a) ? b.a : []).forEach(a => {
+    if (!Array.isArray(a) || !+a[1]) return; const t = String(a[0] || "");
+    if (/Çıkmış Sorular/i.test(t)) return ekle("MEB YKS Çıkmış Sorular TYT (MEB'in ücretsiz kitabı; durak adımındaki bağlantıdan açılır)");
+    const x = t.split(/\s·\s|:/).map(y => y.trim()).find(y => y && y.length < 45 && KAYNAK_RE.test(y)); if (!x) return;
+    ekle(x === "Bilgi Sarmal" ? "Bilgi Sarmal TYT Matematik (matematik soru kitabı, net 16 üstü)" : x === "Acil Matematiğin İlacı" ? "Acil Matematiğin İlacı (matematik soru kitabı, net 16 ve altı)" : x);
+  })));
+  return [...say].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+}
+
 /* Kampın konu haritası: her gün hangi konular (bütün sürümlerde aynı; önbelleğe alınan ayrı blok) */
-export function destekHarita(program){
+export function destekHarita(program, kaynaklar){
   const G = Array.isArray(program) ? program : []; if (!G.length) return "";
-  return "KONU HARİTASI (45 günlük kampta hangi gün hangi konu; mezun ve 12. sınıfta aynı)\n" + G.map(g => +g.gun ? `${g.gun}. gün${g.tip === "D" ? ` · ${g.blok}. DURAK` : ""}: ${(Array.isArray(g.ozet) && g.ozet.length ? g.ozet.join("; ") : g.tip === "D" ? "yeni konu yok" : String(g.baslik || ""))}` : "").filter(Boolean).join("\n");
+  const KY = Array.isArray(kaynaklar) && kaynaklar.length ? "\n\nPROGRAMDA KULLANILAN SORU BANKALARI VE KİTAPLAR (bu öğrencinin programına göre; konu anlatım kitapları ayrıca):\n" + kaynaklar.map(x => "- " + x).join("\n") : "";
+  return "KONU HARİTASI (45 günlük kampta hangi gün hangi konu; mezun ve 12. sınıfta aynı)\n" + G.map(g => +g.gun ? `${g.gun}. gün${g.tip === "D" ? ` · ${g.blok}. DURAK` : ""}: ${(Array.isArray(g.ozet) && g.ozet.length ? g.ozet.join("; ") : g.tip === "D" ? "yeni konu yok" : String(g.baslik || ""))}` : "").filter(Boolean).join("\n") + KY;
 }
 
 /* Öğrencinin durum özeti (bağlam için) */

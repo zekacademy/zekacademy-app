@@ -19,7 +19,7 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
-import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, DESTEK_ZOR_TALIMAT, destekYanit, destekCevapIsle, destekBaglam, destekHarita, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
+import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, DESTEK_ZOR_TALIMAT, destekYanit, destekCevapIsle, destekBaglam, destekHarita, destekKaynaklar, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -919,8 +919,11 @@ export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInst
   if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Yarın yine yazabilirsin; Zekeriya Hoca konuşmalarını okuyor.`);
   const K0 = k.kamp || {}, temelde = !!(K0.temel && !K0.temel.bitti && !K0.bas);
   /* Konu haritası bütün sürümlerde aynı: öğrenci henüz sürüm seçmediyse ya da Temel Atma'daysa mezun_acil'den okunur */
-  const program = await kampProgramOku(K0.surum || "mezun_acil"), harita = destekHarita(program.length ? program : await kampProgramOku("mezun_acil"));
+  const program = await kampProgramOku(K0.surum || "mezun_acil");
   let temelProgram = []; if (temelde) { if (K0.durum === "12") temelProgram = await kampProgramOku("temel_12"); if (!temelProgram.length) temelProgram = await kampProgramOku("temel"); }
+  /* Kaynak listesi öğrencinin kendi sürümünden; sürüm yoksa (henüz başlamadı) iki matematik kitabı da görünsün diye acil + bs */
+  const kaynak = K0.surum ? destekKaynaklar(temelProgram, program) : destekKaynaklar(temelProgram, program, await kampProgramOku("mezun_bs"));
+  const harita = destekHarita(program, kaynak);
   const s0 = { type: "text", text: DESTEK_SISTEM }, sh = { type: "text", text: harita || "KONU HARİTASI: (program okunamadı)", cache_control: { type: "ephemeral" } };
   const s1 = { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, K0.surum ? program : [], temelProgram) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) };
   /* Kademeli model: sıradan sorular Haiku, zor durumlar Sonnet (destekYanit) */
