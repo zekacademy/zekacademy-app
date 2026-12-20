@@ -393,7 +393,7 @@ async function aiKaydet(x, { hak = 0, dolar = 0, soru = 0, zor = 0, takip = 0 })
 }
 
 /* Öğrenci soruyu gönderir: önce kolay model, gerekirse güçlü model */
-export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstances: 100 /* 2000 öğrenciye hazırlık (20 Aralık 2026); kullanılmayan kapasite ücret tutmaz */ }, async (req) => {
+export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstances: 30 }, async (req) => {
   const x = await aiBaglam(req), { c, kRef, gRef } = x, d = req.data || {};
   const resim = typeof d.resim === "string" && d.resim.startsWith("data:image/jpeg;base64,") ? d.resim.slice(23) : "";
   const metin = String(d.metin || "").slice(0, 1500), anahtar = /^[A-E]$/.test(d.anahtar || "") ? d.anahtar : "", tekrar = d.tekrar ? String(d.tekrar).slice(0, 2000) : "";
@@ -744,7 +744,7 @@ async function odulDagit(kolGrup, kolOgr){
 
 /* Kitaplığım: konu PDF'ini öğrencinin adı ve numarasıyla damgalayıp döndürür. Öğrenci numarası ilk indirmede bir kez verilir. */
 const KITAP_GUN_SINIR = 60;
-export const kitapIndir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInstances: 40 }, async (req) => {
+export const kitapIndir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInstances: 20 }, async (req) => {
   const uid = req.auth?.uid; if (!uid) throw new HttpsError("unauthenticated", "Giriş gerekli");
   const { kod, dosya } = req.data || {}; if (!dosyaGecerli(kod, dosya)) throw new HttpsError("invalid-argument", "Geçersiz dosya");
   const koc = req.auth.token?.email === COACH_EMAIL; let ad = "Zekeriya Hoca", no = "koç";
@@ -806,7 +806,7 @@ export const programYedek = onSchedule({ schedule: "15 3,15 * * *", timeZone: TZ
 
 /* Kronometre kayıtlarını tam bir kez işle (1 Aralık 2026): telefonun bıraktığı "bekleyen kayıtları" günün ve görevin süresine ekler,
    sayacı kapatır; eski kopyadan ezilen sayacın süresini kurtarır. Mantık functions/sayac.js içinde (public/sayac-isle.js ile aynı). */
-export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 20, retry: false }, async (e) => sayacIsleOlay(e));
+export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 5, retry: false }, async (e) => sayacIsleOlay(e));
 /* Kamp sanal sınıfı (12 Aralık 2026): yeni kamp öğrencisi dolmamış ilk odaya yerleşir (oda başı 40 kişi).
    Odalar kampOdalar'da; koçluk grupları (gruplar) etkilenmez. Aynı anda gelen kayıtlar işlemle sırayla yerleşir. */
 const ODA_KISI = 40;
@@ -846,7 +846,7 @@ export const kronometreBekci = onSchedule({ schedule: "*/30 * * * *", timeZone: 
   if (kapanan || defter) logger.info("kronometre bekçisi", kapanan, "defter", defter);
 });
 /* Kamp öğrencisinin kronometresi aynı kurallarla (12 Aralık 2026) */
-export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 50, retry: false }, async (e) => sayacIsleOlay(e));
+export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 10, retry: false }, async (e) => sayacIsleOlay(e));
 async function sayacIsleOlay(e){
   const sonra = e.data && e.data.after, once = e.data && e.data.before;
   if (!sonra || !sonra.exists) return;
@@ -894,7 +894,7 @@ async function kampProgramOku(surum){
 }
 
 /* Öğrenci destek asistanı: uygulama ve program soruları (günde DESTEK_GUNLUK soru); "ilet" ile koça bildirim */
-export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInstances: 30 }, async (req) => { /* kademeli modelde Haiku + Sonnet art arda çalışabilir */
+export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInstances: 10 }, async (req) => { /* kademeli modelde Haiku + Sonnet art arda çalışabilir */
   if (!req.auth) throw new HttpsError("unauthenticated", "giris");
   const uid = req.auth.uid, kd = await db.doc(`kamp/${uid}`).get();
   if (!kd.exists) throw new HttpsError("permission-denied", "Destek şimdilik kamp öğrencilerine açık.");
