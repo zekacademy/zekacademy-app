@@ -8,6 +8,7 @@ import { sayacIsle, GUN_BAS_SAAT, trGun as trGunMs } from "./sayac.js";
 import { bekciKarar, bekciTavan, BEKCI_PAY_DK } from "./bekci.js";
 import { kronoIsle, kronoAcikMi, esitDeger } from "./krono.js";
 import { kampHazirKarar, hazirBildirim, hazirEposta } from "./kamp-hazir.js";
+import { BAG_GUN, yeniBag, bagOzet, bagBicim, bagUrl, bagSorun } from "./tek-giris.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -24,7 +25,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { veliOzet, veliEposta, epostaGecerli } from "./veli.js";
-import { PAYTR_IADE_URL, iadeIstegi, KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi , sifreEpostasi} from "./odeme.js";
+import { PAYTR_IADE_URL, iadeIstegi, KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi, bagEpostasi , sifreEpostasi} from "./odeme.js";
 import { KARNE_SISTEM, karneIstegi, karneDuzelt, karneZoraGec, jsonOnar } from "./karne.js";
 import { ODUL_BASLA, ODUL, UNVAN, gunEkle, haftaGunu, yarisanlar, siralama, tebrikMetni, duyuruMetni } from "./odul.js";
 import { aiCfg, aiAcikMi, ayOf, kullanimId, maliyet, kalanHak, toplamHak, adilKalan, zoraGec, jsonCikar, anahtarDurumu, haftalikPerformans, bonusDagit, bonusMesaj, SISTEM, cozIstegi, takipIstegi, COZ_SABIT, cozDegisken, sozelMi, turkceMi, TURKCE_BECERI, hakemIstegi, hakemSonucu, anahtarlaSec, sikOf } from "./soru.js";
@@ -669,7 +670,7 @@ export const kampUyum = onSchedule({ schedule: "0 20 * * *", timeZone: TZ, retry
       if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", hazirBildirim(h), "/"); giden += r.sent; if (r.sent) yol = "bildirim"; }
       if (!yol && epostaGecerli(x.eposta)) { try {
         if (!posta) { const ep = (await db.doc("system/eposta").get()).data() || {}; posta = ep.kullanici && ep.sifre ? { ep, t: nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }) } : false; }
-        if (posta) { const e = hazirEposta(x.name, x.kullanici, h); await posta.t.sendMail({ from: `"Zekeriya Hoca" <${posta.ep.kullanici}>`, to: x.eposta, replyTo: posta.ep.kullanici, subject: e.konu, text: e.text, html: e.html }); yol = "e-posta"; }
+        if (posta) { const e = hazirEposta(x.name, x.kullanici, h, await girisBaglantisi(d.id, "hazir").catch(() => "")); await posta.t.sendMail({ from: `"Zekeriya Hoca" <${posta.ep.kullanici}>`, to: x.eposta, replyTo: posta.ep.kullanici, subject: e.konu, text: e.text, html: e.html }); yol = "e-posta"; }
       } catch (err) { logger.error("kamp hazır e-postası", d.id, String(err && err.message || err)); } }
       await d.ref.update({ "kampUyari.hazir": date, "kampUyari.hazirYol": yol || "yok" });
       hazir.push(`${x.name || "Öğrenci"}${yol ? "" : " (ulaşılamadı)"}`); sayi.hazir = (sayi.hazir || 0) + 1; continue; }
@@ -1031,10 +1032,22 @@ export const kampYonet = onCall(async (req) => {
     if (!k.ilkSifre || !s.sifre) throw new HttpsError("failed-precondition", "Öğrenci şifresini değiştirmiş ya da ilk şifre silinmiş; önce 'Şifreyi 123456 yap' de.");
     const ep = (await db.doc("system/eposta").get()).data() || {};
     if (!ep.kullanici || !ep.sifre) throw new HttpsError("unavailable", "E-posta hesabı sunucuda tanımlı değil.");
-    const e = girisEpostasi(k.name || s.ad, k.kullanici, s.sifre);
+    const e = girisEpostasi(k.name || s.ad, k.kullanici, s.sifre, await girisBaglantisi(uid, "yeniden-eposta").catch(() => ""));
     await nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }).sendMail({ from: `"Zekacademy" <${ep.kullanici}>`, to: s.eposta, subject: e.konu, text: e.text, html: e.html });
     await sref.update({ epostaGitti: true, epostaYeniden: new Date().toISOString() });
     return { ok: true, eposta: s.eposta };
+  }
+  /* Tek dokunuşla giriş bağlantısını e-postayla gönder (7 gün, tek kullanımlık) */
+  if (islem === "baglanti") {
+    const k = (await ref.get()).data() || {}; let eposta = k.eposta || "";
+    if (!eposta && k.siparis) eposta = ((await db.doc(`kampSiparis/${k.siparis}`).get()).data() || {}).eposta || "";
+    if (!epostaGecerli(eposta)) throw new HttpsError("failed-precondition", "Öğrencinin kayıtlı e-postası yok.");
+    if (!user || user.disabled || k.aktif === false) throw new HttpsError("failed-precondition", "Hesap kapalı.");
+    const ep = (await db.doc("system/eposta").get()).data() || {};
+    if (!ep.kullanici || !ep.sifre) throw new HttpsError("unavailable", "E-posta hesabı sunucuda tanımlı değil.");
+    const e = bagEpostasi(k.name, k.kullanici, await girisBaglantisi(uid, "koc"));
+    await nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }).sendMail({ from: `"Zekeriya Hoca" <${ep.kullanici}>`, to: eposta, replyTo: ep.kullanici, subject: e.konu, text: e.text, html: e.html });
+    return { ok: true, eposta };
   }
   if (islem === "aktif") {
     const ac = !!deger; await ref.set({ aktif: ac }, { merge: true });
@@ -1187,11 +1200,12 @@ async function kampHesapAc(oid){
   const sifre = ilkSifre(), simdi = new Date().toISOString();
   const kul = await getAuth().createUser({ email: `${u}@app.zekacademy.com`, password: sifre, displayName: s.ad });
   await db.doc(`kamp/${kul.uid}`).set({ name: s.ad, kullanici: u, ilkSifre: true, aiHak: 300, kamp: {}, at: simdi, kaynak: "odeme", siparis: oid, tel: s.tel, eposta: s.eposta, ...(s.test ? { testOdeme: true } : {}) });
-  await ref.update({ durum: "hesap", uid: kul.uid, kullanici: u, sifre, hesapAt: simdi });
+  let bag = "", bagE = ""; try { bag = await girisBaglantisi(kul.uid, "hosgeldin"); bagE = await girisBaglantisi(kul.uid, "giris-eposta"); } catch (e) { logger.error("giriş bağlantısı", cut(e && e.message, 200)); }
+  await ref.update({ durum: "hesap", uid: kul.uid, kullanici: u, sifre, hesapAt: simdi, ...(bag ? { bag } : {}) });
   let eposta = false;
   try {
     const k = (await db.doc("system/eposta").get()).data() || {};
-    if (k.kullanici && k.sifre) { const e = girisEpostasi(s.ad, u, sifre);
+    if (k.kullanici && k.sifre) { const e = girisEpostasi(s.ad, u, sifre, bagE);
       await nodemailer.createTransport({ service: "gmail", auth: { user: k.kullanici, pass: k.sifre } }).sendMail({ from: `"Zekacademy" <${k.kullanici}>`, to: s.eposta, subject: e.konu, text: e.text, html: e.html });
       eposta = true; }
   } catch (e) { logger.error("giriş e-postası gönderilemedi", { oid, hata: cut(e && e.message, 200) }); }
@@ -1232,13 +1246,13 @@ export const kampSiparisDurum = onRequest({ cors: false, maxInstances: 5, invoke
   if (!d || !esit(d.gizli, b.g)) { res.status(404).json({ hata: "Sipariş bulunamadı." }); return; }
   const taze = d.hesapAt && Date.now() - Date.parse(d.hesapAt) < 24 * 3600e3;
   res.json({ durum: d.durum, ad: String(d.ad || "").split(" ")[0], test: !!d.test, eposta: d.eposta,
-    ...(d.durum === "hesap" && taze ? { kullanici: d.kullanici, sifre: d.sifre } : {}), ...(d.durum === "hesap" && !taze ? { eski: true } : {}) });
+    ...(d.durum === "hesap" && taze ? { kullanici: d.kullanici, sifre: d.sifre, ...(d.bag ? { bag: d.bag } : {}) } : {}), ...(d.durum === "hesap" && !taze ? { eski: true } : {}) });
 });
 /* İlk şifreler sipariş kaydında en çok 7 gün durur (KVKK metni böyle yazar) */
 export const kampSiparisTemizle = onSchedule({ schedule: "40 4 * * *", timeZone: TZ, retryCount: 0 }, async () => {
   const sinir = new Date(Date.now() - 7 * 864e5).toISOString();
   const q = await db.collection("kampSiparis").where("hesapAt", "<", sinir).get();
-  let n = 0; for (const d of q.docs) if (d.data().sifre) { await d.ref.update({ sifre: FieldValue.delete() }); n++; }
+  let n = 0; for (const d of q.docs) if (d.data().sifre || d.data().bag) { await d.ref.update({ sifre: FieldValue.delete(), bag: FieldValue.delete() }); n++; }
   await db.collection("odemeSinir").get().then(r => Promise.all(r.docs.filter(d => !(d.data().t || []).some(t => Date.now() - t < 864e5)).map(d => d.ref.delete())));
   logger.info("sipariş şifre temizliği", { silinen: n });
 });
@@ -1246,6 +1260,32 @@ export const kampSiparisTemizle = onSchedule({ schedule: "40 4 * * *", timeZone:
 /* Şifremi unuttum (16 Aralık 2026): öğrenci giriş ekranından talep eder → koça bildirim; koç onaylayınca yeni şifre
    üretilir ve öğrencinin kayıtlı e-postasına gider. Kullanıcı adı var mı yok mu dışarıya söylenmez. */
 const ePostaGecerli = e => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(String(e || ""));
+/* ===================== Tek dokunuşla giriş (20 Aralık 2026) ===================== */
+async function girisBaglantisi(uid, neden){ const t = yeniBag(), simdi = Date.now();
+  await db.doc(`girisBag/${bagOzet(t)}`).set({ uid, neden: neden || "", at: simdi, son: simdi + BAG_GUN * 864e5, kullanildi: false }); return bagUrl(t); }
+async function girisBagSiniri(ip){
+  const id = createHash("sha256").update("bag:" + ip).digest("hex").slice(0, 32), ref = db.doc(`odemeSinir/${id}`), simdi = Date.now();
+  return db.runTransaction(async tx => { const d = (await tx.get(ref)).data() || {}; const L = (d.t || []).filter(t => simdi - t < 10 * 60e3);
+    if (L.length >= 10) return false; tx.set(ref, { t: [...L, simdi] }); return true; });
+}
+export const tekGiris = onCall({ maxInstances: 5 }, async (req) => {
+  const g = (req.data || {}).g, ip = String((req.rawRequest && (req.rawRequest.headers["x-forwarded-for"] || req.rawRequest.ip)) || "").split(",")[0].trim() || "yok";
+  if (!bagBicim(g)) throw new HttpsError("invalid-argument", "Bu giriş bağlantısı geçersiz.");
+  if (!(await girisBagSiniri(ip))) throw new HttpsError("resource-exhausted", "Çok fazla deneme yapıldı. Biraz sonra yeniden dene.");
+  const ref = db.doc(`girisBag/${bagOzet(g)}`);
+  const uid = await db.runTransaction(async tx => { const d = (await tx.get(ref)).data(), sorun = bagSorun(d, Date.now());
+    if (sorun) throw new HttpsError("failed-precondition", sorun); tx.update(ref, { kullanildi: true, kullanimAt: Date.now() }); return d.uid; });
+  const user = await getAuth().getUser(uid).catch(() => null);
+  if (!user || user.disabled || user.email === COACH_EMAIL) throw new HttpsError("failed-precondition", "Bu hesap kapalı.");
+  try { return { token: await getAuth().createCustomToken(uid) }; }
+  catch (e) { await ref.update({ kullanildi: false }).catch(() => {}); logger.error("tek giriş jetonu üretilemedi (IAM: Service Account Token Creator gerekebilir)", String(e && e.message || e)); throw new HttpsError("unavailable", "Giriş bağlantısı şu an çalışmıyor. Kullanıcı adın ve şifrenle gir."); }
+});
+/* Süresi dolmuş ya da kullanılmış bağlantılar her gece silinir */
+export const girisBagTemizle = onSchedule({ schedule: "50 4 * * *", timeZone: TZ, retryCount: 0 }, async () => {
+  const q = await db.collection("girisBag").where("son", "<", Date.now() - 864e5).get(); await Promise.all(q.docs.map(d => d.ref.delete()));
+  const k = await db.collection("girisBag").where("kullanildi", "==", true).get(); await Promise.all(k.docs.filter(d => Date.now() - (d.data().kullanimAt || 0) > 864e5).map(d => d.ref.delete()));
+  logger.info("giriş bağlantıları temizlendi", q.size);
+});
 async function sifreSiniri(ip){
   const id = createHash("sha256").update("sifre:" + ip).digest("hex").slice(0, 32), ref = db.doc(`odemeSinir/${id}`), simdi = Date.now();
   return db.runTransaction(async tx => { const d = (await tx.get(ref)).data() || {}; const L = (d.t || []).filter(t => simdi - t < 60 * 60e3);

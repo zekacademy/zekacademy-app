@@ -25,7 +25,7 @@ export function hazirBildirim(k){
 }
 
 /* E-posta: uygulamaya hiç girmemiş (ya da bildirim izni olmayan) öğrenciye. Şifre yazılmaz (giriş e-postasındadır). */
-export function hazirEposta(ad, kullanici, k){
+export function hazirEposta(ad, kullanici, k, bag = ""){
   const ilk = String(ad || "").trim().split(" ")[0] || "";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const giris = k.tur === "giris";
@@ -34,13 +34,13 @@ export function hazirEposta(ad, kullanici, k){
     ? "Kampa kaydolalı birkaç gün oldu ama uygulamaya henüz giriş yapmadın. Programın, kamp asistanın Yahya ve e-kitapların seni bekliyor."
     : k.tur === "kitap" ? "Kitapların geldiyse artık hazırsın. Programın, kamp asistanın Yahya ve e-kitapların seni bekliyor."
     : "Kampa kaydolalı birkaç gün oldu ama henüz başlamadın. Programın, kamp asistanın Yahya ve e-kitapların seni bekliyor.";
-  const adim = giris ? `Uygulamaya gir (kullanıcı adın: ${kullanici}; şifren giriş e-postasında), sonra “Kampa başla”ya bas. O gün kampın 1. günü olur.`
+  const adim = giris ? (bag ? `Aşağıdaki bağlantıyla şifre yazmadan gir, sonra “Kampa başla”ya bas. O gün kampın 1. günü olur.` : `Uygulamaya gir (kullanıcı adın: ${kullanici}; şifren giriş e-postasında), sonra “Kampa başla”ya bas. O gün kampın 1. günü olur.`)
     : "Uygulamayı aç ve “Kampa başla”ya bas. O gün kampın 1. günü olur.";
-  const text = `Merhaba ${ilk},\n\n${ana}\n\n${adim}\n\nGiriş: https://app.zekacademy.com\n\nŞifreni bulamazsan bu e-postaya yanıt ver, hemen yardımcı olayım.\n\nZekeriya Hoca`;
+  const text = `Merhaba ${ilk},\n\n${ana}\n\n${adim}\n\nGiriş: ${bag ? bag + " (şifre yazmadan, 7 gün geçerli, tek kullanımlık)" : "https://app.zekacademy.com"}\n\nŞifreni bulamazsan bu e-postaya yanıt ver, hemen yardımcı olayım.\n\nZekeriya Hoca`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#0F1A14;max-width:520px">
 <p>Merhaba ${esc(ilk)},</p><p>${esc(ana)}</p>
-<p>${giris ? `Uygulamaya gir (kullanıcı adın: <b>${esc(kullanici)}</b>; şifren giriş e-postasında), sonra <b>“Kampa başla”</b>ya bas.` : `Uygulamayı aç ve <b>“Kampa başla”</b>ya bas.`} O gün kampın 1. günü olur.</p>
-<p><a href="https://app.zekacademy.com" style="display:inline-block;background:#1E9E4A;color:#fff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">Kampa gir</a></p>
+<p>${giris ? (bag ? `Aşağıdaki düğmeyle şifre yazmadan gir, sonra <b>“Kampa başla”</b>ya bas.` : `Uygulamaya gir (kullanıcı adın: <b>${esc(kullanici)}</b>; şifren giriş e-postasında), sonra <b>“Kampa başla”</b>ya bas.`) : `Uygulamayı aç ve <b>“Kampa başla”</b>ya bas.`} O gün kampın 1. günü olur.</p>
+<p><a href="${esc(bag || "https://app.zekacademy.com")}" style="display:inline-block;background:#1E9E4A;color:#fff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">Kampa gir</a></p>
 <p style="color:#5B6670;font-size:13px">Şifreni bulamazsan bu e-postaya yanıt ver, hemen yardımcı olayım.</p><p>Zekeriya Hoca</p></div>`;
   return { konu, text, html };
 }

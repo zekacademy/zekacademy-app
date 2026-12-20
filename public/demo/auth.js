@@ -15,3 +15,4 @@ export async function signOut(a){ a.currentUser = null; if(a.app.name==="[DEFAUL
 export async function updatePassword(user, p){ const us = users(); us[user.email].p = p; saveUsers(us); }
 export const EmailAuthProvider = { credential:(email,p)=>({email,p}) };
 export async function reauthenticateWithCredential(user, c){ if(users()[c.email]?.p !== c.p){ const e = new Error("x"); e.code="auth/invalid-credential"; throw e; } }
+export async function signInWithCustomToken(){ const e = new Error("Demo modunda giriş bağlantısı yok"); e.code = "auth/operation-not-allowed"; throw e; }

@@ -653,6 +653,16 @@ await sina("Kronometre v2: koç ayarı kapatınca (geri dönüş) açık sayaç 
   const x = await dbOku(pg); esit((x.gunluk[t] || 0) - g0, 20, "20 dk bir kez"); esit(x.timer, null, "kapandı");
 });
 
+await sina("Tek dokunuşla giriş: bağlantı adres çubuğundan silinir, açılamazsa giriş ekranı ve açıklama gelir (sayfa çökmez)", async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" }), pg = await ctx.newPage(), hata = [];
+  pg.on("pageerror", e => hata.push(e.message)); await ctx.route(u => !u.href.startsWith("http://localhost"), r => r.abort());
+  await pg.goto(ADRES + "&g=" + "A".repeat(32)); const tost = await pg.waitForSelector(".toast", { timeout: 6000 }).then(e => e.innerText()).catch(() => ""); await pg.waitForTimeout(800);
+  esit(new URL(pg.url()).searchParams.get("g"), null, "bağlantı adresten silindi");
+  esit(await pg.locator("input").count() >= 2, true, "giriş ekranı");
+  esit(/bağlantı|giriş/i.test(tost), true, "açıklama gösterildi: " + tost);
+  if (hata.length) throw new Error(hata.join(" | ")); await ctx.close();
+});
+
 await b.close(); sunucu.close();
 let kotu = 0; for (const [ad, ok, m] of sonuc) { if (!ok) kotu++; console.log(`${ok ? "✓" : "✗"} ${ad}${m ? " — " + m : ""}`); if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=Senaryo testi::${ad}: ${m}`); }
 console.log(`Senaryo testleri: ${sonuc.length - kotu}/${sonuc.length} geçti`);

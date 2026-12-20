@@ -88,16 +88,16 @@ export function hosgeldinMetni(ad, kullanici, sifre){
 }
 
 /* Giriş bilgisi e-postası */
-export function girisEpostasi(ad, kullanici, sifre){
+export function girisEpostasi(ad, kullanici, sifre, bag = ""){
   const ilk = String(ad || "").trim().split(" ")[0] || "";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const konu = "45 Günde TYT Kampı: giriş bilgilerin";
-  const text = `Merhaba ${ilk},\n\nKampa hoş geldin. Giriş bilgilerin:\n\nKullanıcı adı: ${kullanici}\nİlk şifre: ${sifre}\nGiriş: https://app.zekacademy.com\n\nUygulamayı telefonuna kur, ilk girişte kendi şifreni belirle ve kendini tanıt. Programın, kamp asistanın Yahya ve 13 hediye e-kitabın seni bekliyor. Hazır olduğunda "Kampa başla"ya bas; o gün kampın 1. günü olur.\n\nSatın alırken onayladığın metinler:\nÖn Bilgilendirme Formu: https://kamp.zekacademy.com/yasal/on-bilgilendirme.html\nMesafeli Hizmet Sözleşmesi: https://kamp.zekacademy.com/yasal/mesafeli-hizmet-sozlesmesi.html\nCayma ve İade Koşulları: https://kamp.zekacademy.com/yasal/cayma-ve-iade.html\n\nBu e-postayı kimseyle paylaşma.\n\nSorun olursa: zekeriyaurunlu98@gmail.com\nZekacademy`;
+  const text = `Merhaba ${ilk},\n\nKampa hoş geldin. Giriş bilgilerin:\n\nKullanıcı adı: ${kullanici}\nİlk şifre: ${sifre}\nGiriş: https://app.zekacademy.com\n\nUygulamayı telefonuna kur, ilk girişte kendi şifreni belirle ve kendini tanıt. Programın, kamp asistanın Yahya ve 13 hediye e-kitabın seni bekliyor. Hazır olduğunda "Kampa başla"ya bas; o gün kampın 1. günü olur.\n\nSatın alırken onayladığın metinler:\nÖn Bilgilendirme Formu: https://kamp.zekacademy.com/yasal/on-bilgilendirme.html\nMesafeli Hizmet Sözleşmesi: https://kamp.zekacademy.com/yasal/mesafeli-hizmet-sozlesmesi.html\nCayma ve İade Koşulları: https://kamp.zekacademy.com/yasal/cayma-ve-iade.html\n\nBu e-postayı kimseyle paylaşma.\n\nSorun olursa: zekeriyaurunlu98@gmail.com\nZekacademy${bag ? `\n\nŞifre yazmadan tek dokunuşla gir (7 gün geçerli, tek kullanımlık): ${bag}` : ""}`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#0F1A14;max-width:520px">
 <p>Merhaba ${esc(ilk)},</p><p>Kampa hoş geldin. Giriş bilgilerin:</p>
 <div style="background:#E2F5E8;border-radius:12px;padding:14px 16px;margin:12px 0"><div>Kullanıcı adı: <b>${esc(kullanici)}</b></div><div>İlk şifre: <b>${esc(sifre)}</b></div><div>Giriş: <a href="https://app.zekacademy.com">app.zekacademy.com</a></div></div>
 <p>Uygulamayı telefonuna kur, ilk girişte kendi şifreni belirle ve kendini tanıt. Programın, kamp asistanın Yahya ve 13 hediye e-kitabın seni bekliyor. Hazır olduğunda <b>“Kampa başla”</b>ya bas; o gün kampın 1. günü olur.</p>
-<p><a href="https://app.zekacademy.com" style="display:inline-block;background:#1E9E4A;color:#fff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">Kampa gir</a></p>
+<p><a href="${esc(bag || "https://app.zekacademy.com")}" style="display:inline-block;background:#1E9E4A;color:#fff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">${bag ? "Tek dokunuşla kampa gir" : "Kampa gir"}</a></p>${bag ? `<p style="color:#5B6670;font-size:13px">Bu düğme seni şifre yazmadan içeri alır; 7 gün geçerli ve tek kullanımlıktır. Sonraki girişlerde kullanıcı adın ve şifrenle girersin.</p>` : ""}
 <p style="color:#5B6670;font-size:13px">Satın alırken onayladığın metinler: <a href="https://kamp.zekacademy.com/yasal/on-bilgilendirme.html">Ön Bilgilendirme Formu</a> · <a href="https://kamp.zekacademy.com/yasal/mesafeli-hizmet-sozlesmesi.html">Mesafeli Hizmet Sözleşmesi</a> · <a href="https://kamp.zekacademy.com/yasal/cayma-ve-iade.html">Cayma ve İade Koşulları</a> · <a href="https://kamp.zekacademy.com/yasal/kvkk.html">KVKK Aydınlatma Metni</a></p>
 <p style="color:#5B6670;font-size:13px">Bu e-postayı kimseyle paylaşma. Sorun olursa: zekeriyaurunlu98@gmail.com</p></div>`;
   return { konu, text, html };
@@ -115,5 +115,18 @@ export function sifreEpostasi(ad, kullanici, sifre){
 <p>Girince kendi şifreni belirlemen istenecek. Programın ve bütün bilgilerin olduğu gibi duruyor.</p>
 <p><a href="https://app.zekacademy.com" style="display:inline-block;background:#1E9E4A;color:#fff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">Giriş yap</a></p>
 <p style="color:#5B6670;font-size:13px">Bu şifreyi sen istemediysen bu e-postaya yanıt ver. Bu e-postayı kimseyle paylaşma.</p><p>Zekeriya Hoca</p></div>`;
+  return { konu, text, html };
+}
+
+/* Koçun gönderdiği tek dokunuşla giriş bağlantısı (20 Aralık 2026) */
+export function bagEpostasi(ad, kullanici, bag){
+  const ilk = String(ad || "").trim().split(" ")[0] || "";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const konu = "Kampa tek dokunuşla gir";
+  const text = `Merhaba ${ilk},\n\nAşağıdaki bağlantıya dokununca şifre yazmadan kampa girersin (7 gün geçerli, tek kullanımlık):\n${bag}\n\nKullanıcı adın: ${kullanici}\n\nZekeriya Hoca`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#0F1A14;max-width:520px">
+<p>Merhaba ${esc(ilk)},</p><p>Aşağıdaki düğmeye dokununca şifre yazmadan kampa girersin.</p>
+<p><a href="${esc(bag)}" style="display:inline-block;background:#1E9E4A;color:#fff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">Tek dokunuşla kampa gir</a></p>
+<p style="color:#5B6670;font-size:13px">Bağlantı 7 gün geçerli ve tek kullanımlıktır; kimseyle paylaşma. Kullanıcı adın: <b>${esc(kullanici)}</b></p><p>Zekeriya Hoca</p></div>`;
   return { konu, text, html };
 }

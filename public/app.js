@@ -1,6 +1,6 @@
 /* Zekacademy koçluk uygulaması */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { yolAl, esit, haftaBirlestir } from "./birlestir.js";
 import { sayacParca, bekleyenGunDk, bekleyenGorevDk, SAYAC_TAVAN_DK, GUN_BAS_SAAT, trGun, gunSonu as gunSinirMs, gunBasi, bekleyenler } from "./sayac-isle.js";
 import { kronoAcikMi, kronoAciklar, kronoUnutulanlar, kronoBekleyen, kronoKatki, kronoTimer, esitDeger as kronoEsit } from "./krono.js";
@@ -392,6 +392,15 @@ async function kolBelirle(uid_){ const var_ = async k => { try{ return (await ge
     bak().then(k=>{ if(k && k!==ipucu){ try{ localStorage.setItem("zk-kol-"+uid_, k); }catch(e){} location.reload(); } }); return ipucu; }
   const k = (await bak()) || "students"; try{ localStorage.setItem("zk-kol-"+uid_, k); }catch(e){} return k; }
 let authResolved = false;
+/* Tek dokunuşla giriş (20 Aralık 2026): https://app.zekacademy.com/?g=<bağlantı>. Bağlantı adres çubuğundan hemen silinir.
+   Bu cihazda zaten biri girişliyse (ör. koç) bağlantı harcanmaz. Başarılı olunca normal giriş akışı (onAuthStateChanged) devam eder. */
+async function tekGirisBak(){ let g = null; try{ g = new URLSearchParams(location.search).get("g"); }catch(e){} if(!g || window.ZK_ONZ) return;
+  try{ const u = new URL(location.href); u.searchParams.delete("g"); history.replaceState(null, "", u.pathname + u.search + u.hash); }catch(e){}
+  try{ if(auth.authStateReady) await auth.authStateReady(); }catch(e){}
+  if(auth.currentUser){ toast("Bu cihazda zaten giriş yapılmış. Bağlantı kullanılmadı."); return; }
+  S.tekGiris = true; render();
+  try{ const r = await httpsCallable(fns, "tekGiris")({ g }); await signInWithCustomToken(auth, r.data.token); S.tekGiris = false; render(); }
+  catch(e){ S.tekGiris = false; render(); toast(e && e.message && /bağlantı|giriş|deneme/i.test(e.message) ? e.message : "Giriş bağlantısı açılamadı. Kullanıcı adın ve şifrenle gir.", 6000); } }
 function init(){
   onAuthStateChanged(auth, user=>{
     authResolved = true; stopWatching();
@@ -628,7 +637,7 @@ function render(fromSnap){
   if(snapZ && !fromSnap){ clearTimeout(snapZ); snapZ = 0; }
   const root = $("#root");
   if(!S.role){
-    if(!authResolved){ root.innerHTML = `<div class="auth"><div class="apanel" style="align-items:center;padding-top:30vh"><div class="lm" style="width:56px;height:56px;border-radius:16px">${LOGO}</div><p class="muted">Panelin açılıyor…</p></div></div>`; return; }
+    if(!authResolved || S.tekGiris){ root.innerHTML = `<div class="auth"><div class="apanel" style="align-items:center;padding-top:30vh"><div class="lm" style="width:56px;height:56px;border-radius:16px">${LOGO}</div><p class="muted">Panelin açılıyor…</p></div></div>`; return; }
     if(fromSnap && $("#root .auth form") && root.contains(document.activeElement)){ const b = $("#root .auth form .btn.pri"); if(b && b.disabled){ b.disabled=false; b.textContent=b.dataset.label; } return; }
     renderAuth(); if(window.acilisBitir) window.acilisBitir(); return;
   }
@@ -1458,7 +1467,7 @@ function kmkHosgeldin(x){ if(x.kaynak !== "odeme" || !x.siparis) return "";
     ${sp.onay && sp.onay.yas18alti ? sat("Yaş", "18 yaş altı · veli onayı beyan etti") : ""}${iade ? sat("İade", esc(kmkTarih(String(x.iade || "").slice(0,10)) || "yapıldı")) : ""}
     ${iade ? "" : `<div class="kmkis">
       <a class="btn ${x.hosgeldin ? "sm" : "pri"}" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(metin)}" target="_blank" rel="noopener" data-act="kmkwa" data-id="${esc(x.id)}">${x.hosgeldin ? "WhatsApp'tan yeniden yaz" : "WhatsApp'tan hoş geldin gönder"}</a>
-      ${sp.durum==="hesap" ? `<button type="button" class="btn sm" data-act="kmkeposta" data-id="${esc(x.id)}">Giriş e-postasını ${sp.epostaGitti ? "yeniden " : ""}gönder</button>` : ""}
+      ${sp.durum==="hesap" ? `<button type="button" class="btn sm" data-act="kmkeposta" data-id="${esc(x.id)}">Giriş e-postasını ${sp.epostaGitti ? "yeniden " : ""}gönder</button>` : ""}${sp.durum==="hesap" && x.aktif !== false ? `<button type="button" class="btn sm" data-act="kmkbag" data-id="${esc(x.id)}" title="Şifre yazmadan giriş: 7 gün geçerli, tek kullanımlık">Tek dokunuşla giriş bağlantısı gönder</button>` : ""}
       <button type="button" class="btn sm" style="color:var(--bad)" data-act="kmkis" data-id="${esc(x.id)}" data-v="iade">Ödemeyi iade et</button></div>`}</div>`; }
 /* Koç: öğrencinin ödemeden 1. güne kadarki yolu (16 Aralık 2026) */
 function kmkAsama(x){ const K = x.kamp || {}, girdi = x.ilkGiris || x.sonGiris || x.lastSeen;
@@ -5450,6 +5459,8 @@ document.addEventListener("click", e=>{
   if(A() && b.closest("#settingsPage") && onSettingClick(a, b)) return;
   if(a && a.startsWith("sz") && szAct(a, b, v)) return;
   if(a && a.startsWith("msg") && msgAct(a, b, v)) return;
+  if(a==="kmkbag" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(!x) return;
+    (async () => { try{ const r = await isTakip(callFn("kampYonet", {uid:x.id, islem:"baglanti"})); toast(`Giriş bağlantısı e-postayla gitti: ${r && r.eposta || ""}`); }catch(e){ toast(e && e.message ? e.message : "Gönderilemedi"); } })(); return; }
   if(a==="kmkeposta" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(!x) return;
     (async () => { try{ const r = await isTakip(callFn("kampYonet", {uid:x.id, islem:"eposta"})); if(KMK.sip[x.siparis]) KMK.sip[x.siparis].epostaGitti = true; toast(`Giriş e-postası gönderildi: ${r && r.eposta || ""}`); render(true); }catch(e){ toast("Gönderilemedi: " + (e.message || "tekrar dene")); } })(); return; }
   if(a==="kmkwa" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(x && !x.hosgeldin){ x.hosgeldin = nowISO(); updateDoc(doc(fdb,"kamp",x.id), {hosgeldin:x.hosgeldin}).catch(e => console.warn("hoşgeldin", e)); setTimeout(() => render(true), 300); } return false; }
@@ -5986,7 +5997,7 @@ document.addEventListener("click", e=>{ const b = e.target.closest && e.target.c
       vpAc(i>=0 ? {baslik:l.ad, alt:h.ad, hoca:h.ad, ders:d, liste:l.v, i, sn:null, l:s0.l, li:0} : {baslik:s0.baslik, alt:s0.alt, hoca:s0.hoca||"", ders:d, liste:[s0.v], i:0, sn:null}); }); return; }
 });
 
-init();
+init(); tekGirisBak();
 
 
 document.addEventListener("keydown", e=>{ if(e.target && e.target.id==="szSor" && e.key==="Enter" && !e.shiftKey){ e.preventDefault(); szAct("szsor"); } });
