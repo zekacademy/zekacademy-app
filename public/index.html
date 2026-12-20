@@ -1699,8 +1699,32 @@ body.dersacik{overflow:hidden}
 @keyframes knefes{50%{transform:translateY(1.5%) scale(1.01)}}
 .kzz{position:absolute;right:8%;top:2%;color:var(--faint);font-weight:700;font-size:13px;z-index:3;animation:kzz 2.4s ease-in-out infinite}
 .kzz small{font-size:10px;margin-left:1px;vertical-align:super}
-/* Sınıf animasyonu: çalışan öğrencinin masası (20 Aralık 2026). Karakter ve masa hareketleri app.js'te ksahKare() ile saniyede 2 kez,
-   yalnız ekranda görünen masalarda güncellenir (SVG'de CSS animasyonu eski telefonda her karede çizim yaptırıyordu). Burada yalnız balon. */
+/* Sınıf animasyonu: çalışan öğrencinin masası (20 Aralık 2026, akıcı sürüm). Hareket eden parçalar (baş, gözler, eller, kalem, sayfa)
+   ayrı katmandır (karakterSVG/masaSVG kat=true) ve yalnız transform ile oynar: telefon bunları ekran kartıyla kaydırır, her karede
+   yeniden çizmez. Yalnız ekranda görünen masalar oynar (.gor); "hareketi azalt" açıksa hiçbiri oynamaz. */
+.kkat{aspect-ratio:1/1}
+.kkat .kk,.mkat>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.kkat svg,.mkat>svg{overflow:visible}
+.mkat{aspect-ratio:2/1}
+.ksah.on.gor .kbasA,.ksah.on.gor .kgozS,.ksah.on.gor .kgozA,.ksah.on.gor .mk{will-change:transform}
+.ksah.on.gor .msayfa{transform-origin:0 50%}
+/* hafif mod (zayıf telefon): CSS animasyonu yok, app.js saniyede 2 adım yazar; katmanlar ayrı kalmasın diye will-change de yok */
+body.animaz .ksah.on.gor .kbasA,body.animaz .ksah.on.gor .kgozS,body.animaz .ksah.on.gor .kgozA,body.animaz .ksah.on.gor .mk{animation:none!important;will-change:auto}
+.ksah.on.gor .kbasA{transform-origin:50% 93%;animation:kbas 9s ease-in-out infinite var(--fz,0s)}
+@keyframes kbas{0%,100%{transform:translateY(3.8%) rotate(-1.5deg)}30%{transform:translateY(4.8%) rotate(1.5deg)}52%{transform:translateY(4.1%) rotate(-1deg)}62%,72%{transform:translateY(0) rotate(0)}82%{transform:translateY(3.8%) rotate(-1.5deg)}}
+.ksah.on.gor .kgozS{animation:kgozS 3s ease-in-out infinite var(--fz,0s)}
+@keyframes kgozS{0%{transform:translate(-3.2%,6%)}72%{transform:translate(3.2%,6%)}82%{transform:translate(-3.2%,7.3%)}100%{transform:translate(-3.2%,6%)}}
+.ksah.on.gor .kgozA{transform-origin:50% 50%;animation:kgoz 4.7s ease-in-out infinite var(--fz,0s)}
+@keyframes kgoz{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.ksah.on.gor .mkalem{animation:mkalem 1.5s ease-in-out infinite var(--fz,0s)}
+@keyframes mkalem{0%,100%{transform:translate(0,0)}20%{transform:translate(-6.7%,3.6%)}40%{transform:translate(-1.4%,-2.9%)}60%{transform:translate(-11.4%,4.3%)}80%{transform:translate(-4.8%,-1.4%)}}
+.ksah.on.gor .msol{animation:msol 9s ease-in-out infinite var(--fz,0s)}
+@keyframes msol{0%,78%,100%{transform:none}86%{transform:translate(100%,-19%)}92%{transform:translate(-22%,-8%)}}
+.ksah.on.gor .msayfa{transform-origin:0 50%;animation:msayfa 9s ease-in-out infinite var(--fz,0s)}
+@keyframes msayfa{0%,86%{transform:scaleX(1)}93%{transform:scaleX(-.05)}100%{transform:scaleX(-1)}}
+.ksah.on.gor .mtus1{animation:mtus .46s ease-in-out infinite alternate var(--fz,0s)}
+.ksah.on.gor .mtus2{animation:mtus .46s ease-in-out infinite alternate-reverse var(--fz,0s)}
+@keyframes mtus{from{transform:translateY(0)}to{transform:translateY(-12%)}}
 .kbalon{display:none}
 .ksah.gor .kbalon{display:block}
 .kbalon{position:absolute;left:6%;top:-2%;z-index:5;font:800 10px/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--dr);background:var(--card,#fff);border:1.5px solid var(--dr);border-radius:9px;padding:3px 5px;white-space:nowrap;pointer-events:none;opacity:0;animation:kbalon 6s ease-in-out infinite;animation-delay:var(--fz,0s)}

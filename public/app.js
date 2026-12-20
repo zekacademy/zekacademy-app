@@ -646,30 +646,34 @@ function render(fromSnap){
   if(!fromSnap && sayfa !== S._sayfa){ const sh = root.querySelector(".shell"); if(sh && S._sayfa) sh.classList.add("pgin"); }
   S._sayfa = sayfa;
   window.scrollTo(0, y);
-  ksahGozle(root);
+  ksahGozle(root); animAzUygula();
 }
 /* Sınıf animasyonu yalnız ekranda görünen masalarda oynar (eski telefonda kasmasın): görünür olana "gor" sınıfı */
 let KSAH_IO = null;
 function ksahGozle(root){ const L = root.querySelectorAll(".ksah.on"); if(!L.length) return;
   if(!("IntersectionObserver" in window)) return; /* desteklemeyen eski tarayıcıda hiç oynamaz */
-  if(!KSAH_IO) KSAH_IO = new IntersectionObserver(E => E.forEach(e => e.target.classList.toggle("gor", e.isIntersecting)), {rootMargin:"40px"});
+  if(!KSAH_IO) KSAH_IO = new IntersectionObserver(E => { E.forEach(e => e.target.classList.toggle("gor", e.isIntersecting)); if(E.some(e => e.isIntersecting)) setTimeout(animOlc, 1200); }, {rootMargin:"40px"});
   L.forEach(el => KSAH_IO.observe(el)); }
-/* Karakter hareketi: 9 saniyelik döngü, yarım saniyelik 18 kare. Baş kitaba eğik (11-13. karelerde kalkıp bakar), gözler satırı izler ve
-   kırpar, kalem yazar, klavyede eller sırayla basar, sol el kalkıp sayfayı çevirir. Gizli sekmede ve "hareketi azalt" açıkken çalışmaz. */
-const KBAS = ((d1, d2, d3) => [d1,d1,d2,d2,d3,d3,d2,d1,d1,d2,d3,"translate(0 1.2)","","","translate(0 1.2)",d2,d1,d1])("translate(0 2.2) rotate(-1.5 50 58)", "translate(0 2.8) rotate(1.2 50 58)", "translate(0 2.4) rotate(-.5 50 58)");
-const KGOZX = [-.9, -.5, -.1, .3, .7, -.6], KKALEM = ["", "translate(-1.6 .5)", "translate(-2.6 .2)"];
+/* Akıcı mı hafif mi? Sınıf ekranında hareketli masa görünürken 3 saniye kare süresi ölçülür; telefon zorlanıyorsa (saniyede 45 kareden az)
+   hafif moda geçilir: animasyonlar ekran kartında akmaz, saniyede 2 adımla oynar (kasmaz). Karar 7 gün hatırlanır. */
+const ANIM_AZ_K = "zk-anim-az";
+let ANIM_AZ = (() => { try{ const v = JSON.parse(localStorage.getItem(ANIM_AZ_K) || "null"); return !!(v && Date.now() - v.t < 7*864e5 && v.az); }catch(e){ return false; } })(), ANIM_OLC = false;
+const animAzUygula = () => document.body && document.body.classList.toggle("animaz", ANIM_AZ);
+function animOlc(){ if(ANIM_AZ || ANIM_OLC || document.hidden || !document.querySelector(".ksah.on.gor")) return; ANIM_OLC = true; const t = [];
+  const f = n => { t.push(n); if(n - t[0] < 3000) requestAnimationFrame(f); else { const ort = (t[t.length-1] - t[0]) / Math.max(1, t.length - 1);
+    if(document.hidden){ ANIM_OLC = false; return; } ANIM_AZ = ort > 22; try{ localStorage.setItem(ANIM_AZ_K, JSON.stringify({az: ANIM_AZ, t: Date.now()})); }catch(e){} animAzUygula(); } };
+  requestAnimationFrame(f); }
+/* Hafif mod: 9 saniyelik döngü, yarım saniyelik 18 adım (katmanlara transform yazılır, yeniden çizim yok denecek kadar az) */
+const AZ_BAS = ((d1, d2, d3) => [d1,d1,d2,d2,d3,d3,d2,d1,d1,d2,d3,"translateY(2%)","","","translateY(2%)",d2,d1,d1])("translateY(3.8%) rotate(-1.5deg)", "translateY(4.8%) rotate(1.2deg)", "translateY(4.1%) rotate(-.5deg)");
+const AZ_GOZX = [-3.2, -1.8, -.4, 1, 2.5, -2.2], AZ_KALEM = ["", "translate(-6.7%,3.6%)", "translate(-11.4%,1.4%)"];
 const AZ_HAREKET = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-function ksahKare(){ if(document.hidden || (AZ_HAREKET && AZ_HAREKET.matches)) return; const L = document.querySelectorAll(".ksah.on.gor"); if(!L.length) return;
-  const t = Math.floor(Date.now()/500), set = (el, v) => { if(el && el.getAttribute("transform") !== v){ if(v) el.setAttribute("transform", v); else el.removeAttribute("transform"); } };
+setInterval(() => { if(!ANIM_AZ || document.hidden || (AZ_HAREKET && AZ_HAREKET.matches)) return; const L = document.querySelectorAll(".ksah.on.gor"); if(!L.length) return;
+  const t = Math.floor(Date.now()/500), st = (el, v) => { if(el && el.style.transform !== v) el.style.transform = v; };
   L.forEach(k => { const f = t + (+k.dataset.fh || 0), f18 = f % 18, kalk = f18 >= 11 && f18 <= 13;
-    k.querySelectorAll(".kbas").forEach(g => set(g, KBAS[f18]));
-    set(k.querySelector(".kgozb"), kalk ? "" : `translate(${KGOZX[f % 6]} .9)`);
-    set(k.querySelector(".kgoz"), f % 9 === 8 ? "translate(0 41) scale(1 .12) translate(0 -41)" : "");
-    set(k.querySelector(".mkalem"), KKALEM[f % 3]);
-    set(k.querySelector(".msol"), f18 === 15 ? "translate(5 -2)" : f18 === 16 ? "translate(9 -2.5)" : "");
-    const sy = k.querySelector(".msayfa"); if(sy){ const o = +sy.dataset.o || 0; set(sy, f18 === 16 ? `translate(${o} 0) scale(.1 1) translate(${-o} 0)` : f18 === 17 ? `translate(${o} 0) scale(-1 1) translate(${-o} 0)` : ""); }
-    set(k.querySelector(".mtus1"), f % 2 ? "translate(0 -1.3)" : ""); set(k.querySelector(".mtus2"), f % 2 ? "" : "translate(0 -1.3)"); }); }
-setInterval(ksahKare, 500);
+    st(k.querySelector(".kbasA"), AZ_BAS[f18]); st(k.querySelector(".kgozS"), kalk ? "" : `translate(${AZ_GOZX[f % 6]}%,6%)`); st(k.querySelector(".kgozA"), f % 9 === 8 ? "scaleY(.1)" : "");
+    st(k.querySelector(".mkalem"), AZ_KALEM[f % 3]); st(k.querySelector(".msol"), f18 === 15 ? "translate(50%,-15%)" : f18 === 16 ? "translate(100%,-19%)" : "");
+    st(k.querySelector(".msayfa"), f18 === 16 ? "scaleX(.1)" : f18 === 17 ? "scaleX(-1)" : ""); st(k.querySelector(".mtus1"), f % 2 ? "translateY(-12%)" : ""); st(k.querySelector(".mtus2"), f % 2 ? "" : "translateY(-12%)"); }); }, 500);
+
 function navHTML(items){
   const nb = ([v,ic,l,fab,cnt,canli]) => `<button class="nb ${fab?"fab":""} ${canli?"canli":""}" data-act="go" data-v="${v}" aria-current="${S.view===v || (v==="ders" && !A() && (dersGorunum(S.view) || S.view==="dersd" || S.view==="hizli")) ?"page":"false"}" ${fab?`aria-label="${l}"`:""}>${fab?`<span class="bub">${canli?`<b class="num fabt" data-tlive>${clock(timerMin(st())*60)}</b>`:icon(ic)}</span>`:icon(ic)}<span class="l">${l}</span>${cnt?`<span class="cnt">${cnt}</span>`:""}</button>`;
   return `<nav class="nav" aria-label="Menü"><div class="navin"><div class="navpill">${items.filter(x=>!x[3]).map(nb).join("")}</div>${items.filter(x=>x[3]).map(nb).join("")}</div></nav>`;
@@ -2295,7 +2299,7 @@ function avVarsayilan(key){ const h = k => (Math.imul(strHash((key||"x")+":"+k),
 function avOf(key){ const s = S.students.get(key); if(s && s.avatar) return s.avatar; for(const m of GR.canli.values()){ const c = m.get(key); if(c && c.avatar) return c.avatar; } return avVarsayilan(key); }
 /* Karakter: baş merkezi (50,40); yetişkin oranlar, sade renkler */
 const AV_TEMEL = {cins:"e", ten:1, sac:"kisa", sacR:0, basR:0, giy:"tisort", gom:0, sakal:"yok", goz:"normal", kas:"duz", aks:"yok", ruh:"odakli", detay:"yok", masa:[]};
-function karakterSVG(av, uyanik=true){ av = {...AV_TEMEL, ...(av||{})};
+function karakterSVG(av, uyanik=true, kat=false){ av = {...AV_TEMEL, ...(av||{})};
   const ten = AVK.ten[av.ten] || AVK.ten[1], sr = AVK.sacR[av.sacR] || AVK.sacR[0], gr = AVK.gom[av.gom] || AVK.gom[0], br = AVK.basR[av.basR] || AVK.basR[0], sac = av.sac || "kisa", bas = BASORTU.has(sac);
   const golge = "rgba(0,0,0,.14)", acik = "rgba(255,255,255,.22)";
   const arka = bas ? "" : {uzundalga:`<path d="M34 38c0-13 7-21 16-21s16 8 16 21c2 6-1 9 1 14s-1 8 0 11c-6 3-30 3-36 0 1-3-2-6 0-11s-1-8 1-14z" fill="${sr}"/>`, yarimtop:`<path d="M34 38c0-13 7-21 16-21s16 8 16 21v24c-5 3-27 3-32 0z" fill="${sr}"/><ellipse cx="50" cy="19.5" rx="5" ry="3.6" fill="${sr}"/>`, yandan:`<path d="M34 38c0-13 7-21 16-21s16 8 16 21v24c-5 3-27 3-32 0z" fill="${sr}"/><path d="M60 30c6 6 8 18 7 33-3 1-5 1-7 0z" fill="${sr}"/>`, kakul:`<path d="M34 38c0-13 7-21 16-21s16 8 16 21v24c-5 3-27 3-32 0z" fill="${sr}"/>`, bob:`<path d="M33 38c0-13 8-21 17-21s17 8 17 21v12c0 3-2 5-5 5H38c-3 0-5-2-5-5z" fill="${sr}"/>`,
@@ -2374,14 +2378,21 @@ function karakterSVG(av, uyanik=true){ av = {...AV_TEMEL, ...(av||{})};
     bant:`<path d="M35.6 32.5c2.2-8 8-12.6 14.4-12.6s12.2 4.6 14.4 12.6" stroke="#7F1D1D" stroke-width="2.8" fill="none" stroke-linecap="round"/>`,
     kurdele:`<g transform="translate(62 24)"><path d="M0 0l-5-3.5v7zM0 0l5-3.5v7z" fill="#1F2937"/><circle r="1.6" fill="#374151"/></g>`}[av.sacAks] || "");
   const kulak = bas ? "" : `<ellipse cx="35.2" cy="42" rx="2.6" ry="3.8" fill="${ten}"/><ellipse cx="64.8" cy="42" rx="2.6" ry="3.8" fill="${ten}"/>`;
-  return `<svg class="kar" viewBox="0 0 100 100" aria-hidden="true"><g class="kbas">${arka}${basArka}</g>${govde}${giysi}
-    <path d="M44.5 53h11v14l-5.5 3-5.5-3z" fill="${ten}"/><path d="M44.5 55q5.5 4 11 0v3q-5.5 3-11 0z" fill="${golge}"/>
-    <g class="kbas">${kulak}<path d="M35 40c0-11 6.5-19 15-19s15 8 15 19c0 9-6 17-15 17s-15-8-15-17z" fill="${ten}"/>
-    ${detay}${sakal}${on}${basOn}${sacAks}${kas}<g class="kgozb"><g class="kgoz">${goz}</g></g>${burun}${agiz}${aks}</g></svg>`; }
+  const boyun = `<path d="M44.5 53h11v14l-5.5 3-5.5-3z" fill="${ten}"/><path d="M44.5 55q5.5 4 11 0v3q-5.5 3-11 0z" fill="${golge}"/>`;
+  const yuz = `${kulak}<path d="M35 40c0-11 6.5-19 15-19s15 8 15 19c0 9-6 17-15 17s-15-8-15-17z" fill="${ten}"/>${detay}${sakal}${on}${basOn}${sacAks}${kas}`;
+  if(kat){ /* sınıf salonu, çalışırken: baş, gözler ve gözlük ayrı katman; ekran kartı kaydırır (akıcı, yeniden çizim yok) */
+    /* katmanlar parçanın kendi kutusu kadar (küçük katman = az yük): gövde+arka saç sabit, baş kutusu, onun içinde göz kutusu */
+    const TUM = [0,0,100,100], HB = [26,4,48,58], GB = [36,33,28,15];
+    const kut = (b, q) => `left:${(b[0]-q[0])/q[2]*100}%;top:${(b[1]-q[1])/q[3]*100}%;width:${b[2]/q[2]*100}%;height:${b[3]/q[3]*100}%`;
+    const K = (v, b, c = "") => `<svg class="kk ${c}" viewBox="${b.join(" ")}" style="left:0;top:0;width:100%;height:100%" aria-hidden="true">${v}</svg>`;
+    return `<div class="kar kkat" aria-hidden="true">${K(arka + basArka + govde + giysi + boyun, TUM)}<div class="kk kbasA" style="${kut(HB, TUM)}">${K(yuz + burun + agiz, HB)}<div class="kk kgozS" style="${kut(GB, HB)}">${K(goz, GB, "kgozA")}</div>${aks ? K(aks, HB) : ""}</div></div>`; }
+  return `<svg class="kar" viewBox="0 0 100 100" aria-hidden="true">${arka}${basArka}${govde}${giysi}
+    ${boyun}
+    ${yuz}${goz}${burun}${agiz}${aks}</svg>`; }
 /* Kişisel masa: cihaz, ders kitabı ve çalışarak açılan eşyalar */
 const DERS_RENK = {mat:"#2563EB", geo:"#0EA5E9", fiz:"#7C3AED", kim:"#16A34A", bio:"#22C55E", tr:"#DC2626", ede:"#DB2777", tar:"#B45309", cog:"#0D9488", fel:"#9333EA", den:"#F59E0B"};
 const LIG_MASA = {bronz:["#7A4E2D","#C98A55","#5A3820","#47301B","#B87333"], gumus:["#A9B0BA","#E5E9EE","#8D95A1","#7C8490","#D1D5DB"], altin:["#3E2718","#5B3A24","#2F1D12","#24160D","#D4A017"], elmas:["#7DD3FC","#E0F2FE","#38BDF8","#0EA5E9","#F0F9FF"]};
-function masaSVG(x){ const on = x.canli, kr = DERS_RENK[x.ders] || "#64748B", c = x.cihaz || "tel", m = masaSecim(x.av), lk = x.lig && x.lig.k, R = LIG_MASA[lk] || AVK.masaR[0];
+function masaSVG(x, kat=false){ const on = x.canli, kr = DERS_RENK[x.ders] || "#64748B", c = x.cihaz || "tel", m = masaSecim(x.av), lk = x.lig && x.lig.k, R = LIG_MASA[lk] || AVK.masaR[0];
   const izin = k => !MASA_KILIT[k] || x.onizleme || MASA_KILIT[k].ok(x);
   const cihaz = !on ? "" : c==="pc" ? `<path d="M30 63h40l-3 17H33z" fill="#CBD5E1"/><path d="M30 63h40l-3 17H33z" fill="none" stroke="#94A3B8" stroke-width="1"/><circle class="mekran" cx="50" cy="71" r="2.2" fill="#fff" opacity=".9"/><rect x="26" y="80" width="48" height="3" rx="1.5" fill="#94A3B8"/>`
     : c==="tab" ? `<rect x="58" y="66" width="18" height="15" rx="2" fill="#334155" transform="rotate(-8 67 74)"/><rect class="mekran" x="60" y="68" width="14" height="10" rx="1" fill="#60A5FA" opacity=".8" transform="rotate(-8 67 74)"/>`
@@ -2389,9 +2400,11 @@ function masaSVG(x){ const on = x.canli, kr = DERS_RENK[x.ders] || "#64748B", c 
   const kx = c==="pc" ? 16 : 32;
   const avx = {...AV_TEMEL, ...(x.av || avOf(x.uid) || {})}, tn = AVK.ten[avx.ten] || AVK.ten[1], kl = AVK.gom[avx.gom] || AVK.gom[0];
   const el = (hx, hy, sx, sy) => `<path d="M${sx} ${sy}L${hx} ${hy}" stroke="${kl}" stroke-width="5.2" stroke-linecap="round"/><path d="M${sx} ${sy}L${hx} ${hy}" stroke="rgba(0,0,0,.12)" stroke-width="5.2" stroke-linecap="round" stroke-dasharray="0 ${Math.hypot(hx-sx,hy-sy)-2.5} 3 99"/><ellipse cx="${hx}" cy="${hy}" rx="3" ry="2.3" fill="${tn}"/>`;
-  const eller = !on ? "" : c==="pc" ? `<g class="mel mtus1">${el(28,80.6,37,74)}</g><g class="mel mtus2">${el(72,80.6,63,74)}</g>`
-    : `<g class="mel msol">${el(kx+6,79.6,39,74)}</g><g class="mel mkalem"><path d="M${kx+17} 79.2l6.5-9" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round"/><path d="M${kx+17} 79.2l1.2-1.7" stroke="#334155" stroke-width="1.7" stroke-linecap="round"/><path d="M${kx+22.6} 71.4l.9-1.2" stroke="#F472B6" stroke-width="1.7" stroke-linecap="round"/>${el(kx+19.6,76.6,62,73)}</g>`;
-  const kitap = on ? `<path d="M${kx} 80l12-3 12 3v3l-12-3-12 3z" fill="#fff"/><path d="M${kx} 80l12-3v3l-12 3z" fill="${kr}" opacity=".25"/><path class="msayfa" data-o="${kx+12}" d="M${kx+12} 77l12 3v3l-12-3z" fill="#F8FAFC" stroke="#E2E8F0" stroke-width=".3"/><path d="M${kx+12} 77v3" stroke="${kr}" stroke-width="1.2"/>`
+  const ellerP = !on ? [] : c==="pc" ? [["mtus1", el(28,80.6,37,74)], ["mtus2", el(72,80.6,63,74)]]
+    : [["msol", el(kx+6,79.6,39,74)], ["mkalem", `<path d="M${kx+17} 79.2l6.5-9" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round"/><path d="M${kx+17} 79.2l1.2-1.7" stroke="#334155" stroke-width="1.7" stroke-linecap="round"/><path d="M${kx+22.6} 71.4l.9-1.2" stroke="#F472B6" stroke-width="1.7" stroke-linecap="round"/>${el(kx+19.6,76.6,62,73)}`]];
+  const eller = kat ? "" : ellerP.map(([k, v]) => `<g class="mel ${k}">${v}</g>`).join("");
+  const sayfa = on ? `<path d="M${kx+12} 77l12 3v3l-12-3z" fill="#F8FAFC" stroke="#E2E8F0" stroke-width=".3"/>` : "";
+  const kitap = on ? `<path d="M${kx} 80l12-3 12 3v3l-12-3-12 3z" fill="#fff"/><path d="M${kx} 80l12-3v3l-12 3z" fill="${kr}" opacity=".25"/>${kat ? "" : sayfa}<path d="M${kx+12} 77v3" stroke="${kr}" stroke-width="1.2"/>`
     : `<rect x="38" y="76" width="24" height="5" rx="1.5" fill="#64748B"/><rect x="40" y="73" width="20" height="4" rx="1.5" fill="#475569"/>`;
   const sol = !izin(m.sol) ? "" : ({lamba:`${on?`<path class="mlamba" d="M9 63l-6 19h21z" fill="#FDE68A" opacity=".2"/>`:""}<path d="M4 82h9M8.5 82v-12l5-6" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 60l8 3.5-2.6 4.6-8-3.5z" fill="#334155"/><circle cx="11.5" cy="66" r="1.5" fill="${on?"#FDE68A":"#64748B"}"/>`,
     kalemlik:`<path d="M6.5 70l-1-4M9 70v-5M11.5 70l1.2-4" stroke-width="1.4" stroke-linecap="round" stroke="#F59E0B"/><path d="M9 70v-5" stroke="#2563EB" stroke-width="1.4"/><rect x="4.5" y="70" width="9" height="12" rx="1.5" fill="#475569"/><rect x="4.5" y="72" width="9" height="1.4" fill="#64748B"/>`,
@@ -2407,7 +2420,12 @@ function masaSVG(x){ const on = x.canli, kr = DERS_RENK[x.ders] || "#64748B", c 
   const kenar = lk ? `<rect x="2" y="87.6" width="96" height="1.4" fill="${R[4]}"/><rect x="6" y="108.2" width="88" height="1.8" fill="${R[4]}"/>` : "";
   const plaka = lk ? `<rect x="40" y="95" width="20" height="8" rx="1.6" fill="${R[4]}" stroke="rgba(0,0,0,.25)" stroke-width=".5"/><text x="50" y="100.6" text-anchor="middle" font-size="4.6" font-weight="800" fill="${lk==="elmas"?"#0369A1":"#1F2937"}" font-family="system-ui,sans-serif">${x.lig.ad.toLocaleUpperCase("tr")}</text>` : "";
   const cam = lk==="elmas" ? `<rect x="6" y="89" width="88" height="21" fill="url(#elmasDoku)" opacity=".55"/><path d="M14 92l6 14M30 91l4 10M68 92l7 15M84 90l3 9" stroke="#fff" stroke-width=".8" opacity=".55"/>` : "";
-  return `<svg class="masaS" viewBox="0 60 100 50" aria-hidden="true">${lk==="elmas"?`<defs><linearGradient id="elmasDoku" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#7DD3FC" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>`:""}<rect x="2" y="82" width="96" height="7" rx="3" fill="${R[0]}"/><rect x="2" y="82" width="96" height="2" rx="1" fill="${R[1]}"/><rect x="6" y="89" width="88" height="21" fill="${R[2]}"/><rect x="6" y="89" width="88" height="3" fill="${R[3]}"/>${cam}${kenar}${plaka}${onYuz}${sol}${sag}${kitap}${c==="pc"?eller:""}${cihaz}${c==="pc"?"":eller}</svg>`; } /* bilgisayarda kollar ekranın arkasından geçer, eller kenarda klavyede */
+  const taban = `<svg class="masaS" viewBox="0 60 100 50" aria-hidden="true">${lk==="elmas"?`<defs><linearGradient id="elmasDoku" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#7DD3FC" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>`:""}<rect x="2" y="82" width="96" height="7" rx="3" fill="${R[0]}"/><rect x="2" y="82" width="96" height="2" rx="1" fill="${R[1]}"/><rect x="6" y="89" width="88" height="21" fill="${R[2]}"/><rect x="6" y="89" width="88" height="3" fill="${R[3]}"/>${cam}${kenar}${plaka}${onYuz}${sol}${sag}${kitap}${c==="pc"?eller:""}${cihaz}${c==="pc"?"":eller}</svg>`;
+  if(!kat || !on) return taban;
+  /* Katmanlı (sınıf salonu, çalışırken): hareket eden parçalar ayrı katman; telefon onları ekran kartıyla kaydırır, yeniden çizmez */
+  const KUT = {mtus1:[24,72,16,11], mtus2:[60,72,16,11], msol:[kx+2,70,43-(kx+2),13], mkalem:[kx+13,68,66-(kx+13),14], msayfa:[kx+12,76,12,8], mcihaz:[0,60,100,50]};
+  const K = (k, v) => { const b = KUT[k]; return `<svg class="mk ${k}" viewBox="${b.join(" ")}" style="left:${b[0]}%;top:${(b[1]-60)*2}%;width:${b[2]}%;height:${b[3]*2}%" aria-hidden="true">${v}</svg>`; }, pcm = c==="pc";
+  return `<div class="masaS mkat">${taban.replace('class="masaS"', 'class="mtaban"')}${pcm ? ellerP.map(([k, v]) => K(k, v)).join("") + K("mcihaz", cihaz) : ""}${K("msayfa", sayfa)}${pcm ? "" : ellerP.map(([k, v]) => K(k, v)).join("")}</div>`; } /* bilgisayarda kollar ekranın arkasından geçer, eller kenarda klavyede */
 /* Lig arka planı (karakterin arkasında): Gümüş sertifika, Altın kitaplık, Elmas kitaplık + ışıltı */
 function ligArka(x){ const lk = x.lig && x.lig.k; if(!lk || lk==="bronz") return "";
   const raf = (x0) => `<rect x="${x0}" y="4" width="22" height="58" rx="1.5" fill="#5B3A24"/>${[16,34,52].map(y=>`<rect x="${x0}" y="${y}" width="22" height="2.4" fill="#3E2718"/>`).join("")}${[4,22,40].map((y,r)=>[0,1,2,3,4].map(i=>`<rect x="${x0+1.5+i*4}" y="${y+3+(i%2)}" width="3.2" height="${12-(i%2)}" fill="${["#7F1D1D","#1E3A5F","#4D7C0F","#B45309","#6B4E71"][(i+r)%5]}"/>`).join("")).join("")}`;
@@ -2528,7 +2546,7 @@ function dersBalon(d){ const t = DERS_ISARET[d]; return t ? `<span class="kbalon
 function salonKoltuk(x, koc){
   const ad = koc && x.zek ? x.takma+" 🤖" : koc ? ilkAd(x.ad)+(x.ad.split(/\s+/)[1] ? " "+x.ad.split(/\s+/).slice(-1)[0][0]+"." : "") : (x.takma || "Sen"), alev = x.bugun>=ALEV_DK;
   const sure = x.canli ? `<b class="num" data-gb="${x.basla}">${clock(gecenSn(x.basla))}</b>` : `<b class="num kz">00:00</b>`;
-  const sahne = `<div class="ksah ${x.canli?"on":""} ${alev?"alev":""} ${x.lig?"l-"+x.lig.k:""}" style="--gc:${avRenk(x.uid)};--fz:${animFaz(x.uid)}" data-fh="${animKay(x.uid)}">${odulRozet(x)}${x.canli?dersBalon(x.ders):""}${alev?`<span class="kalev" aria-label="Bugün 7 saati geçti">${ALEV_SVG}</span>`:""}${x.canli?"":`<span class="kzz">z<small>z</small></span>`}<span class="kisik"></span>${ligArka(x)}${karakterSVG(x.av || avOf(x.uid), x.canli)}${masaSVG(x)}</div>`;
+  const sahne = `<div class="ksah ${x.canli?"on":""} ${alev?"alev":""} ${x.lig?"l-"+x.lig.k:""}" style="--gc:${avRenk(x.uid)};--fz:${animFaz(x.uid)}" data-fh="${animKay(x.uid)}">${odulRozet(x)}${x.canli?dersBalon(x.ders):""}${alev?`<span class="kalev" aria-label="Bugün 7 saati geçti">${ALEV_SVG}</span>`:""}${x.canli?"":`<span class="kzz">z<small>z</small></span>`}<span class="kisik"></span>${ligArka(x)}${karakterSVG(x.av || avOf(x.uid), x.canli, x.canli)}${masaSVG(x, x.canli)}</div>`;
   const ac = koc && !x.zek && S.students.has(x.uid); /* koç: öğrenciye dokununca bilgileri açılır */
   return `<div class="kol ${x.canli?"on":""} ${x.ben?"ben":""} ${x.bugun||x.canli?"":"yok"} ${alev?"alev":""} ${x.lig?"lig l-"+x.lig.k:""} ${ac?"kac":""}" ${ac?`data-act="open" data-id="${esc(x.uid)}" role="button" tabindex="0" aria-label="${esc(x.ad)} bilgilerini aç"`:""} title="${esc(koc?x.ad+(x.takma?" · "+x.takma:""):ad)} · bugün ${fmtMin(x.bugun)} · bu hafta ${fmtMin(x.hafta)}">
     <span class="kcz ${x.canli?"on":x.bugun?"ara":""}"></span><b class="kad">${esc(ad)}${x.ben?` <em>sen</em>`:""}</b><small class="kders">${x.canli ? esc(dersEt(x.ders)) : x.bugun ? molaYazi(x) : "Gelmedi"}</small><span class="ksu">${sure}</span>${ligRozet(x)}<span class="ktop"><small>BUGÜN TOPLAM</small><b class="num" ${x.canli?`data-gt="${x.basla}" data-gb0="${x.bugun - gecenSn(x.basla)/60}"`:""}>${fmtMin(x.bugun)}</b></span>${sahne}</div>`; }
