@@ -1417,8 +1417,8 @@ function kmHataDefteriSor(y){ sheet(`<div class="kmhds"><span class="kmhdi">${ic
 const KMK = { prog:null, ogr:null, yuk:false, q:"" };
 const KM_DOSYA = ["mezun_acil","mezun_bs","12_acil","12_bs"];
 function kmkYukle(){ if(KMK.yuk) return; KMK.yuk = true;
-  Promise.all([Promise.all([...KM_DOSYA, "temel", "temel_12", "notlar", "foy"].map(k => getDoc(doc(fdb,"kampProgram",k)).then(d => [k, d.exists() ? d.data() : null]))), getDocs(collection(fdb,"kamp"))])
-    .then(([P, Q]) => { KMK.prog = Object.fromEntries(P.map(([k,d]) => [k, d ? {gun:d.gun||0, adim:d.adim||0, at:d.at||"", v:d.v||""} : null])); KMK.ogr = Q.docs.map(d => ({id:d.id, ...d.data()})); })
+  Promise.all([Promise.all([...KM_DOSYA, "temel", "temel_12", "notlar", "foy"].map(k => getDoc(doc(fdb,"kampProgram",k)).then(d => [k, d.exists() ? d.data() : null]))), kmkListeOku()])
+    .then(([P, Q]) => { KMK.prog = Object.fromEntries(P.map(([k,d]) => [k, d ? {gun:d.gun||0, adim:d.adim||0, at:d.at||"", v:d.v||""} : null])); KMK.ogr = Q; })
     .catch(e => { console.warn("kamp paneli", e); KMK.prog = KMK.prog || {}; KMK.ogr = KMK.ogr || []; toast("Kamp verileri okunamadı"); })
     .finally(() => { KMK.yuk = false; if(S.view==="kamp") render(true); }); }
 /* Kamp satışları (16 Aralık 2026): siteden gelen her ödeme denemesi; koç yalnızca okur */
@@ -1503,10 +1503,17 @@ function kmkEk(id){ if(KMK.ekId === id) return KMK.ek; KMK.ekId = id; KMK.ek = n
     getDoc(doc(fdb,"destek",id)).then(d => d.exists() ? d.data() : null).catch(() => null)])
     .then(([ai, hd, ds]) => { if(KMK.ekId === id){ KMK.ek = {ai, hd, ds}; if(S.view==="kmogr") render(true); } }); return null; }
 const kmkTarih = d => d ? new Date(d+"T12:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"short"}) : "—";
+/* Liste: sunucudan hafif özet (kampListe); çalışmazsa eskisi gibi tam kayıtlar. Ayrıntı sayfası öğrencinin tam kaydını ayrıca okur. */
+async function kmkListeOku(){ try{ const r = await callFn("kampListe", {}); if(r && Array.isArray(r.L)) return r.L; }catch(e){ console.warn("kampListe", e && e.message); }
+  const Q = await getDocs(collection(fdb,"kamp")); return Q.docs.map(d => ({id:d.id, ...d.data()})); }
+function kmkTamOku(id){ if(KMK.tamYuk === id) return; KMK.tamYuk = id;
+  getDoc(doc(fdb,"kamp",id)).then(d => { KMK.tamYuk = null; if(!d.exists() || !KMK.ogr) return; const i = KMK.ogr.findIndex(o => o.id === id); if(i >= 0) KMK.ogr[i] = {id, ...d.data()}; if(S.view==="kmogr") render(true); })
+    .catch(e => { KMK.tamYuk = null; console.warn("kamp kaydı", e); toast("Öğrenci kaydı okunamadı"); }); }
 function kmkOgrSayfa(){ const id = KMK.sec, x = (KMK.ogr||[]).find(o => o.id === id);
   const ust = (t, sag="") => topbar(`<button class="iconbtn" data-act="go" data-v="kamp" aria-label="Geri">${icon("back")}</button><h1 class="ttl">${t}</h1>`, sag);
   if(!KMK.ogr){ kmkYukle(); return `${ust("Öğrenci")}<div class="page"><p class="muted small">Yükleniyor…</p></div>`; }
   if(!x) return `${ust("Öğrenci")}<div class="page"><div class="card empty">Öğrenci bulunamadı.</div></div>`;
+  if(x._ozet){ kmkTamOku(id); return `${ust(esc(x.name||"Öğrenci"))}<div class="page"><p class="muted small">Yükleniyor…</p></div>`; }
   const K = x.kamp || {}, B = K.blok || {}, G = kmkProgram(K.surum), ek = kmkEk(id), gun = +K.gun || 1;
   const takvim = K.bas ? Math.round((Date.parse(today()+"T12:00:00") - Date.parse(K.bas+"T12:00:00"))/864e5) + 1 : null, geri = takvim && K.bas ? takvim - gun : 0;
   const gd = girisDurum(x), bilgi = (k, v) => `<div class="kogb"><small>${k}</small><b>${v}</b></div>`;

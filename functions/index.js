@@ -8,6 +8,7 @@ import { sayacIsle, GUN_BAS_SAAT, trGun as trGunMs } from "./sayac.js";
 import { bekciKarar, bekciTavan, BEKCI_PAY_DK } from "./bekci.js";
 import { kronoIsle, kronoAcikMi, esitDeger } from "./krono.js";
 import { kampHazirKarar, hazirBildirim, hazirEposta } from "./kamp-hazir.js";
+import { kampOzetCikar } from "./kamp-ozet.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -989,6 +990,12 @@ export const kocDestekYaz = onCall(async (req) => {
 });
 
 /* Koç: kamp öğrencisini yönet (şifre sıfırla, kapat/aç, ZEK AI hakkı, sil) */
+/* Koç Kamp paneli listesi (20 Aralık 2026): sunucu bütün kayıtları okur, telefona yalnız hafif özet gider (2000 öğrencide ~50 MB yerine ~1-2 MB) */
+export const kampListe = onCall({ memory: "512MiB", timeoutSeconds: 60, maxInstances: 3 }, async (req) => {
+  requireCoach(req);
+  const q = await db.collection("kamp").get();
+  return { L: q.docs.map(d => kampOzetCikar(d.id, d.data())) };
+});
 export const kampYonet = onCall(async (req) => {
   requireCoach(req);
   const { uid, islem, deger } = req.data || {};
