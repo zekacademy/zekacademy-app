@@ -1069,6 +1069,7 @@ function kmTemel(s){ const K = kmK(s); kmTemelYukle(K); const T = K.temel || {},
   return `${kmUstBar(s, "Temel Atma Kampı", `${gun}. gün / 10 · matematik + paragraf`)}<div class="page kmpage">
     <div class="card kmtemelust"><div class="kmtgs">${nokta}</div><p class="small muted" style="margin:10px 0 0">10 gün boyunca matematiğin temelini sıfırdan kuruyoruz; her gün 20 paragraf sorusuyla başlıyoruz. 5. ve 10. gün eksik kapatma günü. 10. günü bitirince <b>45 Günde TYT</b> kampının 1. gününe geçersin.</p><button type="button" class="btn sm kmtatla" data-act="kmtatla">Matematikte bu aşamayı geç</button></div>
     ${pushCard()}
+    ${kmYahyaKart()}
     ${!g ? `<div class="card"><p class="muted" style="margin:0">${esc(KTM.hata || "Program yükleniyor…")}</p></div>` : `
     <div class="card"><div class="kmtgbas"><div><small>${sec}. gün${g.tip==="D" ? " · eksik kapatma" : ""}</small><h2>${esc(g.baslik)}</h2></div><div class="kmtyz"><b>%${yuzde}</b><small>${bit}/${L.length} adım</small></div></div>${g.giris ? `<p class="small muted" style="margin:6px 0 0">${esc(g.giris)}</p>` : ""}</div>
     ${g.b.map((b, bi) => `<div class="card kmblok"><h3 class="kogh">${/^(Okulda|Evde) · /.test(b.d||"") ? `<span class="kmyer ${/^Okulda/.test(b.d)?"ok":"ev"}">${/^Okulda/.test(b.d)?"Okulda":"Evde"}</span> ` : ""}${esc(kmBlokAdi(b.d))}</h3>${b.a.map((a, ai) => adim(a, bi, ai)).join("")}${b.n ? `<div class="kmnot"><img src="/zekeriya.jpg" alt="" width="28" height="28"><p><b>Zekeriya Hoca:</b> ${esc(b.n)}</p></div>` : ""}</div>`).join("")}
@@ -1127,8 +1128,8 @@ function kmBolumHTML(s, g, duzenle){ return (Array.isArray(g.b) ? g.b : []).map(
 function kmBugun(s){ const K = kmK(s);
   if(KP.hata && !KP.gunler) return kmUstBar(s, "Bugün") + `<div class="page"><div class="card empty">${esc(KP.hata)}<br><button class="btn sm" style="margin-top:10px" data-act="kmyeniden">Yeniden dene</button></div></div>`;
   if(!KP.gunler) return kmUstBar(s, "Bugün") + `<div class="page"><div class="card empty">Programın açılıyor…</div></div>`;
-  if(K.kirmizi) return kmUstBar(s, "Bloğu tamamlayalım", `${K.kirmizi}. blok`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${pushCard()}${bugunSorularKart()}${kmEksikEkran(s, K.kirmizi, "kirmizi")}</div>`;
-  if(K.telafi) return kmUstBar(s, "Telafi günü", `${K.telafi}. bloğun eksikleri`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${pushCard()}${bugunSorularKart()}${kmEksikEkran(s, K.telafi, "sari")}</div>`;
+  if(K.kirmizi) return kmUstBar(s, "Bloğu tamamlayalım", `${K.kirmizi}. blok`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${pushCard()}${kmYahyaKart()}${bugunSorularKart()}${kmEksikEkran(s, K.kirmizi, "kirmizi")}</div>`;
+  if(K.telafi) return kmUstBar(s, "Telafi günü", `${K.telafi}. bloğun eksikleri`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${pushCard()}${kmYahyaKart()}${bugunSorularKart()}${kmEksikEkran(s, K.telafi, "sari")}</div>`;
   const gun = +K.gun || 1, g = kmGunVeri(gun);
   if(!g) return gun > kmSonGun() ? kmUstBar(s, "Kamp tamamlandı") + `<div class="page">${kmBitisKart(s)}</div>` : kmUstBar(s, `${gun}. Gün`) + `<div class="page"><div class="card empty">Bu günün programı bulunamadı. Yahya'ya yaz, Zekeriya Hoca'ya iletsin.</div></div>`;
   const u = kmGunUyum(s, gun), tk = kmTakvimGun(s), ad = g.tip==="D" ? `${gun}. Gün · ${esc(g.baslik)}` : `${gun}. Gün`;
@@ -1168,7 +1169,7 @@ function kmIstatistik(s, gun){ const bugun = minutes(s, today()), top = Object.v
     <button class="card kmis" data-act="go" data-v="sorular"><small>${icon("checkc","xs")} Hata defteri</small><b class="num">${hd.length}</b><span>${tk ? `Bugün ${tk} soru tekrar` : hd.length ? "Bugün tekrar yok" : "Yanlışını ekle"}</span></button>
   </div>`; }
 function kmGecisKart(s, g, u){ const kalan = u.adet - u.biten, son = g.gun >= kmSonGun();
-  const not = son ? "Bitmeyenler kamp uyumunu düşürür." : g.tip==="D" ? "Durakta kalanları bitirirsen blok rengin yükselmez ama eksiğin kalmaz; sarı ya da kırmızı kapattıysan geçince telafi var." : "Bitirmeden de geçebilirsin, ama bitmeyenler blok uyumunu düşürür ve durak günündeki “Yetişmeyen dersler” saatine kalır.";
+  const not = son ? "Bitmeyenler kamp uyumunu düşürür." : g.tip==="D" ? "Durakta kalanları bitirirsen blok rengin yükselmez ama eksiğin kalmaz; sarı ya da kırmızı kapattıysan ve eksiğin kalırsa geçince önce onları tamamlarsın." : "Bitirmeden de geçebilirsin, ama bitmeyenler blok uyumunu düşürür ve durak günündeki “Yetişmeyen dersler” saatine kalır.";
   return `<div class="card kmgec ${kalan?"":"tam"}">${kalan ? `<b>${kalan} adım kaldı</b><p class="muted small">${not}</p>` : `<b>Bugünü bitirdin 🎉</b><p class="muted small">${son ? "Kampın son gününü tamamladın." : "Hazırsan sonraki güne geçebilirsin."}</p>`}
     <button class="btn ${kalan?"":"pri"} big" data-act="kmgec">${son ? "Kampı bitir" : g.tip==="D" ? "Sonraki bloğa geç" : "Sonraki güne geç"}</button></div>`; }
 function kmDurakKart(s, blok){ const r = kmBlokSonuc(s, blok); if(!r) return ""; const R = KM_RENK[r.renk], ns = (KP.notlar && KP.notlar.renk && KP.notlar.renk[r.renk]) || KM_RENK_NOT[r.renk];
@@ -1189,7 +1190,7 @@ function kmBlokHataKart(s, blok){ const K = kmK(s), oncekiDurak = (KP.gunler || 
 function kmEksikEkran(s, blok, renk){ const eks = kmEksikler(s, blok), R = KM_RENK[renk], dk = eks.reduce((t,x)=>t+x.dk, 0), son = blok >= Math.max(...(KP.gunler||[{blok}]).map(g=>g.blok));
   const sinir = kmK(s).durum==="12" ? 300 : 480; let t = 0, n = 0; for(const x of eks){ if(n && t + x.dk > sinir) break; t += x.dk; n++; }
   const goster = S.kmEksTum ? eks : eks.slice(0, n);
-  return `<div class="card kmrenk" style="--r:${R.r};--rb:${R.bg}"><p>${renk==="kirmizi" ? "Yeni bloğa geçmeden önce bu bloğun bitmeyenlerini tamamlıyoruz. Hepsi bitince ya da hazır olduğunda “Bitirdim” de." : "Bugün yeni konu yok. Geçen bloğun bitmeyen adımlarını tamamlıyoruz; yarın yeni bloğa devam."}</p>
+  return `<div class="card kmrenk" style="--r:${R.r};--rb:${R.bg}"><p>${renk==="kirmizi" ? "Yeni bloğa geçmeden önce bu bloğun bitmeyenlerini tamamlıyoruz. Hepsi bitince ya da hazır olduğunda “Bitirdim” de; yeni blok o zaman başlar." : "Bugün yeni konu yok. Geçen bloğun bitmeyen adımlarını tamamlıyoruz. Bitince ya da hazır olduğunda “Telafiyi bitirdim” de; yeni blok o zaman başlar."}</p>
     ${eks.length ? `<b>Kalan ${eks.length} adım · ${fmtMin(dk)}</b>${eks.length > goster.length ? `<p class="muted small">Hepsi bir güne sığmaz. Bugün öncelik sırasıyla şu ${goster.length} adıma (${fmtMin(goster.reduce((a,x)=>a+x.dk,0))}) odaklan.</p>` : ""}${goster.map(x => kmEksikSatir(s, x)).join("")}${eks.length > goster.length ? `<button class="btn sm" data-act="kmekstum">Hepsini göster (${eks.length})</button>` : ""}` : `<p class="kmtamam">${icon("check","xs")} Hepsini bitirdin${son ? "." : ", yeni bloğa geçebilirsin."}</p>`}
     <button class="btn ${eks.length?"":"pri"} big" data-act="kmeksbitir">${son ? "Kampı bitir" : renk==="kirmizi" ? "Bitirdim, yeni bloğa geç" : "Telafiyi bitirdim, yeni bloğa geç"}</button></div>`; }
 function kmBitisKart(s){ const toplam = Math.round(kmGunlerUyum(s, (KP.gunler||[]).map(g=>g.gun))*100);
@@ -2030,7 +2031,7 @@ function pAnaliz(s){
       ${hedef!=null&&tot!=null?`<div class="small muted" style="margin-top:6px">Hedefine <b class="num" style="color:var(--fg)">${fmt(Math.max(0,hedef-tot))}</b> net kaldı${bas!=null?` · Başlangıçtan bu yana <b class="num ${tot-bas>=0?"up":"down"}">${tot-bas>=0?"+":""}${fmt(tot-bas)}</b>`:""}</div>`:""}
       ${A() ? `<button class="btn pri full" style="margin-top:14px" data-act="sheet" data-v="deneme">${icon("plus","sm")} ${tur} denemesi ekle</button>`
         : `<div class="krnikili" style="margin-top:14px"><label class="btn pri">${icon("camera","sm")} Karneden ekle<input type="file" class="krn-in" accept="image/*,application/pdf" multiple hidden></label><button class="btn" data-act="sheet" data-v="deneme">${icon("plus","sm")} Elle ekle</button></div>
-          <p class="faint small" style="margin:6px 0 0;text-align:center">Karnenin fotoğrafını ya da PDF'ini seç; netler ve yanlış konular otomatik dolsun.</p>`}
+          <p class="faint small" style="margin:6px 0 0;text-align:center">Karnenin fotoğrafını ya da PDF'ini seç; netler ve yanlış konular kendiliğinden dolsun.</p>`}
     </div>
     ${last?`<div class="card"><div class="sech"><h3>Ders bazlı analiz</h3><span class="faint small">Son deneme</span></div><div style="margin-top:6px">${F.map(([k,n,mx,ab])=>{ const v = netOf(last[k]); const o = last[k] && typeof last[k]==="object" ? last[k] : null; const pv = prev ? netOf(prev[k]) : null;
       return `<div class="drow"><span class="ic">${ab}</span><div style="min-width:0"><div class="n">${n}${o?` <span class="faint" style="font-weight:600">· ${o.d||0}D ${o.y||0}Y</span>`:""}</div><div class="bar"><i style="width:${Math.max(0,(v||0)/mx*100)}%"></i></div></div><div class="v num">${fmt(v)}<small> / ${mx}</small>${pv!=null&&v!=null&&v!==pv?`<div class="small ${v>pv?"up":"down"}" style="text-align:right;font-weight:700">${v>pv?"+":""}${fmt(v-pv)}</div>`:""}</div></div>`; }).join("")}</div></div>`:""}
@@ -2749,7 +2750,7 @@ function avSecici(){ const a = S.avT, sek = S.avSek || "yuz", bas = BASORTU.has(
   return `<div class="avcinsk">${[["k","Kadın"],["e","Erkek"]].map(([c,ad])=>`<button type="button" class="${a.cins===c?"on":""}" data-act="avcins" data-v="${c}">${ad}</button>`).join("")}</div><div class="avsekme">${AV_SEKME.map(([id,ad])=>`<button type="button" class="${sek===id?"on":""}" data-act="avsek" data-v="${id}">${ad}</button>`).join("")}</div>${(AV_SEKME.find(x=>x[0]===sek)||AV_SEKME[0])[2].map(sat).join("")}`; }
 function avYenile(){ const p = $("#avprev"); if(p) p.hidden = !S.avT.cins; if(p) p.innerHTML = `<div class="ksah on" style="--gc:${avRenk(S.me)}">${ligArka(benOzet())}${karakterSVG(S.avT, true)}${masaSVG({...benOzet(), canli:true, ders:"mat", cihaz:"pc", av:S.avT})}</div>`; const w = $("#avsecw"); if(w) w.innerHTML = avSecici(); }
 function takmaSheet(){ const s = st(), cur = takmaAd(s); S.avT = {...avVarsayilan(S.me), ...(s.avatar||{})}; if(!(s.avatar && s.avatar.cins)) S.avT.cins = ""; S.avSek = "yuz";
-  return sheet(`<h3>Grup profilin</h3><p class="muted small" style="margin:-6px 0 0">Çalışma grubundaki arkadaşların seni bu karakterle ve takma adınla görür. Gerçek adın görünmez; koçun her zaman görür.</p>
+  return sheet(`<h3>Grup profilin</h3><p class="muted small" style="margin:-6px 0 0">Çalışma grubundaki arkadaşların seni bu karakterle ve takma adınla görür. Gerçek adın görünmez; ${KAMP() ? "Zekeriya Hoca" : "koçun"} her zaman görür.</p>
     <div class="avust"><div class="avprev salon" id="avprev"></div><label class="f" style="flex:1;min-width:0">Takma ad<input type="text" name="t" id="tk-ad" maxlength="16" value="${esc(cur)}" placeholder="ör. Kartal, Tıp2027"></label></div>
     <div id="avsecw"></div>
     <div class="err" id="serr"></div><div class="acts"><button type="button" class="btn" data-act="avrast">🎲 Rastgele</button><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri">Kaydet</button></div>`,
@@ -5327,7 +5328,7 @@ function openSheet(kind, el){
   if(kind==="karne") return karneSheet(s);
   if(kind==="deneme"){ const tur = S.ex, F = tur==="TYT"?TYTF:AYTF;
     return sheet(`<h3>${tur} denemesi ekle</h3>
-      ${A()?"":`<label class="krnbtn"><input type="file" id="krn-file" accept="image/*,application/pdf" multiple hidden><span class="krnic">${icon("camera","sm")}</span><span><b>Karneden otomatik doldur</b><small>Sonuç karnesinin fotoğrafını ya da PDF'ini seç; konu analizi sayfasını da eklersen yanlış konular çeteleye gelir.</small></span></label>
+      ${A()?"":`<label class="krnbtn"><input type="file" id="krn-file" accept="image/*,application/pdf" multiple hidden><span class="krnic">${icon("camera","sm")}</span><span><b>Karneden doldur</b><small>Sonuç karnesinin fotoğrafını ya da PDF'ini seç; konu analizi sayfasını da eklersen yanlış konular çeteleye gelir.</small></span></label>
       <div class="krnor"><span>ya da elle gir</span></div>`}
       <div class="seg">${["TYT","AYT"].map(t=>`<button type="button" data-act="dtur" data-v="${t}" aria-pressed="${tur===t}">${t}</button>`).join("")}</div>
       <div class="two"><label class="f">Yayın<input type="text" name="yayin" id="dn-yayin" placeholder="ör. 345, Limit"></label><label class="f">Tarih<input type="date" name="tarih" id="dn-tarih" value="${today()}"></label></div>
