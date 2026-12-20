@@ -393,7 +393,7 @@ async function aiKaydet(x, { hak = 0, dolar = 0, soru = 0, zor = 0, takip = 0 })
 }
 
 /* Öğrenci soruyu gönderir: önce kolay model, gerekirse güçlü model */
-export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstances: 30 }, async (req) => {
+export const soruCoz = onCall({ timeoutSeconds: 180, memory: "512MiB", maxInstances: 100 /* 2000 öğrenciye hazırlık (20 Aralık 2026); kullanılmayan kapasite ücret tutmaz */ }, async (req) => {
   const x = await aiBaglam(req), { c, kRef, gRef } = x, d = req.data || {};
   const resim = typeof d.resim === "string" && d.resim.startsWith("data:image/jpeg;base64,") ? d.resim.slice(23) : "";
   const metin = String(d.metin || "").slice(0, 1500), anahtar = /^[A-E]$/.test(d.anahtar || "") ? d.anahtar : "", tekrar = d.tekrar ? String(d.tekrar).slice(0, 2000) : "";
@@ -657,28 +657,30 @@ export function kampUyumKarar(x, G, bugun) {
   if (geri >= 3 && !(U.geri && gunFark(U.geri, bugun) < 7)) return { tur: "geri", n: geri, baslik: `Programda ${geri} gün gerisin`, metin: "Sorun değil, programı sen ilerletiyorsun. Bugün bir günü bitirip aradaki farkı azaltalım." };
   return null;
 }
-export const kampUyum = onSchedule({ schedule: "0 20 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
+export const kampUyum = onSchedule({ schedule: "0 20 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 540 }, async () => {
   const { date } = istanbulNow(), q = await db.collection("kamp").get(), PG = {}; let giden = 0, sayi = { kopma: 0, gun: 0, geri: 0 };
-  const program = async sur => { if (!(sur in PG)) { try { const d = (await db.doc(`kampProgram/${sur}`).get()).data(); PG[sur] = d && d.gunler ? JSON.parse(d.gunler) : []; } catch (e) { PG[sur] = []; } } return PG[sur]; };
+  const program = sur => { if (!(sur in PG)) PG[sur] = db.doc(`kampProgram/${sur}`).get().then(r => { const d = r.data(); return d && d.gunler ? JSON.parse(d.gunler) : []; }).catch(() => []); return PG[sur]; };
   const koc = [], hazir = []; let posta = null;
-  for (const d of q.docs) { try {
+  /* 2000 öğrenciye hazırlık (20 Aralık 2026): öğrenciler 20'şer paralel işlenir (tek tek 5 dk sınırını aşıyordu) */
+  const isle = async d => { try {
     const x = d.data(), K = x.kamp || {};
     /* Ödeme yapıp 4. güne kadar başlamayan: "Hazır mısın?" (bir kez). Bildirim izni varsa bildirim, yoksa e-posta. */
     const h = kampHazirKarar(x, date);
     if (h) { const tk = studentTokens(x); let yol = "";
       if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", hazirBildirim(h), "/"); giden += r.sent; if (r.sent) yol = "bildirim"; }
       if (!yol && epostaGecerli(x.eposta)) { try {
-        if (!posta) { const ep = (await db.doc("system/eposta").get()).data() || {}; posta = ep.kullanici && ep.sifre ? { ep, t: nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }) } : false; }
-        if (posta) { const e = hazirEposta(x.name, x.kullanici, h); await posta.t.sendMail({ from: `"Zekeriya Hoca" <${posta.ep.kullanici}>`, to: x.eposta, replyTo: posta.ep.kullanici, subject: e.konu, text: e.text, html: e.html }); yol = "e-posta"; }
+        if (posta === null) posta = db.doc("system/eposta").get().then(r => { const ep = r.data() || {}; return ep.kullanici && ep.sifre ? { ep, t: nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }) } : false; });
+        const P = await posta; if (P) { const e = hazirEposta(x.name, x.kullanici, h); await P.t.sendMail({ from: `"Zekeriya Hoca" <${P.ep.kullanici}>`, to: x.eposta, replyTo: P.ep.kullanici, subject: e.konu, text: e.text, html: e.html }); yol = "e-posta"; }
       } catch (err) { logger.error("kamp hazır e-postası", d.id, String(err && err.message || err)); } }
       await d.ref.update({ "kampUyari.hazir": date, "kampUyari.hazirYol": yol || "yok" });
-      hazir.push(`${x.name || "Öğrenci"}${yol ? "" : " (ulaşılamadı)"}`); sayi.hazir = (sayi.hazir || 0) + 1; continue; }
-    if (!K.surum) continue;
-    const k = kampUyumKarar(x, await program(K.surum), date); if (!k) continue;
+      hazir.push(`${x.name || "Öğrenci"}${yol ? "" : " (ulaşılamadı)"}`); sayi.hazir = (sayi.hazir || 0) + 1; return; }
+    if (!K.surum) return;
+    const k = kampUyumKarar(x, await program(K.surum), date); if (!k) return;
     const tk = studentTokens(x); if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", `${k.baslik}. ${k.metin}`, "/"); giden += r.sent; /* uygulama simgesiyle, Hoca'nın ağzından */ }
     await d.ref.update({ [`kampUyari.gun`]: date, ...(k.tur === "kopma" ? { "kampUyari.kopma": date } : {}), ...(k.tur === "geri" ? { "kampUyari.geri": date } : {}) });
     sayi[k.tur]++; if (k.tur === "kopma") koc.push(`${x.name || "Öğrenci"} (${k.n} gün)`);
-  } catch (e) { logger.error("kamp uyum", d.id, e); } }
+  } catch (e) { logger.error("kamp uyum", d.id, e); } };
+  for (let i = 0; i < q.docs.length; i += 20) await Promise.all(q.docs.slice(i, i + 20).map(isle));
   if (koc.length) { const tokens = await coachTokens(), mid = yeniMid();
     const r = await pushTo(tokens, `📉 ${koc.length === 1 ? koc[0].replace(/ \((\d+) gün\)$/, " $1 gündür kampa girmedi") : koc.length + " kamp öğrencisi 2+ gündür girmedi"}`, koc.length === 1 ? "Kendisine hatırlatma gitti." : koc.slice(0, 6).join(", "), "/?ac=kamp", mid);
     await kocBildirimDurum("Kamp kopma", tokens, r, mid); }
@@ -742,7 +744,7 @@ async function odulDagit(kolGrup, kolOgr){
 
 /* Kitaplığım: konu PDF'ini öğrencinin adı ve numarasıyla damgalayıp döndürür. Öğrenci numarası ilk indirmede bir kez verilir. */
 const KITAP_GUN_SINIR = 60;
-export const kitapIndir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInstances: 20 }, async (req) => {
+export const kitapIndir = onCall({ timeoutSeconds: 60, memory: "512MiB", maxInstances: 40 }, async (req) => {
   const uid = req.auth?.uid; if (!uid) throw new HttpsError("unauthenticated", "Giriş gerekli");
   const { kod, dosya } = req.data || {}; if (!dosyaGecerli(kod, dosya)) throw new HttpsError("invalid-argument", "Geçersiz dosya");
   const koc = req.auth.token?.email === COACH_EMAIL; let ad = "Zekeriya Hoca", no = "koç";
@@ -804,7 +806,7 @@ export const programYedek = onSchedule({ schedule: "15 3,15 * * *", timeZone: TZ
 
 /* Kronometre kayıtlarını tam bir kez işle (1 Aralık 2026): telefonun bıraktığı "bekleyen kayıtları" günün ve görevin süresine ekler,
    sayacı kapatır; eski kopyadan ezilen sayacın süresini kurtarır. Mantık functions/sayac.js içinde (public/sayac-isle.js ile aynı). */
-export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 5, retry: false }, async (e) => sayacIsleOlay(e));
+export const sayacKaydet = onDocumentWritten({ document: "students/{sid}", maxInstances: 20, retry: false }, async (e) => sayacIsleOlay(e));
 /* Kamp sanal sınıfı (12 Aralık 2026): yeni kamp öğrencisi dolmamış ilk odaya yerleşir (oda başı 40 kişi).
    Odalar kampOdalar'da; koçluk grupları (gruplar) etkilenmez. Aynı anda gelen kayıtlar işlemle sırayla yerleşir. */
 const ODA_KISI = 40;
@@ -844,7 +846,7 @@ export const kronometreBekci = onSchedule({ schedule: "*/30 * * * *", timeZone: 
   if (kapanan || defter) logger.info("kronometre bekçisi", kapanan, "defter", defter);
 });
 /* Kamp öğrencisinin kronometresi aynı kurallarla (12 Aralık 2026) */
-export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 10, retry: false }, async (e) => sayacIsleOlay(e));
+export const kampSayacKaydet = onDocumentWritten({ document: "kamp/{sid}", maxInstances: 50, retry: false }, async (e) => sayacIsleOlay(e));
 async function sayacIsleOlay(e){
   const sonra = e.data && e.data.after, once = e.data && e.data.before;
   if (!sonra || !sonra.exists) return;
@@ -892,7 +894,7 @@ async function kampProgramOku(surum){
 }
 
 /* Öğrenci destek asistanı: uygulama ve program soruları (günde DESTEK_GUNLUK soru); "ilet" ile koça bildirim */
-export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInstances: 10 }, async (req) => { /* kademeli modelde Haiku + Sonnet art arda çalışabilir */
+export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInstances: 30 }, async (req) => { /* kademeli modelde Haiku + Sonnet art arda çalışabilir */
   if (!req.auth) throw new HttpsError("unauthenticated", "giris");
   const uid = req.auth.uid, kd = await db.doc(`kamp/${uid}`).get();
   if (!kd.exists) throw new HttpsError("permission-denied", "Destek şimdilik kamp öğrencilerine açık.");
