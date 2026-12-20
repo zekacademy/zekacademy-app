@@ -86,3 +86,23 @@ test("kaynak listesi ve gün süresi programdan çıkar", async () => {
   assert.match(d, /\[YouTube videosu, adımda açılır\]/); assert.match(d, /"Aç" düğmesi bağlantıyı açar: ogmmateryal\.eba\.gov\.tr/);
   assert.match(destekHarita([{ gun: 1, ozet: ["Mat A"] }], k), /PROGRAMDA KULLANILAN SORU BANKALARI VE KİTAPLAR[\s\S]*- 345 TYT Matematik SB/);
 });
+
+test("sorunun andığı günler bağlama girer", async () => {
+  const { destekIlgiliGunler } = await import("../functions/destek.js");
+  const G = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ gun: n, blok: 1, tip: n === 9 ? "D" : "A", ozet: n === 7 ? ["Kimya · Periyodik Sistem"] : n === 3 ? ["Matematik · Asal Sayılar"] : ["X"], b: [{ d: "Bölüm", a: [["adım " + n, 10]] }] }));
+  assert.deepEqual(destekIlgiliGunler(G, "7. gün ne var", 3), [7]);
+  assert.deepEqual(destekIlgiliGunler(G, "dünkü föyü bitiremedim", 5), [4]);
+  assert.deepEqual(destekIlgiliGunler(G, "durakta ne var", 5), [9]);
+  assert.deepEqual(destekIlgiliGunler(G, "periyodik sistem ne zaman", 2), [7]);
+  assert.deepEqual(destekIlgiliGunler(G, "asal sayılar hangi gün", 3), []); /* bugünse tekrar eklenmez */
+  const t = destekBaglam({ name: "Ali", kamp: { gun: 2, adim: {} } }, G, [], "periyodik sistem ne zaman");
+  assert.match(t, /Sorunun andığı 7\. gün \(henüz gelmedi\):[\s\S]*adım 7/);
+});
+test("konu adıyla gün bulma kısa eşleşmelere takılmaz", async () => {
+  const { destekIlgiliGunler } = await import("../functions/destek.js");
+  const G = [{ gun: 1, ozet: ["Türkçe · Ses Bilgisi"] }, { gun: 2, ozet: ["Kimya · Mol"] }, { gun: 3, ozet: ["Fizik · Basınç"] }, { gun: 4, ozet: ["Matematik · Basit Eşitsizlik"] }];
+  assert.deepEqual(destekIlgiliGunler(G, "türev var mı", 9), []);
+  assert.deepEqual(destekIlgiliGunler(G, "mol hangi gün", 9), [2]);
+  assert.deepEqual(destekIlgiliGunler(G, "basınç kaçıncı gün", 9), [3]);
+  assert.deepEqual(destekIlgiliGunler(G, "föy nasıl açılır", 9), []);
+});

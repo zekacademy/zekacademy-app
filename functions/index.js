@@ -925,7 +925,7 @@ export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInst
   const kaynak = K0.surum ? destekKaynaklar(temelProgram, program) : destekKaynaklar(temelProgram, program, await kampProgramOku("mezun_bs"));
   const harita = destekHarita(program, kaynak);
   const s0 = { type: "text", text: DESTEK_SISTEM }, sh = { type: "text", text: harita || "KONU HARİTASI: (program okunamadı)", cache_control: { type: "ephemeral" } };
-  const s1 = { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, K0.surum ? program : [], temelProgram) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) };
+  const s1 = { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, K0.surum ? program : [], temelProgram, yeniSoru) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) };
   /* Kademeli model: sıradan sorular Haiku, zor durumlar Sonnet (destekYanit) */
   const cagir = model => claude(model, mesajlar, DESTEK_MAX, model === DESTEK_MODEL ? [s0, sh, { type: "text", text: DESTEK_ZOR_TALIMAT }, s1] : [s0, sh, s1], 1);
   const yr = await destekYanit(cagir, k, md.m, yeniSoru);
