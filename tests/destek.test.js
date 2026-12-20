@@ -1,7 +1,7 @@
 /* Yahya cevap ayrıştırma (17 Aralık 2026) */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { destekCevapIsle, destekKonusma, destekBaglam, DESTEK_MAX } from "../functions/destek.js";
+import { destekCevapIsle, destekKonusma, destekBaglam, DESTEK_MAX, destekZorMu } from "../functions/destek.js";
 
 test("etiketler öğrenciye görünmez, nerede yazılmış olursa olsun", () => {
   const a = destekCevapIsle("Talebini ilettim.\n\n[IADE]\n[ETIKET: iade]");
@@ -51,4 +51,9 @@ test("kademeli model: zor durumlar Sonnet'e, sıradan sorular Haiku'ya", async (
   const z = await destekYanit(cagir("[ZOR]"), { kamp: {} }, [], "soru");
   assert.equal(z.model, DESTEK_ZOR_MODEL); assert.equal(z.yc.cevap, "Sonnet"); assert.equal(z.denemeler.length, 2);
   assert.equal((await destekYanit(cagir(""), { kamp: {} }, [], "soru")).neden, "bos");
+});
+
+test("şiddet, acil beden durumu ve ters ibraz güçlü modele gider; günlük sözler gitmez", () => {
+  for (const t of ["babam beni dövüyor", "panik atak geçiriyorum nefes alamıyorum", "bankaya ters ibraz yapacağım"]) assert.equal(destekZorMu({}, [], t), "konu", t);
+  for (const t of ["soru bankası nerde", "videoya bayıldım"]) assert.ok(!destekZorMu({}, [], t), t);
 });
