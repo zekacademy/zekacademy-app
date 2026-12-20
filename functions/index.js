@@ -19,7 +19,7 @@ import { GoogleAuth } from "google-auth-library";
 import { morningText, eveningText, due, cfg, odemeHatirlat, gunGorusmeleri, hatirlatilacak, sessizMi } from "./logic.js";
 import { getStorage } from "firebase-admin/storage";
 import { damgala, dosyaGecerli } from "./kitap.js";
-import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, DESTEK_ZOR_TALIMAT, destekYanit, destekCevapIsle, destekBaglam, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
+import { destekKonusma, DESTEK_SISTEM, DESTEK_GUNLUK, DESTEK_MODEL, DESTEK_MAX, DESTEK_ZOR_TALIMAT, destekYanit, destekCevapIsle, destekBaglam, destekHarita, destekKaynaklar, destekMesajlar, YAHYA_KOC_SISTEM, yahyaKocVeri } from "./destek.js";
 import nodemailer from "nodemailer";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -887,7 +887,7 @@ async function yahyaHarcama(tur, usage, zor = tur === "koc", sayma = false){ try
 } catch (e) { logger.warn("yahya harcama", e.message); } }
 const KP_ONBELLEK = new Map(); /* sürüm → {v, gunler, at}: program her çağrıda yeniden çözülmesin */
 async function kampProgramOku(surum){
-  if (!/^(mezun|12)_(acil|bs)$/.test(surum || "")) return [];
+  if (!/^((mezun|12)_(acil|bs)|temel|temel_12)$/.test(surum || "")) return [];
   const c = KP_ONBELLEK.get(surum); if (c && Date.now() - c.at < 10 * 60e3) return c.gunler;
   const d = (await db.doc(`kampProgram/${surum}`).get()).data(); let G = [];
   try { G = d ? JSON.parse(d.gunler) : []; } catch (e) { G = []; }
@@ -917,10 +917,17 @@ export const destekSor = onCall({ timeoutSeconds: 120, memory: "256MiB", maxInst
   }
   if (!mesajlar.length) throw new HttpsError("invalid-argument", "Mesaj boş.");
   if (((d.gun || {})[date] || 0) >= DESTEK_GUNLUK) throw new HttpsError("resource-exhausted", `Bugünlük ${DESTEK_GUNLUK} soru hakkın doldu. Yarın yine yazabilirsin; Zekeriya Hoca konuşmalarını okuyor.`);
-  const program = await kampProgramOku((k.kamp || {}).surum);
-  const s0 = { type: "text", text: DESTEK_SISTEM, cache_control: { type: "ephemeral" } }, s1 = { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, program) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) };
+  const K0 = k.kamp || {}, temelde = !!(K0.temel && !K0.temel.bitti && !K0.bas);
+  /* Konu haritası bütün sürümlerde aynı: öğrenci henüz sürüm seçmediyse ya da Temel Atma'daysa mezun_acil'den okunur */
+  const program = await kampProgramOku(K0.surum || "mezun_acil");
+  let temelProgram = []; if (temelde) { if (K0.durum === "12") temelProgram = await kampProgramOku("temel_12"); if (!temelProgram.length) temelProgram = await kampProgramOku("temel"); }
+  /* Kaynak listesi öğrencinin kendi sürümünden; sürüm yoksa (henüz başlamadı) iki matematik kitabı da görünsün diye acil + bs */
+  const kaynak = K0.surum ? destekKaynaklar(temelProgram, program) : destekKaynaklar(temelProgram, program, await kampProgramOku("mezun_bs"));
+  const harita = destekHarita(program, kaynak);
+  const s0 = { type: "text", text: DESTEK_SISTEM }, sh = { type: "text", text: harita || "KONU HARİTASI: (program okunamadı)", cache_control: { type: "ephemeral" } };
+  const s1 = { type: "text", text: "ÖĞRENCİNİN DURUMU\n" + destekBaglam(k, K0.surum ? program : [], temelProgram, yeniSoru) + "\n\nSON KONUŞMA (eskiden yeniye)\n" + destekKonusma(md.m) };
   /* Kademeli model: sıradan sorular Haiku, zor durumlar Sonnet (destekYanit) */
-  const cagir = model => claude(model, mesajlar, DESTEK_MAX, model === DESTEK_MODEL ? [s0, { type: "text", text: DESTEK_ZOR_TALIMAT }, s1] : [s0, s1], 1);
+  const cagir = model => claude(model, mesajlar, DESTEK_MAX, model === DESTEK_MODEL ? [s0, sh, { type: "text", text: DESTEK_ZOR_TALIMAT }, s1] : [s0, sh, s1], 1);
   const yr = await destekYanit(cagir, k, md.m, yeniSoru);
   for (let i = 0; i < yr.denemeler.length; i++) await yahyaHarcama("ogrenci", yr.denemeler[i].usage, yr.denemeler[i].model !== DESTEK_MODEL, i > 0);
   const c = { usage: yr.denemeler.reduce((t, x) => ({ input_tokens: (t.input_tokens || 0) + ((x.usage || {}).input_tokens || 0), output_tokens: (t.output_tokens || 0) + ((x.usage || {}).output_tokens || 0) }), {}) };
