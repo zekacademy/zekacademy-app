@@ -1442,7 +1442,18 @@ function kmkSatislar(){ if(KMK.satis === undefined) kmkSatisYukle(); const L = (
     <div class="card kmksatc">${KMK.satis === undefined ? `<div class="empty">Yükleniyor…</div>` : `
       <div class="kmksoz"><div><b>${odendi.filter(x => String(x.odemeAt||x.at).slice(0,10)===bugun).length}</b><small>bugün ödeyen</small></div><div><b>${odendi.length}</b><small>toplam ödeyen</small></div><div><b>${tl(odendi.reduce((t,x) => t + (+x.odenen || +x.tutar || 0), 0))}</b><small>toplam tahsilat</small></div><div><b style="color:#D97706">${yarim.length}</b><small>yarım bırakan</small></div></div>
       ${L.length ? L.slice(0, KMK.satisHepsi ? 500 : 8).map(satir).join("") : `<div class="empty">Henüz siteden ödeme denemesi yok.</div>`}
-      <div class="kmkleg faint small">${L.length > 8 && !KMK.satisHepsi ? `<button type="button" class="kmktem" data-act="kmksat" data-v="hepsi">Tümünü göster (${L.length})</button> · ` : ""}<b>Yarım bıraktı</b>: formu doldurdu ama ödemeyi bitirmedi; WhatsApp'tan yazabilirsin. · <button type="button" class="kmktem" data-act="kmksat" data-v="test">${KMK.satisTest ? "Test ödemelerini gizle" : "Test ödemelerini de göster"}</button></div>`}</div>`; }
+      <div class="kmkleg faint small">${odendi.length || L.some(x => x.iade) ? `<button type="button" class="kmktem" data-act="kmkfatura">Fatura listesini indir</button> · ` : ""}${L.length > 8 && !KMK.satisHepsi ? `<button type="button" class="kmktem" data-act="kmksat" data-v="hepsi">Tümünü göster (${L.length})</button> · ` : ""}<b>Yarım bıraktı</b>: formu doldurdu ama ödemeyi bitirmedi; WhatsApp'tan yazabilirsin. · <button type="button" class="kmktem" data-act="kmksat" data-v="test">${KMK.satisTest ? "Test ödemelerini gizle" : "Test ödemelerini de göster"}</button></div>`}</div>`; }
+/* Fatura listesi (20 Aralık 2026): ödenen ve iade edilen siparişler (test hariç), Excel'de açılan dosya; muhasebeye verilir */
+function kmkFaturaIndir(){ const L = (KMK.satis || []).filter(x => !x.test && (["hesap","odendi"].includes(x.durum) || x.iade || x.durum === "iade"));
+  if(!L.length){ toast("Faturalanacak ödeme yok"); return; }
+  const tl = n => ((+n || 0)/100).toFixed(2).replace(".", ","), gun = a => { const t = new Date(a); return isNaN(t) ? "" : t.toLocaleString("tr-TR", {timeZone:"Europe/Istanbul", day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"}); };
+  const h = v => { v = String(v == null ? "" : v); return /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const satir = [["Ödeme tarihi","Ad soyad","Telefon","E-posta","Tutar (TL)","Durum","İade tarihi","İade tutarı (TL)","Sipariş no"]];
+  L.slice().sort((a,b) => String(a.odemeAt||a.at).localeCompare(String(b.odemeAt||b.at))).forEach(x => { const i = x.iade && typeof x.iade === "object" ? x.iade : null;
+    satir.push([gun(x.odemeAt || x.at), x.ad, x.tel, x.eposta, tl(x.odenen || x.tutar), i || x.durum === "iade" ? "İade edildi" : "Ödendi", i ? gun(i.at) : "", i ? tl(i.tutar || x.odenen || x.tutar) : "", x.id]); });
+  const csv = "\ufeff" + satir.map(r => r.map(h).join(";")).join("\r\n"), a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"})); a.download = `kamp-fatura-listesi-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(`${L.length} satırlık liste indirildi`); }
 /* Ödemeyle gelen öğrenci (15 Aralık 2026): koç WhatsApp'tan hoş geldin mesajını tek dokunuşla gönderir */
 KMK.sip = {};
 function kmkHosgeldin(x){ if(x.kaynak !== "odeme" || !x.siparis) return "";
@@ -5453,6 +5464,7 @@ document.addEventListener("click", e=>{
   if(a==="kmkeposta" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(!x) return;
     (async () => { try{ const r = await isTakip(callFn("kampYonet", {uid:x.id, islem:"eposta"})); if(KMK.sip[x.siparis]) KMK.sip[x.siparis].epostaGitti = true; toast(`Giriş e-postası gönderildi: ${r && r.eposta || ""}`); render(true); }catch(e){ toast("Gönderilemedi: " + (e.message || "tekrar dene")); } })(); return; }
   if(a==="kmkwa" && A()){ const x = (KMK.ogr||[]).find(o => o.id === b.dataset.id); if(x && !x.hosgeldin){ x.hosgeldin = nowISO(); updateDoc(doc(fdb,"kamp",x.id), {hosgeldin:x.hosgeldin}).catch(e => console.warn("hoşgeldin", e)); setTimeout(() => render(true), 300); } return false; }
+  if(a==="kmkfatura" && A()){ kmkFaturaIndir(); return; }
   if(a==="kmksat" && A()){ if(b.dataset.v==="test") KMK.satisTest = !KMK.satisTest; else KMK.satisHepsi = true; render(true); return; }
   if(a==="kmkf" && A()){ KMK.f = b.dataset.v || ""; render(true); return; }
   if(a && a.startsWith("kmk") && A()){ if(a==="kmkyenile"){ KMK.prog = null; KMK.ogr = null; KMK.satis = undefined; kmkYukle(); render(); } else if(a==="kmkekle") kmkEkleSheet(); else if(a==="kmkdetay"){ closeSheet(); KMK.sec = b.dataset.id; KMK.gecmisV = null; S.view = "kmogr"; render(); window.scrollTo(0,0); } else if(a==="kmkduzenle") kmkDuzenle(b.dataset.id); else if(a==="kmkgun") kmkGunBilgi(b.dataset.id, +b.dataset.v); else if(a==="kmkis") kmkIslem(b.dataset.id, b.dataset.v, b.dataset.d); return; }
