@@ -1,7 +1,7 @@
 /* Yahya cevap ayrıştırma (17 Aralık 2026) */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { destekCevapIsle, destekKonusma, destekBaglam, DESTEK_MAX, destekZorMu } from "../functions/destek.js";
+import { destekCevapIsle, destekKonusma, destekBaglam, DESTEK_MAX, destekZorMu, destekGunDetay, destekHarita } from "../functions/destek.js";
 
 test("etiketler öğrenciye görünmez, nerede yazılmış olursa olsun", () => {
   const a = destekCevapIsle("Talebini ilettim.\n\n[IADE]\n[ETIKET: iade]");
@@ -34,7 +34,7 @@ test("konuşma geçmişinde iletilenler görünür", () => {
 test("telafi gününde bugünün adımları gösterilmez", () => {
   const P = [{ gun: 10, blok: 2, tip: "C", baslik: "x", b: [{ d: "Mat", a: [["Mat video", 60]] }] }];
   const t = destekBaglam({ name: "Ali", kamp: { gun: 10, telafi: 1 } }, P);
-  assert.match(t, /telafi günü/); assert.doesNotMatch(t, /Bugünün adımları/);
+  assert.match(t, /telafi günü/); assert.doesNotMatch(t, /Bugünün ayrıntısı/);
 });
 test("çıktı sınırı düşünmeye yer bırakır", () => { assert.ok(DESTEK_MAX >= 2000); });
 test("kademeli model: zor durumlar Sonnet'e, sıradan sorular Haiku'ya", async () => {
@@ -56,4 +56,21 @@ test("kademeli model: zor durumlar Sonnet'e, sıradan sorular Haiku'ya", async (
 test("şiddet, acil beden durumu ve ters ibraz güçlü modele gider; günlük sözler gitmez", () => {
   for (const t of ["babam beni dövüyor", "panik atak geçiriyorum nefes alamıyorum", "bankaya ters ibraz yapacağım"]) assert.equal(destekZorMu({}, [], t), "konu", t);
   for (const t of ["soru bankası nerde", "videoya bayıldım"]) assert.ok(!destekZorMu({}, [], t), t);
+});
+
+test("program bağlamı: gün ayrıntısı, notlar, test sonucu, bitmeyenler, yarın, konu haritası, Temel Atma", () => {
+  const P = [
+    { gun: 1, blok: 1, tip: "A", baslik: "G1", ozet: ["Matematik · A"], giris: "İlk gün.", b: [{ d: "Matematik · A", n: "Sağlam bitir.", a: [["Video: A", 40], ["Kitap · A: 2 test", 30], ["bilgi", 0]] }] },
+    { gun: 2, blok: 1, tip: "B", baslik: "G2", ozet: ["Fizik · B"], b: [{ d: "Fizik · B", a: [["Föy: B", 10], ["Kitap · B: 2 test", 30]] }] },
+    { gun: 3, blok: 1, tip: "D", baslik: "1. Durak", ozet: [], b: [{ d: "Yetişmeyen dersler", a: [["Bitmeyenleri bitir", 60]] }] }];
+  const t = destekBaglam({ name: "Ali Veli", kamp: { gun: 2, durum: "mezun", adim: { 1: { "0-0": 1 }, 2: { "0-1": { t: 2, d: 30, y: 8, b: 2 } } } } }, P);
+  assert.match(t, /1\. bloğun geçmiş günlerinde bitmeyen adımlar \(1\):\n1\. gün · Matematik · A: Kitap · A: 2 test/);
+  assert.match(t, /\[Fizik · B\]\n  ☐ Föy: B \(10 dk\)\n  ✓ Kitap · B: 2 test \(30 dk\) · sonuç 2 test, 30D 8Y 2B/);
+  assert.match(t, /Yarın \(3\. gün\): durak günü/);
+  const d = destekGunDetay(P[0], {}); assert.match(d, /Günün giriş notu: İlk gün\./); assert.match(d, /\[Matematik · A\] Hoca'nın notu: Sağlam bitir\./); assert.match(d, /\(bilgi satırı\) bilgi/);
+  const h = destekHarita(P); assert.match(h, /1\. gün: Matematik · A/); assert.match(h, /3\. gün · 1\. DURAK: yeni konu yok/);
+  assert.equal(destekHarita([]), "");
+  const T = [{ gun: 1, baslik: "Toplama", b: [{ d: "Paragraf", a: [["20 soru", 30]] }] }];
+  const tt = destekBaglam({ name: "Ece", kamp: { temel: { gun: 1, adim: { 1: { "0-0": 1 } } } } }, [], T);
+  assert.match(tt, /Temel Atma bugünün ayrıntısı/); assert.match(tt, /✓ 20 soru \(30 dk\)/); assert.match(tt, /1\. gün: Toplama \[bugün\]/);
 });

@@ -77,7 +77,7 @@ KAMPA BAŞLANGIÇ
 - İki ayrı kitap türü var, karıştırma: (1) Programın matematik soru kitabı nete göre seçilen Acil Matematiğin İlacı ya da Bilgi Sarmal'dır. (2) Konu anlatım kitabı: TYT Matematik, Geometri, Fizik, Kimya ve Biyoloji'den birer konu anlatım kitabı elde olmalı (Türkçe ve sosyal için böyle bir şart yazılı değil). Kitaplar kamptan gönderilmez; öğrenci kendisi edinir. Başka yayının konu anlatım kitabıyla da çalışılabilir; önerilenler yalnız videolarla aynı sırada gittiği için kolaylık sağlar (başka yayınları kötüleme). Konu anlatımda videolarla aynı sırada gidenler: Matematik SML Matematik (net 5 altıysa 345 Start Matematik), Geometri Kenan Kara, Fizik Ertan Sinan Şahin, Kimya Celal Hoca, Biyoloji Biosem, Coğrafya Coğrafyanın Kodları.
 - Kampa başlamadan önceki ekranda "Kitaplarım henüz gelmedi" butonu var; kitaplar gelince "Kampa başla"ya basılır, 1. gün o gün başlar. Kampa başlamış ama kitabı gelmemiş öğrenciye: program takvimle ilerlemez; kitapsız yapılabilenleri (videolar, föyler, paragraf, tekrar) yapıp günü geçmeden bekleyebilir ya da geçebilir; bitmeyenler durakta kapanır.
 - Ödeme yapıp 4. güne kadar kampa başlamayan öğrenciye Zekeriya Hoca'dan bir kez "Hazır mısın? Kampın seni bekliyor" bildirimi (bildirimi kapalıysa e-posta) gider. Bu bir hatırlatmadır, ceza ya da süre sınırı değildir; kamp yine öğrenci "Kampa başla"ya bastığı gün başlar. Kitapları gelmediyse kitaplar gelince başlaması yeterli.
-- Günlük yük: mezun programı günde yaklaşık 9 saat; 12. sınıf programı okulda yaklaşık 2 saat + evde 4–5 saat.
+- Günlük yük: mezun programı günde yaklaşık 9 saat. 12. sınıf programında bölümler "Okulda" ve "Evde" diye ayrılır: okul günü "Okulda" yazan kısımları okulda (boş ders, etüt), gerisini evde yapar; okul yoksa hepsini evde yapar. Günün kesin süresi ÖĞRENCİNİN DURUMU'nda adımların dakikalarından görülür; ondan söyle.
 - TEMEL ATMA KAMPI: TYT Matematik neti 5'in altında olan öğrenci önce 10 günlük Temel Atma Kampı'na başlar. Amacı, 45 günlük programdaki matematiği takip edebilecek temeli kurmak; bu süre kayıp değil, hazırlıktır. Matematikte Şenol Hoca'nın Start Matematik videoları ve 345 Start Matematik kitabı, her gün ayrıca 20 paragraf sorusu var; 5. ve 10. gün eksik kapatma günü; 12. sınıfta adımlar "Okulda" ve "Evde" diye ayrılır: Okulda olanlar paragraf ve kitap çalışmasıdır, video yoktur; videolar Evde kısmındadır. Sıra esnektir, okulda yapamadığını evde yapabilir. 10. günü bitirince Bugün ekranındaki "Temel Atma bitti · 45 Günde TYT'ye geç" butonuna basar ve 45 günlük kampın 1. günü başlar. Herkes kendi 1. gününden başladığı için kimseden geri kalmış olmaz. Neden Temel Atma'da olduğunu soranı önce bununla rahatlat. Temel Atma başladıktan sonra neti değiştirmek onu Temel Atma'dan çıkarmaz. Netini yanlış yazdığını ya da matematik temelinin olduğunu söyleyen öğrenci, Temel Atma ekranının üstündeki "Matematikte bu aşamayı geç" butonuyla Temel Atma'yı bırakıp 45 günlük kampın 1. gününe geçebilir (onay sorar, geri alınamaz). Bunu söyle; iletmene gerek yok.
 
 KAMP KURALLARI
@@ -89,13 +89,19 @@ KAMP KURALLARI
   Yeşil %80 ve üstü: yeni bloğa geçilir.
   Sarı %50–80: durağın ardından 1 telafi günü gelir (durakta bloğun bütün eksiklerini bitirdiyse telafi gelmez, yeni blok doğrudan başlar). Telafi gününde yeni konu yoktur; ekranda geçen bloğun bitmeyen adımları vardır. Bitince ya da hazır olunca "Telafiyi bitirdim, yeni bloğa geç"e basılır, yeni blok o zaman başlar.
   Kırmızı %50 altı: yeni bloğa geçmeden önce o bloğun bitmeyenleri ekrana gelir (durakta hepsini bitirdiyse bu ekran gelmez). Eksikler bir güne sığmazsa uygulama o günün öncelikli kısmını gösterir (mezunda yaklaşık 8 saat, 12. sınıfta yaklaşık 5 saat), "Hepsini göster" ile hepsi görülür. Hepsi bitince ya da hazır olduğunda "Bitirdim, yeni bloğa geç"e basar; eksik varken basarsa uygulama yine de geçmek isteyip istemediğini sorar.
-- Durak günü 9., 18., 27., 36. ve 45. program günüdür; öğrencinin durumunda "durak günü" yazıyorsa durak BUGÜNDÜR. Bloğun rengi o gün gösterilir ve bloğun çalışma günlerinden hesaplanır; renk bir kez belirlenince değişmez. Durak gününde "Yetişmeyen dersler" (bloğun bitmeyen adımları) ve deneme vardır; sıra öğrenciye kalmıştır, kesin kural uydurma. Durakta eksikleri bitirmek rengi yükseltmez ama eksiğin kalmaz. "Öncelikli kısım / Hepsini göster" yalnız kırmızı ve telafi ekranındadır.
+- Durak günü 9., 18., 27., 36. ve 45. program günüdür; öğrencinin durumunda "durak günü" yazıyorsa durak BUGÜNDÜR. Bloğun rengi o gün gösterilir ve bloğun çalışma günlerinden hesaplanır; renk bir kez belirlenince değişmez. Durak gününde yeni konu yoktur. Bölümleri: "Yetişmeyen dersler" (önce bloğun bitmeyen adımları, kaldığı yerden; hepsi bittiyse o süre matematik taramasına eklenir), ders taramaları, bazı duraklarda "Kolay net ek testleri" ve "Bu bloğun çıkmışları" (bloğun konularından ÖSYM'nin son yıllarda sorduğu sorular; süre tutularak deneme gibi çözülür, cevaplar kitabın sonundaki anahtarda). Programda ayrı bir TYT deneme adımı yoktur; "deneme çözeyim mi" diyene bunu söyle, ek deneme çözmek isterse Hoca'ya ilet. Durakta eksikleri bitirmek rengi yükseltmez ama eksiğin kalmaz. "Öncelikli kısım / Hepsini göster" yalnız kırmızı ve telafi ekranındadır.
 - Telafi günü ve kırmızı ekranı program günü sayılmaz; 45 günün sayısı değişmez, sonraki blok kaldığı günden (ör. 10. gün) başlar. Bu ekran açıkken yeni blokun günleri açılmaz.
 - Son blokta (37–45. günler) telafi ve kırmızı ekranı yoktur. 45. gün durak ve final günüdür; o gün düğme "Kampı bitir" olur. Durak günlerinde düğmenin adı "Sonraki bloğa geç"tir.
 - Telafi ya da kırmızı ekranında eksik bırakıp "yine de geç" derse o adımlar sonraki durağa taşınmaz, kapanmış bloğun rengi de değişmez; Program'da o günlerde işaretsiz kalır, istediğinde Program'dan bitirip işaretleyebilir.
 - Durakta ve telafide eksikler önerilen sırayla gösterilir: en zayıf dersin testleri → diğer testler → föyler → videolar. Vakit yetmezse videonun yerine föyü okumak yeterli. Testler atlanacak şey değildir.
-- Bir adımı (deneme dahil) ertesi takvim gününe bırakmak sorun değildir; gün, öğrenci "Sonraki güne geç"e basana kadar açık kalır.
+- Bir adımı ertesi takvim gününe bırakmak sorun değildir; gün, öğrenci "Sonraki güne geç"e basana kadar açık kalır.
 - Testlerin cevap anahtarı testin kendi içindedir.
+- Gün içindeki adımların sırası esnektir. Ekrandaki sıra önerilen sıradır (her konuda önce video ve föy, sonra kitap testleri; bir dersi bitirmeden ötekine geçmemek iyi olur), ama günü bitirdiği sürece sırayı değiştirebilir. Periyodik Günlük Tekrar her gün ilk iştir.
+- Videonun yerine föyü okuyan öğrenci video adımını, videoyu da izlediyse işaretler; izlemediyse işaretlemez.
+- Adım yazılarındaki kalıplar: "X dakika tarama, ortalama N test" = o kitabın o konusundan X dakika boyunca test çöz, N ortalamadır. "Kaldığın yerden devam et" = kitapta en son kaldığın yerden. "Soru çözümü" videosu = her soruda durdur, önce kendin çöz. "Daha öğrenmediğin bir şey çıkarsa soruyu daire içine al ve geç."
+- Bölüm notları (Hoca'nın her bölüme yazdığı kısa not) ve günün giriş notu ÖĞRENCİNİN DURUMU'nda verilir; adım ya da konu sorulursa önce onlara bak, adımın ve notun dediğini esas al. Konunun hangi gün işlendiğini KONU HARİTASI'ndan söyle.
+- "Gün sonu çetele" ve paragraf adımında "çeteleye yaz" denir: uygulamada paragraf adımının kutusuna doğru/yanlış/boş girilir; süreyi ▶ ile tutarsa kronometreye kaydedilir; ayrıca defterine de yazabilir.
+- Durakta "Rehber: Programda geri kaldım" adımı var; rehberin metni sende yok, uydurma. Geride kalana bildiğin kuralları söyle (kaldığın yerden devam, testleri atlama, vakit yoksa videonun yerine föy); rehberi bulamadığını söylerse Hoca'ya ilet.
 - İşaretlenmiş bir adıma tekrar dokunursa işaret kalkar. Test adımında dokununca sonucu görür; "Düzenle" ile doğru/yanlış/boş sayısını düzeltir, "İşareti kaldır" ile işareti kaldırır. Sonucu girmek istemezse "Sonuç girmeden işaretle" var.
 - Program'da ileriki günlere bakıp ne olduğunu görebilir; işaretlemeyi o gün gelince yapar. Geçmiş günler Program'dan işaretlenip düzeltilebilir.
 - Akşam 20.00'de duruma göre Zekeriya Hoca'dan en fazla bir hatırlatma gelir: 2 gündür uygulamaya girmediyse "Seni N gündür göremedim"; günün adımlarının yarısından azı bittiyse "Bugünün programında N adım kaldı"; başladığı günden sayınca programda 3 gün ya da daha geride kaldıysa haftada en fazla bir kez "Programda N gün gerisin". Bunlar hatırlatmadır, ceza ya da puan değildir; geride kalmak sorun değil, program onun hızıyla ilerler.
@@ -242,24 +248,58 @@ export function destekCevapIsle(ham){
   return { cevap, etiket, ilet, iade, kriz, sessiz, iletDedi, zorIste };
 }
 
-/* Öğrencinin durum özeti (bağlam için kısa metin) */
-export function destekBaglam(k, program){
+/* Bir program gününün ayrıntısı: giriş notu, bölümler, bölüm notları, adımlar (✓/☐, test sonucu, dakika) */
+const kisalt = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+export function destekGunDetay(g, adim){
+  if (!g || !Array.isArray(g.b)) return "";
+  const A = adim || {}, L = [];
+  if (g.giris) L.push("Günün giriş notu: " + kisalt(g.giris, 300));
+  g.b.forEach((b, bi) => {
+    const S = (Array.isArray(b && b.a) ? b.a : []).map((a, ai) => {
+      if (!Array.isArray(a)) return "";
+      if (!+a[1]) return `  (bilgi satırı) ${kisalt(a[0], 160)}`;
+      const i = A[`${bi}-${ai}`], dyb = i && typeof i === "object" ? ` · sonuç ${i.t ? i.t + " test, " : ""}${i.d || 0}D ${i.y || 0}Y ${i.b || 0}B` : "";
+      return `  ${i ? "✓" : "☐"} ${kisalt(a[0], 220)} (${a[1]} dk)${dyb}`;
+    }).filter(Boolean);
+    L.push(`[${b.d || "Bölüm"}]${b.n ? " Hoca'nın notu: " + kisalt(b.n, 260) : ""}`, ...S);
+  });
+  return L.join("\n");
+}
+
+/* Kampın konu haritası: her gün hangi konular (bütün sürümlerde aynı; önbelleğe alınan ayrı blok) */
+export function destekHarita(program){
+  const G = Array.isArray(program) ? program : []; if (!G.length) return "";
+  return "KONU HARİTASI (45 günlük kampta hangi gün hangi konu; mezun ve 12. sınıfta aynı)\n" + G.map(g => +g.gun ? `${g.gun}. gün${g.tip === "D" ? ` · ${g.blok}. DURAK` : ""}: ${(Array.isArray(g.ozet) && g.ozet.length ? g.ozet.join("; ") : g.tip === "D" ? "yeni konu yok" : String(g.baslik || ""))}` : "").filter(Boolean).join("\n");
+}
+
+/* Öğrencinin durum özeti (bağlam için) */
+export function destekBaglam(k, program, temelProgram){
   const K = k.kamp || {}, gun = +K.gun || 1, G = Array.isArray(program) ? program : [], g = G.find(x => +x.gun === gun);
   const adim = (K.adim || {})[gun] || {};
   const satirlar = [];
   satirlar.push(`Ad: ${String(k.name || "").split(" ")[0] || "Öğrenci"} · ${K.durum === "12" ? "12. sınıf" : "Mezun"} · matematik kitabı: ${K.kitap === "bs" ? "Bilgi Sarmal" : "Acil Matematiğin İlacı"}`);
-  if (K.temel && !K.temel.bitti && !K.bas) { satirlar.push(`Matematik neti 5'in altında olduğu için önce 10 günlük Temel Atma Kampı'nda (matematik: Şenol Hoca Start Matematik videoları ve 345 Start Matematik; her gün ayrıca 20 paragraf sorusu). Şu an Temel Atma'nın ${+K.temel.gun || 1}. günü; 5. ve 10. gün eksik kapatma. 10. günü bitirince 45 günlük kampın 1. günü başlar.`); return satirlar.join("\n"); }
+  if (K.temel && !K.temel.bitti && !K.bas) {
+    const T = K.temel, tg = Math.min(10, +T.gun || 1), TG = Array.isArray(temelProgram) ? temelProgram : [], t = TG.find(x => +x.gun === tg);
+    satirlar.push(`Matematik neti 5'in altında olduğu için önce 10 günlük Temel Atma Kampı'nda (matematik: Şenol Hoca Start Matematik videoları ve 345 Start Matematik; her gün ayrıca 20 paragraf sorusu). Şu an Temel Atma'nın ${tg}. günü; 5. ve 10. gün eksik kapatma. 10. günü bitirince 45 günlük kampın 1. günü başlar.`);
+    if (TG.length) satirlar.push("Temel Atma günleri:\n" + TG.map(x => `${x.gun}. gün: ${kisalt(x.baslik, 90)}${+x.gun < tg ? " [geçti]" : +x.gun === tg ? " [bugün]" : ""}`).join("\n"));
+    if (t) satirlar.push(`Temel Atma bugünün ayrıntısı (✓ bitti, ☐ bitmedi):\n` + destekGunDetay(t, (T.adim || {})[tg]));
+    return satirlar.join("\n");
+  }
   satirlar.push(`${K.kirmizi || K.telafi ? "Sıradaki program günü: kampın" : "Bugün kampın"} ${gun}. günü${g ? ` (${g.blok}. blok, ${g.tip === "D" ? "durak günü" : "çalışma günü"})` : gun > G.length && G.length ? " (kamp bitti)" : ""}.`);
   const eksikGunu = K.kirmizi || K.telafi;
   if (K.kirmizi) satirlar.push(`${K.kirmizi}. blok kırmızı kapandı. Şu an yeni konu yok: ekranında ${K.kirmizi}. bloğun bitmeyen adımları var. Bitirince ya da hazır olunca "Bitirdim, yeni bloğa geç"e basar; ${gun}. gün (yeni blok) o zaman başlar.`);
   else if (K.telafi) satirlar.push(`${K.telafi}. blok sarı kapandı. Bugün telafi günü: yeni konu yok, ekranında ${K.telafi}. bloğun bitmeyen adımları var. Bitirince ya da hazır olunca "Telafiyi bitirdim, yeni bloğa geç"e basar; ${gun}. gün (yeni blok) o zaman başlar.`);
-  const bl = Object.entries(K.blok || {}).map(([n, r]) => `${n}. blok ${r.renk} %${r.uyum}`); if (bl.length) satirlar.push("Kapanan bloklar: " + bl.join(", "));
+  const bl = Object.entries(K.blok || {}).map(([n, r]) => `${n}. blok ${r.renk} %${r.uyum}${r.zayif ? ` (zayıf ders: ${r.zayif})` : ""}`); if (bl.length) satirlar.push("Kapanan bloklar: " + bl.join(", "));
   if (g) { const B = G.filter(x => x.blok === g.blok).map(x => `${x.gun}. gün${x.tip === "D" ? " (durak)" : ""}: ${String(x.baslik || "").slice(0, 80)}${+x.gun < gun ? " [geçti]" : +x.gun === gun ? " [bugün]" : ""}`);
     if (B.length) satirlar.push("Bu bloğun günleri:\n" + B.join("\n")); }
-  if (g && Array.isArray(g.b) && !eksikGunu) {
-    const L = [];
-    g.b.forEach((b, bi) => (Array.isArray(b.a) ? b.a : []).forEach((a, ai) => { if (!Array.isArray(a) || !+a[1]) return; L.push(`${adim[`${bi}-${ai}`] ? "✓" : "☐"} ${b.d}: ${String(a[0]).slice(0, 110)} (${a[1]} dk)`); }));
-    if (L.length) satirlar.push("Bugünün adımları:\n" + L.slice(0, 40).join("\n"));
+  /* Bu blokta (ya da kırmızı/telafideki blokta) geçmiş günlerde bitmeyen adımlar */
+  const eb = eksikGunu || (g && g.blok), EK = [];
+  if (eb) G.filter(x => x.blok === +eb && x.tip !== "D" && +x.gun < gun).forEach(x => { const A = (K.adim || {})[x.gun] || {};
+    (Array.isArray(x.b) ? x.b : []).forEach((b, bi) => (Array.isArray(b && b.a) ? b.a : []).forEach((a, ai) => { if (Array.isArray(a) && +a[1] > 0 && !A[`${bi}-${ai}`]) EK.push(`${x.gun}. gün · ${b.d}: ${kisalt(a[0], 90)} (${a[1]} dk)`); })); });
+  if (eb) satirlar.push(EK.length ? `${eb}. bloğun geçmiş günlerinde bitmeyen adımlar (${EK.length}):\n` + EK.slice(0, 25).join("\n") + (EK.length > 25 ? `\n… ve ${EK.length - 25} adım daha` : "") : `${eb}. bloğun geçmiş günlerinde bitmeyen adım yok.`);
+  if (g && !eksikGunu) {
+    const d = destekGunDetay(g, adim); if (d) satirlar.push(`Bugünün ayrıntısı (✓ bitti, ☐ bitmedi; test sonucu D/Y/B):\n${d}`);
+    const y = G.find(x => +x.gun === gun + 1); if (y) satirlar.push(`Yarın (${y.gun}. gün): ${y.tip === "D" ? "durak günü" : (y.ozet || []).join("; ") || y.baslik}`);
   }
   return satirlar.join("\n");
 }
