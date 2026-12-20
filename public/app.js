@@ -519,7 +519,7 @@ function pushCard(){
   const k = pushState(); if(!k || k === "hazir") return "";
   if(k === "ios") return `<div class="card" style="background:var(--acs);border:0"><h3>${icon("bell","sm")} Bildirimleri almak için</h3><p class="muted small" style="margin:6px 0 0">iPhone’da önce uygulamayı ana ekrana ekle: Safari’de alttaki <b>Paylaş</b> simgesine dokun → <b>Ana Ekrana Ekle</b>. Sonra uygulamayı ana ekrandaki simgeden aç.</p></div>`;
   if(k === "red") return `<div class="card"><h3>${icon("bell","sm")} Bildirimler kapalı</h3><p class="muted small" style="margin:6px 0 0">Bildirim izni reddedilmiş. Açmak için telefonun ayarlarından bu uygulamanın bildirim iznini aç.</p></div>`;
-  return `<div class="card pushbar"><span class="pbi">${icon("bell","sm")}</span><div style="min-width:0;flex:1"><b>Bildirimler kapalı</b><div class="small muted">${A()?"Yeni başvuru ve ödeme bildirimleri bu cihaza gelsin.":"Koçunun mesajları ve hatırlatmalar telefonuna gelsin."}</div></div><button class="btn sm pri" data-act="pushon">Aç</button></div>`;
+  return `<div class="card pushbar"><span class="pbi">${icon("bell","sm")}</span><div style="min-width:0;flex:1"><b>Bildirimler kapalı</b><div class="small muted">${A()?"Yeni başvuru ve ödeme bildirimleri bu cihaza gelsin.":KAMP()?"Zekeriya Hoca'nın mesajları ve hatırlatmalar telefonuna gelsin.":"Koçunun mesajları ve hatırlatmalar telefonuna gelsin."}</div></div><button class="btn sm pri" data-act="pushon">Aç</button></div>`;
 }
 
 /* ---------- Hesaplar ---------- */
@@ -1068,6 +1068,7 @@ function kmTemel(s){ const K = kmK(s); kmTemelYukle(K); const T = K.temel || {},
       <div class="kmat">${href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener">${esc(a[0])}</a>` : `<span>${esc(a[0])}</span>`}${yt && href ? `<a class="kmkapak" href="${href}" target="_blank" rel="noopener" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></a>` : ""}${/hata defter/i.test(a[0]) ? `<button type="button" class="kmvid kmhd" data-act="go" data-v="sorular">${icon("checkc","xs")} Hata defterini aç</button>` : /zek ai/i.test(a[0]) ? `<button type="button" class="kmvid" data-act="go" data-v="socoz">${icon("sparkle","xs")} ZEK AI'a sor</button>` : ""}</div><div class="kmsag"><em>${fmtMin(+a[1])}</em></div></div>`; };
   return `${kmUstBar(s, "Temel Atma Kampı", `${gun}. gün / 10 · matematik + paragraf`)}<div class="page kmpage">
     <div class="card kmtemelust"><div class="kmtgs">${nokta}</div><p class="small muted" style="margin:10px 0 0">10 gün boyunca matematiğin temelini sıfırdan kuruyoruz; her gün 20 paragraf sorusuyla başlıyoruz. 5. ve 10. gün eksik kapatma günü. 10. günü bitirince <b>45 Günde TYT</b> kampının 1. gününe geçersin.</p><button type="button" class="btn sm kmtatla" data-act="kmtatla">Matematikte bu aşamayı geç</button></div>
+    ${pushCard()}
     ${!g ? `<div class="card"><p class="muted" style="margin:0">${esc(KTM.hata || "Program yükleniyor…")}</p></div>` : `
     <div class="card"><div class="kmtgbas"><div><small>${sec}. gün${g.tip==="D" ? " · eksik kapatma" : ""}</small><h2>${esc(g.baslik)}</h2></div><div class="kmtyz"><b>%${yuzde}</b><small>${bit}/${L.length} adım</small></div></div>${g.giris ? `<p class="small muted" style="margin:6px 0 0">${esc(g.giris)}</p>` : ""}</div>
     ${g.b.map((b, bi) => `<div class="card kmblok"><h3 class="kogh">${/^(Okulda|Evde) · /.test(b.d||"") ? `<span class="kmyer ${/^Okulda/.test(b.d)?"ok":"ev"}">${/^Okulda/.test(b.d)?"Okulda":"Evde"}</span> ` : ""}${esc(kmBlokAdi(b.d))}</h3>${b.a.map((a, ai) => adim(a, bi, ai)).join("")}${b.n ? `<div class="kmnot"><img src="/zekeriya.jpg" alt="" width="28" height="28"><p><b>Zekeriya Hoca:</b> ${esc(b.n)}</p></div>` : ""}</div>`).join("")}
@@ -1126,10 +1127,10 @@ function kmBolumHTML(s, g, duzenle){ return (Array.isArray(g.b) ? g.b : []).map(
 function kmBugun(s){ const K = kmK(s);
   if(KP.hata && !KP.gunler) return kmUstBar(s, "Bugün") + `<div class="page"><div class="card empty">${esc(KP.hata)}<br><button class="btn sm" style="margin-top:10px" data-act="kmyeniden">Yeniden dene</button></div></div>`;
   if(!KP.gunler) return kmUstBar(s, "Bugün") + `<div class="page"><div class="card empty">Programın açılıyor…</div></div>`;
-  if(K.kirmizi) return kmUstBar(s, "Bloğu tamamlayalım", `${K.kirmizi}. blok`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${bugunSorularKart()}${kmEksikEkran(s, K.kirmizi, "kirmizi")}</div>`;
-  if(K.telafi) return kmUstBar(s, "Telafi günü", `${K.telafi}. bloğun eksikleri`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${bugunSorularKart()}${kmEksikEkran(s, K.telafi, "sari")}</div>`;
+  if(K.kirmizi) return kmUstBar(s, "Bloğu tamamlayalım", `${K.kirmizi}. blok`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${pushCard()}${bugunSorularKart()}${kmEksikEkran(s, K.kirmizi, "kirmizi")}</div>`;
+  if(K.telafi) return kmUstBar(s, "Telafi günü", `${K.telafi}. bloğun eksikleri`) + `<div class="page kmpage">${kmIstatistik(s, +K.gun || 1)}${pushCard()}${bugunSorularKart()}${kmEksikEkran(s, K.telafi, "sari")}</div>`;
   const gun = +K.gun || 1, g = kmGunVeri(gun);
-  if(!g) return gun > kmSonGun() ? kmUstBar(s, "Kamp tamamlandı") + `<div class="page">${kmBitisKart(s)}</div>` : kmUstBar(s, `${gun}. Gün`) + `<div class="page"><div class="card empty">Bu günün programı bulunamadı. Koçuna haber ver.</div></div>`;
+  if(!g) return gun > kmSonGun() ? kmUstBar(s, "Kamp tamamlandı") + `<div class="page">${kmBitisKart(s)}</div>` : kmUstBar(s, `${gun}. Gün`) + `<div class="page"><div class="card empty">Bu günün programı bulunamadı. Yahya'ya yaz, Zekeriya Hoca'ya iletsin.</div></div>`;
   const u = kmGunUyum(s, gun), tk = kmTakvimGun(s), ad = g.tip==="D" ? `${gun}. Gün · ${esc(g.baslik)}` : `${gun}. Gün`;
   const alt = g.tip==="D" ? `${g.blok}. blok sonu` : `${g.blok}. blok · ${g.tip} günü`;
   const toplamU = Math.round(kmGunlerUyum(s, Array.from({length:gun}, (_,i)=>i+1)) * 100);
@@ -1139,6 +1140,7 @@ function kmBugun(s){ const K = kmK(s);
         <span class="small">Kamp uyumun <b>%${toplamU}</b></span>${tk > gun ? `<span class="faint small">Kampa başlayalı ${tk} gün oldu, sen ${gun}. gündesin.</span>` : ""}</div></div>
     ${kmBlokKart(s, g, gun)}
     ${kmIstatistik(s, gun)}
+    ${pushCard()}
     ${kmYahyaKart()}
     ${g.giris ? `<p class="kmgiris">${esc(g.giris)}</p>` : ""}
     ${g.tip==="D" ? kmDurakKart(s, g.blok) + kmBlokHataKart(s, g.blok) : ""}
@@ -1326,6 +1328,7 @@ function kmDaha(s){ const K = kmK(s);
   return `${topbar(`<h1 class="ttl">Daha Fazla</h1>`)}<div class="page">
     <div class="card note"><span class="av">${esc(initials(s.name||"?"))}</span><div><b>${esc(s.name||"")}</b><div class="muted small">45 Günde TYT · ${K.durum==="12"?"12. sınıf":"Mezun"} · ${K.kitap==="bs"?"Bilgi Sarmal":"Acil Matematiğin İlacı"}</div><div class="faint small">@${esc(s.kullanici||"")}</div></div></div>
     ${kmYahyaKart()}
+    ${pushCard()}
     <div class="card">
       ${aiAcik(S.me) ? `<button class="row" data-act="go" data-v="socoz"><span class="ri zkav"><img src="/zekai.webp" alt="" width="36" height="36"></span><div><div class="rt">ZEK AI soru çözüm</div><div class="rs">Takıldığın sorunun fotoğrafını çek</div></div><span class="rx">${icon("chev","sm")}</span></button>` : ""}
       <button class="row" data-act="go" data-v="kronometre"><span class="ri">${icon("timer","sm")}</span><div><div class="rt">Kronometre</div><div class="rs">Çalışma süreni tut, haftalık grafiğini gör</div></div><span class="rx">${icon("chev","sm")}</span></button>
