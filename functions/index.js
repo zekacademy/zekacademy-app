@@ -7,6 +7,7 @@ import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/fire
 import { sayacIsle, GUN_BAS_SAAT, trGun as trGunMs } from "./sayac.js";
 import { bekciKarar, bekciTavan, BEKCI_PAY_DK } from "./bekci.js";
 import { kronoIsle, kronoAcikMi, esitDeger } from "./krono.js";
+import { kampHazirKarar, hazirBildirim, hazirEposta } from "./kamp-hazir.js";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import { initializeApp } from "firebase-admin/app";
@@ -659,9 +660,20 @@ export function kampUyumKarar(x, G, bugun) {
 export const kampUyum = onSchedule({ schedule: "0 20 * * *", timeZone: TZ, retryCount: 0, timeoutSeconds: 300 }, async () => {
   const { date } = istanbulNow(), q = await db.collection("kamp").get(), PG = {}; let giden = 0, sayi = { kopma: 0, gun: 0, geri: 0 };
   const program = async sur => { if (!(sur in PG)) { try { const d = (await db.doc(`kampProgram/${sur}`).get()).data(); PG[sur] = d && d.gunler ? JSON.parse(d.gunler) : []; } catch (e) { PG[sur] = []; } } return PG[sur]; };
-  const koc = [];
+  const koc = [], hazir = []; let posta = null;
   for (const d of q.docs) { try {
-    const x = d.data(), K = x.kamp || {}; if (!K.surum) continue;
+    const x = d.data(), K = x.kamp || {};
+    /* Ödeme yapıp 4. güne kadar başlamayan: "Hazır mısın?" (bir kez). Bildirim izni varsa bildirim, yoksa e-posta. */
+    const h = kampHazirKarar(x, date);
+    if (h) { const tk = studentTokens(x); let yol = "";
+      if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", hazirBildirim(h), "/"); giden += r.sent; if (r.sent) yol = "bildirim"; }
+      if (!yol && epostaGecerli(x.eposta)) { try {
+        if (!posta) { const ep = (await db.doc("system/eposta").get()).data() || {}; posta = ep.kullanici && ep.sifre ? { ep, t: nodemailer.createTransport({ service: "gmail", auth: { user: ep.kullanici, pass: ep.sifre } }) } : false; }
+        if (posta) { const e = hazirEposta(x.name, x.kullanici, h); await posta.t.sendMail({ from: `"Zekeriya Hoca" <${posta.ep.kullanici}>`, to: x.eposta, replyTo: posta.ep.kullanici, subject: e.konu, text: e.text, html: e.html }); yol = "e-posta"; }
+      } catch (err) { logger.error("kamp hazır e-postası", d.id, String(err && err.message || err)); } }
+      await d.ref.update({ "kampUyari.hazir": date, "kampUyari.hazirYol": yol || "yok" });
+      hazir.push(`${x.name || "Öğrenci"}${yol ? "" : " (ulaşılamadı)"}`); sayi.hazir = (sayi.hazir || 0) + 1; continue; }
+    if (!K.surum) continue;
     const k = kampUyumKarar(x, await program(K.surum), date); if (!k) continue;
     const tk = studentTokens(x); if (tk.length) { const r = await pushTo(tk, "Zekeriya Hoca", `${k.baslik}. ${k.metin}`, "/"); giden += r.sent; /* uygulama simgesiyle, Hoca'nın ağzından */ }
     await d.ref.update({ [`kampUyari.gun`]: date, ...(k.tur === "kopma" ? { "kampUyari.kopma": date } : {}), ...(k.tur === "geri" ? { "kampUyari.geri": date } : {}) });
@@ -670,6 +682,9 @@ export const kampUyum = onSchedule({ schedule: "0 20 * * *", timeZone: TZ, retry
   if (koc.length) { const tokens = await coachTokens(), mid = yeniMid();
     const r = await pushTo(tokens, `📉 ${koc.length === 1 ? koc[0].replace(/ \((\d+) gün\)$/, " $1 gündür kampa girmedi") : koc.length + " kamp öğrencisi 2+ gündür girmedi"}`, koc.length === 1 ? "Kendisine hatırlatma gitti." : koc.slice(0, 6).join(", "), "/?ac=kamp", mid);
     await kocBildirimDurum("Kamp kopma", tokens, r, mid); }
+  if (hazir.length) { const tokens = await coachTokens(), mid = yeniMid();
+    const r = await pushTo(tokens, hazir.length === 1 ? `⏳ ${hazir[0]} 4 gündür kampa başlamadı` : `⏳ ${hazir.length} kamp öğrencisi 4 gündür başlamadı`, `“Hazır mısın?” mesajı gitti. WhatsApp'tan da yazabilirsin.${hazir.length > 1 ? " " + hazir.slice(0, 6).join(", ") : ""}`, "/?ac=kamp", mid);
+    await kocBildirimDurum("Kamp başlamadı", tokens, r, mid); }
   logger.info("kamp uyum", { ...sayi, giden });
 });
 
