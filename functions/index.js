@@ -620,7 +620,7 @@ export const tekrarHatirlat = onSchedule({ schedule: "0 9 * * *", timeZone: TZ, 
     if (!s) { s = (await db.doc(`kamp/${sid}`).get()).data(); kamp = !!s; } /* kamp öğrencisinin hata defteri (12 Aralık 2026) */
     const tk = s ? studentTokens(s) : []; if (!tk.length) continue;
     const r = kamp ? await pushTo(tk, "🔁 Hata defterin seni bekliyor", `Bugün tekrar zamanı gelen ${n} soru var. Periyodik Günlük Tekrar'da çözüme bakmadan çöz 💪`, "/?ac=sorular")
-      : await pushTo(tk, "🔁 Bugün bakılacak sorular", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/");
+      : await pushTo(tk, "🔁 Hata Defterin seni bekliyor", `Bugün tekrar edeceğin ${n} soru var. Önce kendin çöz, sonra çözüme bak 💪`, "/?ac=sorular");
     if (!kamp) await dropBadStudentTokens(sid, r.bad); giden += r.sent; }
     catch (e) { logger.error("tekrar bildirimi", e); } }
   logger.info("tekrar hatırlatma", { ogrenci: say.size, soru: q.size, giden });
