@@ -316,9 +316,18 @@ await sina("Hata Defteri (kamp): kitap görünümü açılır, tekrar günleri 1
   const g = await pg.$$("input"); await g[0].fill("kamp"); await g[1].fill("123456"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(1600); const t = await bugun(pg);
   await zekCoz(pg); await act(pg, "szsoruekle", { v: "zor" }); await pg.waitForTimeout(800);
   const q = (await sorularOku(pg)).find(x => x.zekId); esit([q.tekrarGunler, q.tekrarTarih], [[1, 7, 14], gunEkle(t, 1)], "kamp zor günleri");
-  await soruYaz(pg, q.id, { tekrarBas: gunEkle(t, -1), tekrarTarih: t }); await pg.waitForTimeout(300); await act(pg, "go", { v: "ders" }); await pg.waitForTimeout(300); await tikla(pg, ".dfbtn"); await pg.waitForTimeout(300);
+  await soruYaz(pg, q.id, { tekrarBas: gunEkle(t, -1), tekrarTarih: t }); await pg.waitForTimeout(300); await act(pg, "go", { v: "ders" }); await pg.waitForTimeout(300); await tikla(pg, ".dfbtn"); await pg.waitForTimeout(800);
+  esit(await pg.evaluate(() => /Soruyu deftere ekle/.test(document.querySelector(".dfr")?.innerText || "")), true, "rehber ilk açılışta gelir"); for (const i of [1, 2, 3]) { await tikla(pg, `[data-act="dfrehber"][data-v="${i}"].pri`); await pg.waitForTimeout(150); if(process.env.CEK) await pg.screenshot({ path: `${process.env.CEK}/r${i}.png` }); } await tikla(pg, ".dfr [data-close]"); await pg.waitForTimeout(100);
+  await act(pg, "go", { v: "ders" }); await act(pg, "go", { v: "sorular" }); await pg.waitForTimeout(700); esit(await pg.evaluate(() => !!document.querySelector(".dfr")), false, "rehber ikinci kez kendiliğinden gelmez");
   await tikla(pg, '[data-act="dfbugun"]'); await pg.waitForTimeout(300); await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(400); await tikla(pg, '[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(500);
-  const x = (await sorularOku(pg)).find(y => y.id === q.id); esit([x.tekrarAsama, x.tekrarTarih], [1, gunEkle(t, 6)], "ikinci tekrar 7. gün"); esit(hata, [], "JS hatası"); await pg.context().close();
+  const x = (await sorularOku(pg)).find(y => y.id === q.id); esit([x.tekrarAsama, x.tekrarTarih], [1, gunEkle(t, 6)], "ikinci tekrar 7. gün");
+  /* fotoğraf her derste isteğe bağlı, ama fotoğraf yoksa hangi soru olduğu yazılmalı */
+  const adet = async () => (await sorularOku(pg)).length, n0 = await adet(), kaydet = async () => { await tikla(pg, "#sq-kaydet"); await pg.waitForTimeout(500); };
+  await act(pg, "sheet", { v: "soruekle" }); await pg.waitForTimeout(300); await kaydet(); esit(await adet(), n0, "ne fotoğraf ne yazı varsa kaydedilmez"); await pg.fill("#sq-not", "345 Matematik, sayfa 42"); await kaydet(); esit(await adet(), n0 + 1, "her derste fotoğrafsız eklenir"); await act(pg, "sheet", { v: "soruekle" }); await pg.waitForTimeout(300);
+  await pg.selectOption("#sq-ders", "Paragraf"); await pg.fill("#sq-not", ""); await kaydet(); esit(await adet(), n0 + 1, "paragrafta yazı yoksa kaydedilmez"); if (process.env.CEK) await pg.screenshot({ path: process.env.CEK + "/ekle.png" });
+  await pg.fill("#sq-not", "Paragrafın Ritmi, sayfa 42, 7. soru"); await kaydet(); const pq = (await sorularOku(pg)).find(y => y.ders === "Paragraf"); esit([pq && pq.fotosuz, pq && pq.tekrarTarih], [true, gunEkle(t, 1)], "paragraf fotoğrafsız eklendi");
+  await act(pg, "sheet", { v: "soru", id: pq.id }); await pg.waitForTimeout(400); esit(await pg.evaluate(() => document.querySelector(".dfyer b")?.innerText), "Paragrafın Ritmi, sayfa 42, 7. soru", "defterde hangi soru olduğu yazar");
+  esit(hata, [], "JS hatası"); await pg.context().close();
 });
 
 await sina("Koç: AI panelinde öğrencinin sorusuna dokununca çözümü salt okunur açılır", async () => {
