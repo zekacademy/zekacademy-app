@@ -914,7 +914,7 @@ function dfKapat(){ DF.acik = false; DF.coz = false; DF.sec = ""; render(); wind
 function dfYukle(){ const id = DF.ids[DF.i], q = S.sorular.get(id); if(!q) return; const ciz = () => { if(DF.acik && DF.ids[DF.i]===id && S.view==="sorular") render(true); };
   if(q.fotosuz) DF.foto[id] = {yok:true}; else if(!DF.foto[id]){ DF.foto[id] = {}; getDoc(doc(fdb,"soruFoto",id)).then(r => { DF.foto[id] = r.exists() ? {src:r.data().data} : {yok:true}; ciz(); }).catch(() => { delete DF.foto[id]; }); }
   if(q.zekId && !DF.cz[q.zekId]){ DF.cz[q.zekId] = {yuk:true}; getDoc(doc(fdb,"aiCozumler",q.zekId)).then(r => { DF.cz[q.zekId] = r.exists() ? {d:r.data().cozum || {}} : {yok:true}; ciz(); }).catch(() => { delete DF.cz[q.zekId]; ciz(); }); } }
-function dfKapak(s){ const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q]) => q.durum==="cozuldu").length, f = S.sqf==="cozuldu" ? "cozuldu" : "bekliyor";
+function dfKapak(s){ setTimeout(dfRehberIlk, 350); const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q]) => q.durum==="cozuldu").length, f = S.sqf==="cozuldu" ? "cozuldu" : "bekliyor";
   const G = L.filter(([,q]) => f==="cozuldu" ? q.durum==="cozuldu" : q.durum!=="cozuldu"), D = {}; [...G].reverse().forEach(x => { const d = x[1].ders || "Diğer"; (D[d] = D[d] || []).push(x); });
   const dersler = Object.keys(D).sort((a,b) => D[b].length - D[a].length || a.localeCompare(b,"tr"));
   const head = topbar(`<h1 class="ttl">Hata Defteri</h1>`, `<button class="iconbtn" data-act="sheet" data-v="soruekle" aria-label="Soru ekle">${icon("plus")}</button>`);
@@ -924,9 +924,24 @@ function dfKapak(s){ const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q])
       ${bug.length ? `<button class="dfbas" data-act="dfbugun">Bugünün ${bug.length} sorusunu çöz ${icon("chev","xs")}</button>` : `<p>${L.length ? "Bugün tekrar günü gelen soru yok." : "Takıldığın ilk soruyu ekle, defterin dolmaya başlasın."}</p>`}</div></div>
     <div class="dfekle"><button class="card" data-act="sheet" data-v="soruekle"><span>${icon("camera","sm")}</span><b>Fotoğrafla ekle</b><small>Kitabından, denemenden</small></button>
       ${aiAcik(S.me) ? `<button class="card" data-act="go" data-v="socoz"><span class="zk"><img src="/zekai.webp" alt="" width="34" height="34"></span><b>${zkAd()}'dan ekle</b><small>Çözdürdüğün sorulardan seç</small></button>` : ""}</div>
+    <button class="link small dfnas" data-act="dfrehber" data-v="0">Hata Defteri nasıl çalışır?</button>
     ${L.length ? `<div class="seg dfseg"><button data-act="sqf" data-v="bekliyor" aria-pressed="${f==="bekliyor"}">Bekleyen ${L.length-ogr}</button><button data-act="sqf" data-v="cozuldu" aria-pressed="${f==="cozuldu"}">Öğrenilen ${ogr}</button></div>
     <div class="card dfic"><h3>İçindekiler</h3>${f==="bekliyor" && bug.length ? `<small class="dfbn">Turuncu numaraların tekrar günü geldi.</small>` : ""}${dersler.length ? dersler.map(d => { return `<section style="--c:${dfRenk(d)}"><div class="dfdh"><b>${esc(d)}</b><i></i><span class="num">${D[d].length} soru</span></div><div class="dfno">${D[d].map(([id,q],n) => `<button class="num ${tekrarGunu(q)?"bug":q.durum==="cozuldu"?"ok":""}" data-act="dfac" data-ders="${esc(d)}" data-id="${id}" aria-label="${esc(d)} ${n+1}. soru${q.konu?`, ${esc(q.konu)}`:""}${tekrarGunu(q)?", bugün tekrar":""}">${n+1}</button>`).join("")}</div></section>`; }).join("") : `<div class="empty">${f==="cozuldu" ? "Henüz öğrenilen soru yok." : "Bekleyen soru kalmadı 🎉"}</div>`}</div>` : ""}
   </div>`; }
+/* "Nasıl çalışır?" rehberi (koç, 22 Aralık 2026): defter ilk açıldığında bir kez kendiliğinden, sonra kapaktaki düğmeden */
+let dfRehberGoruldu = false;
+function dfRehberIlk(){ if(dfRehberGoruldu || A() || window.ZK_ONZ || S.tur!=null) return; try{ if(localStorage.getItem("zk-df-rehber")===S.me){ dfRehberGoruldu = true; return; } }catch(e){}
+  if(($("#layer")||{}).innerHTML || S.view!=="sorular" || DF.acik) return; dfRehber(0); }
+function dfRehber(i){ dfRehberGoruldu = true; try{ localStorage.setItem("zk-df-rehber", S.me); }catch(e){}
+  const T = KAMP() ? KM_TEKRAR : KO_TEKRAR, son = Math.max(...Object.values(T).flat());
+  const yol = z => `<div class="dfry"><b>${KM_ZOR_AD[z]}</b><span class="dfrc">${T[z].map(g => `<i style="left:${6 + g/son*88}%">${g}</i>`).join("")}</span></div>`;
+  const P = [
+    ["Soruyu deftere ekle", `<p>Yanlış yaptığın ya da çözemediğin soruyu iki yoldan ekleyebilirsin:</p><ul><li><b>Fotoğrafla:</b> soruyu çek, dersini seç.</li><li><b>${zkAd()}'dan:</b> soruyu çözdür, çözümün altında zorluğunu seç. Soru, çözümüyle birlikte deftere gelir.</li></ul>`],
+    ["Zorluğu sen seçersin, günler ona göre gelir", `<p>Eklediğin günden kaç gün sonra tekrar soracağım:</p><div class="dfryol">${["zor","orta","kolay"].map(yol).join("")}</div><p class="faint small">Kendi başına hiç çözemediysen Zor, yarım kaldıysan Orta, dikkat hatasıysa Kolay seç.</p>`],
+    ["Günü gelince önce kendin çöz", `<p>Tekrar günü gelen soru içindekilerde <span class="dfrt num">3</span> turuncu görünür. Soruyu aç, kâğıtta çöz, sonra “Çözümü gör”e dokun.</p>${KAMP() ? `<p>Durak günlerinde bloğun bütün soruları bir kez daha gelir.</p>` : ""}`],
+    ["Dürüst işaretle", `<div class="dfrs"><div class="ok"><b>Çözebildim</b><span>Soru bir sonraki tekrar gününe geçer. Son tekrarı da çözersen “Öğrenilen” olur.</span></div><div class="yan"><b>Yine yapamadım</b><span>Soru başa döner, tekrar günleri bugünden yeniden başlar.</span></div></div><p class="faint small">Çözüme bakıp “anladım” demek çözmek değildir. Kendin çözdüysen “Çözebildim” de.</p>`] ];
+  const n = P.length, [b, h] = P[i = Math.max(0, Math.min(n-1, i))];
+  sheet(`<div class="dfr"><small class="faint">Hata Defteri nasıl çalışır? · ${i+1}/${n}</small><h3>${b}</h3>${h}<div class="acts">${i ? `<button type="button" class="btn" data-act="dfrehber" data-v="${i-1}">Geri</button>` : `<button type="button" class="btn" data-close>Kapat</button>`}${i < n-1 ? `<button type="button" class="btn pri" data-act="dfrehber" data-v="${i+1}">İleri</button>` : `<button type="button" class="btn pri" data-close>Anladım</button>`}</div></div>`); }
 function dfZorSec(id, q){ return `<div class="dfzor"><b class="small">${q.zorluk ? "Zorluğunu değiştir" : "Bu soru senin için ne kadar zor?"}</b><div class="kmzor">${["zor","orta","kolay"].map(z => `<button class="btn sm ${q.zorluk===z?"pri":""}" data-act="dfzor" data-id="${id}" data-v="${z}">${KM_ZOR_AD[z]}</button>`).join("")}</div><small class="faint">${["zor","orta","kolay"].map(z => `<span><b>${KM_ZOR_AD[z]}:</b> ${dfZorYazi(z)}</span>`).join("")}</small></div>`; }
 function dfCozum(id, q){ const c = q.zekId ? DF.cz[q.zekId] : null, d = c && c.d;
   if(q.zekId && (!c || c.yuk)) return `<p class="muted small">Çözüm yükleniyor…</p>`;
@@ -5712,6 +5727,7 @@ document.addEventListener("click", e=>{
     case "dfac": { const id = b.dataset.id, q = S.sorular.get(id); if(!q) break; const L = dfListe().filter(([,x]) => (x.ders||"Diğer")===(q.ders||"Diğer") && (x.durum==="cozuldu")===(q.durum==="cozuldu")).map(x => x[0]).reverse(); dfAc(L, L.indexOf(id)); break; }
     case "dfgit": dfGit(+v); break;
     case "dfkapat": dfKapat(); break;
+    case "dfrehber": dfRehber(+v); break;
     case "dfcoz": DF.coz = true; dfYukle(); render(); setTimeout(() => { const c = document.querySelector(".dfc"); if(c && innerWidth < 900) c.scrollIntoView({behavior:"smooth", block:"start"}); }, 30); break;
     case "dfsec": DF.sec = DF.sec===v ? "" : v; render(); break;
     case "dfzor": dfZorluk(b.dataset.id, v); break;
