@@ -310,6 +310,17 @@ await sina("Hata Defteri (koçluk): eski soru kendiliğinden değişmez, zorluk 
   esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
+await sina("Hata Defteri (kamp): kitap görünümü açılır, tekrar günleri 1-7-14 kalır", async () => {
+  const pg = await (await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" })).newPage(); await pg.context().route(u => !u.href.startsWith("http://localhost"), r => r.abort());
+  const hata = []; pg.on("pageerror", e => hata.push(e.message)); await pg.goto(ADRES); await pg.waitForTimeout(700);
+  const g = await pg.$$("input"); await g[0].fill("kamp"); await g[1].fill("123456"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(1600); const t = await bugun(pg);
+  await zekCoz(pg); await act(pg, "szsoruekle", { v: "zor" }); await pg.waitForTimeout(800);
+  const q = (await sorularOku(pg)).find(x => x.zekId); esit([q.tekrarGunler, q.tekrarTarih], [[1, 7, 14], gunEkle(t, 1)], "kamp zor günleri");
+  await soruYaz(pg, q.id, { tekrarBas: gunEkle(t, -1), tekrarTarih: t }); await pg.waitForTimeout(300); await act(pg, "go", { v: "ders" }); await pg.waitForTimeout(300); await tikla(pg, ".dfbtn"); await pg.waitForTimeout(300);
+  await tikla(pg, '[data-act="dfbugun"]'); await pg.waitForTimeout(300); await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(400); await tikla(pg, '[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(500);
+  const x = (await sorularOku(pg)).find(y => y.id === q.id); esit([x.tekrarAsama, x.tekrarTarih], [1, gunEkle(t, 6)], "ikinci tekrar 7. gün"); esit(hata, [], "JS hatası"); await pg.context().close();
+});
+
 await sina("Koç: AI panelinde öğrencinin sorusuna dokununca çözümü salt okunur açılır", async () => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" });
   const pg = await ac(ctx); await zekCoz(pg); await pg.close(); /* aynı tarayıcı (aynı demo verisi), öğrenci çıkış yapar, koç girer */
