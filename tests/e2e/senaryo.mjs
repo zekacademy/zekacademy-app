@@ -321,10 +321,10 @@ await sina("Hata Defteri (kamp): kitap görünümü açılır, tekrar günleri 1
   await act(pg, "go", { v: "ders" }); await act(pg, "go", { v: "sorular" }); await pg.waitForTimeout(700); esit(await pg.evaluate(() => !!document.querySelector(".dfr")), false, "rehber ikinci kez kendiliğinden gelmez");
   await tikla(pg, '[data-act="dfbugun"]'); await pg.waitForTimeout(300); await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(400); await tikla(pg, '[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(500);
   const x = (await sorularOku(pg)).find(y => y.id === q.id); esit([x.tekrarAsama, x.tekrarTarih], [1, gunEkle(t, 6)], "ikinci tekrar 7. gün");
-  /* paragraf: fotoğraf isteğe bağlı, ama hangi soru olduğu yazılmalı; diğer derslerde fotoğraf zorunlu */
+  /* fotoğraf her derste isteğe bağlı, ama fotoğraf yoksa hangi soru olduğu yazılmalı */
   const adet = async () => (await sorularOku(pg)).length, n0 = await adet(), kaydet = async () => { await tikla(pg, "#sq-kaydet"); await pg.waitForTimeout(500); };
-  await act(pg, "sheet", { v: "soruekle" }); await pg.waitForTimeout(300); await pg.fill("#sq-not", "s. 42"); await kaydet(); esit(await adet(), n0, "başka derste fotoğrafsız kaydedilmez");
-  await pg.selectOption("#sq-ders", "Paragraf"); await pg.fill("#sq-not", ""); await kaydet(); esit(await adet(), n0, "paragrafta not da yoksa kaydedilmez");
+  await act(pg, "sheet", { v: "soruekle" }); await pg.waitForTimeout(300); await kaydet(); esit(await adet(), n0, "ne fotoğraf ne yazı varsa kaydedilmez"); await pg.fill("#sq-not", "345 Matematik, sayfa 42"); await kaydet(); esit(await adet(), n0 + 1, "her derste fotoğrafsız eklenir"); await act(pg, "sheet", { v: "soruekle" }); await pg.waitForTimeout(300);
+  await pg.selectOption("#sq-ders", "Paragraf"); await pg.fill("#sq-not", ""); await kaydet(); esit(await adet(), n0 + 1, "paragrafta yazı yoksa kaydedilmez"); if (process.env.CEK) await pg.screenshot({ path: process.env.CEK + "/ekle.png" });
   await pg.fill("#sq-not", "Paragrafın Ritmi, sayfa 42, 7. soru"); await kaydet(); const pq = (await sorularOku(pg)).find(y => y.ders === "Paragraf"); esit([pq && pq.fotosuz, pq && pq.tekrarTarih], [true, gunEkle(t, 1)], "paragraf fotoğrafsız eklendi");
   await act(pg, "sheet", { v: "soru", id: pq.id }); await pg.waitForTimeout(400); esit(await pg.evaluate(() => document.querySelector(".dfyer b")?.innerText), "Paragrafın Ritmi, sayfa 42, 7. soru", "defterde hangi soru olduğu yazar");
   esit(hata, [], "JS hatası"); await pg.context().close();
