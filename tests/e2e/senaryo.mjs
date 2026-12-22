@@ -260,46 +260,65 @@ const zekCoz = async pg => { await pg.evaluate(() => { const db = window.__db = 
   await pg.fill("#szMetin", "Test sorusu: 2+2 kaçtır?"); await act(pg, "szkey", { v: "A" }); await act(pg, "szgonder"); await pg.waitForTimeout(1800); await act(pg, "szhepsi"); await pg.waitForTimeout(300); };
 const sorularOku = pg => pg.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("mockDb"))).filter(([k]) => k.startsWith("sorular/")).map(([k, v]) => ({ id: k.split("/")[1], ...v })));
 
-await sina("ZEK AI: çözülen soru Takıldığım sorulara eklenir (çözüm bağlı, 1 hafta sonra tekrar); tekrar 1 hafta → 1 ay → çözüldü", async () => {
-  const pg = await ac(), t = await bugun(pg);
-  await zekCoz(pg);
-  if (!(await pg.$('[data-act="szsoruekle"]'))) throw new Error("Takıldığım sorulara ekle düğmesi yok");
-  await act(pg, "szsoruekle"); await pg.waitForTimeout(800);
-  const L = (await sorularOku(pg)).filter(q => q.zekId); if (L.length !== 1) throw new Error("soru eklenmedi: " + L.length);
-  const q = L[0], yedi = new Date(Date.parse(t + "T12:00:00Z") + 7 * 864e5).toISOString().slice(0, 10);
-  esit([q.tekrarTarih, q.tekrarAsama, q.durum], [yedi, 0, "bekliyor"], "ilk tekrar 1 hafta sonra");
-  /* bir hafta geçti: tekrar günü geldi */
-  await pg.evaluate(id => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); const x = db["sorular/" + id]; const g = d => new Date(Date.parse(d + "T12:00:00Z") - 7 * 864e5).toISOString().slice(0, 10); x.tekrarBas = g(x.tekrarBas); x.at = g(x.at.slice(0, 10)) + "T09:00:00.000Z"; x.tekrarTarih = x.tekrarBas.slice(0, 10) <= x.tekrarTarih ? new Date().toISOString().slice(0, 10) : x.tekrarTarih; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, q.id);
-  await pg.waitForTimeout(500); await act(pg, "go", { v: "home" }); await pg.waitForTimeout(400);
-  if (!(await pg.evaluate(id => /Bugün bakılacak sorular/.test(document.body.innerText) && !!document.querySelector(`.bsk [data-id="${id}"]`), q.id))) throw new Error("ana sayfada bugün bakılacak sorular kartı yok");
-  await act(pg, "go", { v: "sorular" }); await pg.waitForTimeout(300); await act(pg, "sheet", { v: "soru", id: q.id }); await pg.waitForTimeout(400);
-  await pg.click('[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(600);
-  const q2 = (await sorularOku(pg)).find(x => x.id === q.id), bas = q2.tekrarBas, otuz = new Date(Date.parse(bas + "T12:00:00Z") + 30 * 864e5).toISOString().slice(0, 10);
-  esit([q2.tekrarAsama, q2.tekrarTarih, q2.durum], [1, otuz, "bekliyor"], "ikinci tekrar ilk eklemeden 1 ay sonra");
-  /* bir ay geçti, yine çözdü → çözüldü */
-  await pg.evaluate(id => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["sorular/" + id].tekrarTarih = new Date().toISOString().slice(0, 10); localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, q.id);
-  await pg.waitForTimeout(400); await act(pg, "sheet", { v: "soru", id: q.id }); await pg.waitForTimeout(400); await pg.click('[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(600);
-  const q3 = (await sorularOku(pg)).find(x => x.id === q.id); esit([q3.durum, q3.tekrarTarih], ["cozuldu", null], "iki tekrar sonrası çözüldü");
+/* tanıtım penceresi/animasyon tıklamayı kesmesin: olay doğrudan düğmeye gider; düğme yoksa hata */
+const tikla = (pg, sel) => pg.evaluate(x => { const e = document.querySelector(x); if (!e) throw new Error("düğme yok: " + x); e.click(); }, sel);
+const gunEkle = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const soruYaz = (pg, id, alan) => pg.evaluate(([id, alan]) => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); Object.assign(db["sorular/" + id], alan); localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, [id, alan]);
+
+await sina("Hata Defteri (koçluk): ZEK AI sorusu zorlukla eklenir; zor 1-14-30-60, hepsi çözülünce öğrenildi", async () => {
+  const pg = await ac(), t = await bugun(pg); await act(pg, "turbitir"); await pg.waitForTimeout(300); await zekCoz(pg);
+  esit(await pg.evaluate(() => document.querySelectorAll('[data-act="szsoruekle"]').length), 3, "zor/orta/kolay düğmeleri");
+  await act(pg, "szsoruekle", { v: "zor" }); await pg.waitForTimeout(800);
+  const L = (await sorularOku(pg)).filter(q => q.zekId); esit(L.length, 1, "soru eklendi"); const q = L[0];
+  esit([q.zorluk, q.tekrarGunler, q.tekrarTarih, q.tekrarAsama], ["zor", [1, 14, 30, 60], gunEkle(t, 1), 0], "ilk tekrar ertesi gün");
+  let bas = t; for (const [asama, gun] of [[1, 14], [2, 30], [3, 60]]) {
+    const onceki = [1, 14, 30][asama - 1]; bas = gunEkle(t, -onceki); /* takvim günü geldi */
+    await soruYaz(pg, q.id, { tekrarBas: bas, tekrarTarih: t }); await pg.waitForTimeout(300); await act(pg, "go", { v: "home" }); await pg.waitForTimeout(300);
+    await tikla(pg, `.bsk .bskq[data-id="${q.id}"]`); await pg.waitForTimeout(500);
+    if (await pg.$('[data-act="sqtekrar"]')) throw new Error("çözüme bakmadan sonuç soruluyor");
+    await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(500); if (!(await pg.$(".dfc .szstep"))) throw new Error("çözüm defterde açılmadı");
+    await tikla(pg, '[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(500);
+    const x = (await sorularOku(pg)).find(y => y.id === q.id); esit([x.tekrarAsama, x.tekrarTarih, x.durum], [asama, gunEkle(bas, gun), "bekliyor"], `${asama + 1}. tekrar ${gun}. gün`); }
+  await soruYaz(pg, q.id, { tekrarTarih: t }); await pg.waitForTimeout(300); await act(pg, "go", { v: "sorular" }); await pg.waitForTimeout(300); await tikla(pg, '[data-act="dfbugun"]'); await pg.waitForTimeout(300); await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(400); await tikla(pg, '[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(500);
+  const son = (await sorularOku(pg)).find(y => y.id === q.id); esit([son.durum, son.tekrarTarih], ["cozuldu", null], "dört tekrar sonrası öğrenildi");
   esit(pg.hata, [], "JS hatası"); await pg.context().close();
 });
 
-await sina("ZEK AI: 'yine yapamadım' deyince 1 hafta sonra baştan; çözüm Takıldığım sorulardan ve geçmişten açılır", async () => {
-  const pg = await ac(), t = await bugun(pg);
-  await zekCoz(pg); await act(pg, "szsoruekle"); await pg.waitForTimeout(800);
-  const q = (await sorularOku(pg)).find(x => x.zekId);
-  await pg.evaluate(id => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")); db["sorular/" + id].tekrarTarih = new Date().toISOString().slice(0, 10); localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, q.id);
-  await pg.waitForTimeout(400); await act(pg, "go", { v: "sorular" }); await act(pg, "sheet", { v: "soru", id: q.id }); await pg.waitForTimeout(400);
-  await pg.click('[data-act="sqtekrar"][data-v="0"]'); await pg.waitForTimeout(600);
-  const q2 = (await sorularOku(pg)).find(x => x.id === q.id), yedi = new Date(Date.parse(t + "T12:00:00Z") + 7 * 864e5).toISOString().slice(0, 10);
-  esit([q2.tekrarAsama, q2.tekrarTarih], [0, yedi], "1 hafta sonra baştan");
-  /* Takıldığım sorulardan çözümü aç */
-  await act(pg, "sheet", { v: "soru", id: q.id }); await pg.waitForTimeout(400); await pg.click(`[data-act="szgac"][data-v="${q.zekId}"]`); await pg.waitForTimeout(800);
-  const acik = await pg.evaluate(() => ({ adim: document.querySelectorAll(".szstep").length, banner: document.querySelector(".szgecmis")?.innerText || "" }));
-  if (!acik.adim || !/çözdürdün/.test(acik.banner)) throw new Error("çözüm açılmadı: " + JSON.stringify(acik));
-  /* geri dön → ZEK AI geçmiş listesinde var */
-  await act(pg, "szdon"); await pg.waitForTimeout(300); await act(pg, "go", { v: "socoz" }); await pg.waitForTimeout(900);
-  const n = await pg.evaluate(() => document.querySelectorAll('.szgl [data-act="szgac"]').length); if (n < 1) throw new Error("çözdürdüğüm sorular listesi boş");
+await sina("Hata Defteri (koçluk): 'yine yapamadım' baştan başlatır; çözüm ZEK AI'da ve geçmişten açılır", async () => {
+  const pg = await ac(), t = await bugun(pg); await act(pg, "turbitir"); await pg.waitForTimeout(300); await zekCoz(pg); await act(pg, "szsoruekle", { v: "orta" }); await pg.waitForTimeout(800);
+  const q = (await sorularOku(pg)).find(x => x.zekId); esit(q.tekrarGunler, [4, 24, 60], "orta günleri");
+  await soruYaz(pg, q.id, { tekrarTarih: t, tekrarAsama: 1 }); await pg.waitForTimeout(300); await act(pg, "sheet", { v: "soru", id: q.id }); await pg.waitForTimeout(400);
+  await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(400); await tikla(pg, '[data-act="sqtekrar"][data-v="0"]'); await pg.waitForTimeout(500);
+  const q2 = (await sorularOku(pg)).find(x => x.id === q.id); esit([q2.tekrarAsama, q2.tekrarTarih], [0, gunEkle(t, 4)], "baştan");
+  await act(pg, "sheet", { v: "soru", id: q.id }); await pg.waitForTimeout(400); await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(400); await tikla(pg, `[data-act="szgac"][data-v="${q.zekId}"]`); await pg.waitForTimeout(800);
+  const acik = await pg.evaluate(() => ({ adim: document.querySelectorAll(".szstep").length, banner: document.querySelector(".szgecmis")?.innerText || "" })); if (!acik.adim || !/çözdürdün/.test(acik.banner)) throw new Error("çözüm açılmadı: " + JSON.stringify(acik));
+  await act(pg, "szdon"); await pg.waitForTimeout(300); esit(await pg.evaluate(() => !!document.querySelector(".dfk")), true, "geri dönünce aynı sayfa");
+  await act(pg, "go", { v: "socoz" }); await pg.waitForTimeout(900); if (await pg.evaluate(() => document.querySelectorAll('.szgl [data-act="szgac"]').length) < 1) throw new Error("çözdürdüğüm sorular listesi boş");
   esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Hata Defteri (koçluk): eski soru kendiliğinden değişmez, zorluk seçilince takvime girer; fotoğraf ZEK AI'a gider ve çözüm deftere bağlanır", async () => {
+  const pg = await ac(), t = await bugun(pg); await act(pg, "turbitir"); await pg.waitForTimeout(300); await zekCoz(pg);
+  const foto = await pg.evaluate(() => { const c = document.createElement("canvas"); c.width = 300; c.height = 200; c.getContext("2d").fillRect(20, 20, 100, 50); return c.toDataURL("image/jpeg"); });
+  await pg.evaluate(foto => { const db = window.__db = JSON.parse(localStorage.getItem("mockDb")), u = JSON.parse(localStorage.getItem("mockUser")).uid; db["soruFoto/eski1"] = { sid: u, data: foto }; db["sorular/eski1"] = { sid: u, ders: "Matematik", konu: "Türev", at: "2026-11-01T10:00:00.000Z", durum: "bekliyor", thumb: foto }; localStorage.setItem("mockDb", JSON.stringify(db)); (window.__fsl || []).forEach(l => l()); }, foto);
+  await pg.waitForTimeout(300); await act(pg, "go", { v: "sorular" }); await pg.waitForTimeout(300); await tikla(pg, '.dfno [data-id="eski1"]'); await pg.waitForTimeout(500);
+  esit((await sorularOku(pg)).find(x => x.id === "eski1").tekrarTarih, undefined, "açmak veriyi değiştirmez");
+  await tikla(pg, '[data-act="dfzor"][data-v="kolay"]'); await pg.waitForTimeout(400);
+  const k = (await sorularOku(pg)).find(x => x.id === "eski1"); esit([k.zorluk, k.tekrarGunler, k.tekrarTarih], ["kolay", [30, 60], gunEkle(t, 30)], "kolay günleri");
+  await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(300); await tikla(pg, '[data-act="dfzek"]'); await pg.waitForTimeout(700); await act(pg, "szkey", { v: "yok" }); await act(pg, "szgonder"); await pg.waitForTimeout(2000);
+  const z = (await sorularOku(pg)).filter(x => x.id === "eski1" && x.zekId); esit(z.length, 1, "çözüm soruya bağlandı"); esit(z[0].tekrarTarih, gunEkle(t, 30), "takvim aynı kaldı");
+  esit(pg.hata, [], "JS hatası"); await pg.context().close();
+});
+
+await sina("Hata Defteri (kamp): kitap görünümü açılır, tekrar günleri 1-7-14 kalır", async () => {
+  const pg = await (await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Istanbul", locale: "tr-TR" })).newPage(); await pg.context().route(u => !u.href.startsWith("http://localhost"), r => r.abort());
+  const hata = []; pg.on("pageerror", e => hata.push(e.message)); await pg.goto(ADRES); await pg.waitForTimeout(700);
+  const g = await pg.$$("input"); await g[0].fill("kamp"); await g[1].fill("123456"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(1600); const t = await bugun(pg);
+  await zekCoz(pg); await act(pg, "szsoruekle", { v: "zor" }); await pg.waitForTimeout(800);
+  const q = (await sorularOku(pg)).find(x => x.zekId); esit([q.tekrarGunler, q.tekrarTarih], [[1, 7, 14], gunEkle(t, 1)], "kamp zor günleri");
+  await soruYaz(pg, q.id, { tekrarBas: gunEkle(t, -1), tekrarTarih: t }); await pg.waitForTimeout(300); await act(pg, "go", { v: "ders" }); await pg.waitForTimeout(300); await tikla(pg, ".dfbtn"); await pg.waitForTimeout(300);
+  await tikla(pg, '[data-act="dfbugun"]'); await pg.waitForTimeout(300); await tikla(pg, '[data-act="dfcoz"]'); await pg.waitForTimeout(400); await tikla(pg, '[data-act="sqtekrar"][data-v="1"]'); await pg.waitForTimeout(500);
+  const x = (await sorularOku(pg)).find(y => y.id === q.id); esit([x.tekrarAsama, x.tekrarTarih], [1, gunEkle(t, 6)], "ikinci tekrar 7. gün"); esit(hata, [], "JS hatası"); await pg.context().close();
 });
 
 await sina("Koç: AI panelinde öğrencinin sorusuna dokununca çözümü salt okunur açılır", async () => {
