@@ -912,7 +912,7 @@ function dfGit(i){ if(i < 0 || i >= DF.ids.length) return; DF.i = i; DF.coz = fa
 function dfKapat(){ DF.acik = false; DF.coz = false; DF.sec = ""; render(); window.scrollTo(0,0); }
 /* Büyük fotoğraf ve kayıtlı çözüm sayfa açılınca yüklenir */
 function dfYukle(){ const id = DF.ids[DF.i], q = S.sorular.get(id); if(!q) return; const ciz = () => { if(DF.acik && DF.ids[DF.i]===id && S.view==="sorular") render(true); };
-  if(!DF.foto[id]){ DF.foto[id] = {}; getDoc(doc(fdb,"soruFoto",id)).then(r => { DF.foto[id] = r.exists() ? {src:r.data().data} : {yok:true}; ciz(); }).catch(() => { delete DF.foto[id]; }); }
+  if(q.fotosuz) DF.foto[id] = {yok:true}; else if(!DF.foto[id]){ DF.foto[id] = {}; getDoc(doc(fdb,"soruFoto",id)).then(r => { DF.foto[id] = r.exists() ? {src:r.data().data} : {yok:true}; ciz(); }).catch(() => { delete DF.foto[id]; }); }
   if(q.zekId && !DF.cz[q.zekId]){ DF.cz[q.zekId] = {yuk:true}; getDoc(doc(fdb,"aiCozumler",q.zekId)).then(r => { DF.cz[q.zekId] = r.exists() ? {d:r.data().cozum || {}} : {yok:true}; ciz(); }).catch(() => { delete DF.cz[q.zekId]; ciz(); }); } }
 function dfKapak(s){ const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q]) => q.durum==="cozuldu").length, f = S.sqf==="cozuldu" ? "cozuldu" : "bekliyor";
   const G = L.filter(([,q]) => f==="cozuldu" ? q.durum==="cozuldu" : q.durum!=="cozuldu"), D = {}; [...G].reverse().forEach(x => { const d = x[1].ders || "Diğer"; (D[d] = D[d] || []).push(x); });
@@ -930,7 +930,7 @@ function dfKapak(s){ const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q])
 function dfZorSec(id, q){ return `<div class="dfzor"><b class="small">${q.zorluk ? "Zorluğunu değiştir" : "Bu soru senin için ne kadar zor?"}</b><div class="kmzor">${["zor","orta","kolay"].map(z => `<button class="btn sm ${q.zorluk===z?"pri":""}" data-act="dfzor" data-id="${id}" data-v="${z}">${KM_ZOR_AD[z]}</button>`).join("")}</div><small class="faint">${["zor","orta","kolay"].map(z => `<span><b>${KM_ZOR_AD[z]}:</b> ${dfZorYazi(z)}</span>`).join("")}</small></div>`; }
 function dfCozum(id, q){ const c = q.zekId ? DF.cz[q.zekId] : null, d = c && c.d;
   if(q.zekId && (!c || c.yuk)) return `<p class="muted small">Çözüm yükleniyor…</p>`;
-  if(!d) return `<div class="dfbos"><b>Bu sorunun kayıtlı çözümü yok</b><p class="muted small">Kitabının çözümüne bak ya da ${zkAd()}'a çözdür; çözüm bu sayfaya kaydedilir.</p>${aiAcik(S.me) && DF.foto[id] && DF.foto[id].src ? `<button class="btn" data-act="dfzek" data-id="${id}">${zkAd()}'a çözdür</button>` : ""}</div>`;
+  if(!d) return `<div class="dfbos"><b>Bu sorunun kayıtlı çözümü yok</b><p class="muted small">${q.fotosuz ? "Kitabının cevap anahtarından kontrol et." : `Kitabının çözümüne bak ya da ${zkAd()}'a çözdür; çözüm bu sayfaya kaydedilir.`}</p>${aiAcik(S.me) && DF.foto[id] && DF.foto[id].src ? `<button class="btn" data-act="dfzek" data-id="${id}">${zkAd()}'a çözdür</button>` : ""}</div>`;
   const cv = d.cevap || {}, dg = String(cv.sik||"").trim().toUpperCase().charAt(0);
   return `${dg ? `<div class="szans"><span class="szbig">${esc(dg)}</span><div><small>Cevap</small><b>${esc(cv.deger || dg+" şıkkı")}</b>${DF.sec ? `<span class="dfsn ${DF.sec===dg?"ok":"yan"}">${DF.sec===dg ? "Doğru işaretledin" : `Sen ${esc(DF.sec)} işaretledin`}</span>` : ""}</div></div>` : ""}
     ${(d.bilgi||[]).filter(x => x && x.ifade).map(x => `<div class="szfact"><small>📌 ${esc(x.ad||"Kullanacağımız bilgi")}</small><div class="szf">${szSatir(x.ifade)}</div></div>`).join("")}
@@ -945,8 +945,8 @@ function pDefter(s){ DF.ids = DF.ids.filter(x => S.sorular.has(x)); if(!DF.ids.l
   const head = topbar(`<button class="iconbtn" data-act="dfkapat" aria-label="Deftere dön">${icon("back")}</button><h1 class="ttl">${DF.tur==="bugun" ? "Bugünün soruları" : DF.tur==="blok" ? "Bloğun soruları" : esc(q.ders||"Soru")}</h1>`, `<span class="dfsy num">${DF.i+1} / ${n}</span>`);
   return `${head}<div class="page wide dfk" style="--c:${dfRenk(q.ders)}"><div class="dfyay ${DF.coz?"iki":""}">
     <article class="dfs"><header><span class="dfsno num">${DF.i+1}</span><div><b>${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}</div>${q.zorluk?`<em>${KM_ZOR_AD[q.zorluk]||""}</em>`:""}</header>
-      ${metin ? `<p class="szqt dfmetin">${szInline(d.soru)}</p>${d.siklar && typeof d.siklar==="object" ? `<div class="szqo">${Object.keys(d.siklar).map(k => `<span><b>${esc(k)})</b> ${esc(d.siklar[k])}</span>`).join("")}</div>` : ""}` : resim ? `<div class="dfimg ${F.src?"":"yuk"}"><img src="${resim}" alt="Soru" ${F.src?`data-act="sqac"`:""}></div>` : `<div class="dfimg bos">${icon("note")}</div>`}
-      ${q.not && !/^ZEK AI ile çözdüm/.test(q.not) ? `<p class="dfnot">${esc(q.not)}</p>` : ""}${q.kocNot ? `<p class="dfnot koc"><b>Zekeriya Hoca'nın notu:</b> ${esc(q.kocNot)}</p>` : ""}
+      ${metin ? `<p class="szqt dfmetin">${szInline(d.soru)}</p>${d.siklar && typeof d.siklar==="object" ? `<div class="szqo">${Object.keys(d.siklar).map(k => `<span><b>${esc(k)})</b> ${esc(d.siklar[k])}</span>`).join("")}</div>` : ""}` : resim ? `<div class="dfimg ${F.src?"":"yuk"}"><img src="${resim}" alt="Soru" ${F.src?`data-act="sqac"`:""}></div>` : q.fotosuz ? `<div class="dfyer"><small>Soruyu kitabından aç</small><b>${esc(q.not)}</b></div>` : `<div class="dfimg bos">${icon("note")}</div>`}
+      ${q.not && !q.fotosuz && !/^ZEK AI ile çözdüm/.test(q.not) ? `<p class="dfnot">${esc(q.not)}</p>` : ""}${q.kocNot ? `<p class="dfnot koc"><b>Zekeriya Hoca'nın notu:</b> ${esc(q.kocNot)}</p>` : ""}
       ${sik ? `<div class="dfopt" role="group" aria-label="Cevabını işaretle">${["A","B","C","D","E"].map(k => { const dg = String(d.cevap.sik).trim().toUpperCase().charAt(0); return `<button data-act="dfsec" data-v="${k}" aria-pressed="${DF.sec===k}" class="${DF.coz ? (k===dg?"ok":DF.sec===k?"yan":"") : ""}" ${DF.coz?"disabled":""}>${k}</button>`; }).join("")}</div>` : ""}
       <footer><span>${durum}</span></footer></article>
     ${DF.coz ? `<article class="dfs dfc"><header><b>Çözüm</b></header>${dfCozum(id, q)}</article>` : ""}</div>
@@ -5241,26 +5241,27 @@ function openSheet(kind, el){
     return sheet(`<h3>Deneme takvimi</h3><p class="muted small" style="margin:0">Türkiye geneli denemeler${s?" ve yazılıların":""}. Tarihler yayınevlerinin açıkladığı programlardan; değişebilir.</p><div class="tkl" style="max-height:60vh;overflow:auto">${L.map(takvimSatir).join("") || `<div class="empty">Yaklaşan deneme yok.</div>`}</div><div class="acts"><button type="button" class="btn pri" data-close>Kapat</button></div>`); }
   if(kind==="soruekle"){ S.sqDosya = null;
     return sheet(`<h3>Soru ekle</h3>
-      <div class="squp" id="sq-up"><span id="sq-prev">${icon("note")}<b>Sorunun fotoğrafını ekle</b><small>Sorunun tamamı görünsün</small></span></div>
+      <div class="squp" id="sq-up"><span id="sq-prev">${icon("note")}<b>Sorunun fotoğrafını ekle</b><small id="sq-fs">Sorunun tamamı görünsün</small></span></div>
       <div class="sqbtns"><label class="btn pri">📷 Kamerayı aç<input type="file" accept="image/*" capture="environment" id="sq-cam" hidden></label><label class="btn">🖼️ Galeriden seç<input type="file" accept="image/*" id="sq-file" hidden></label></div>
-      <div class="two"><label class="f">Ders<select name="ders" id="sq-ders">${cfg().hedefDers.map(d=>`<option>${esc(d)}</option>`).join("")}<option>Diğer</option></select></label>
+      <div class="two"><label class="f">Ders<select name="ders" id="sq-ders">${cfg().hedefDers.map(d=>`<option>${esc(d)}</option>`).join("")}${KAMP() && !cfg().hedefDers.includes("Paragraf") ? "<option>Paragraf</option>" : ""}<option>Diğer</option></select></label>
       <label class="f">Konu <span class="faint" style="font-weight:500">· isteğe bağlı</span><input type="text" name="konu" id="sq-konu" list="sq-kl" placeholder="ör. Türev"></label></div>
       <datalist id="sq-kl">${[...new Set(dersSubs(s, cfg().hedefDers[0]).flatMap(x=>x.t))].map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
-      <label class="f">Not <span class="faint" style="font-weight:500">· isteğe bağlı</span><input type="text" name="not" id="sq-not" placeholder="ör. 3D deneme 12. soru, şıkları anlamadım"></label>
+      <label class="f"><span id="sq-nl">Not <span class="faint" style="font-weight:500">· isteğe bağlı</span></span><input type="text" name="not" id="sq-not" placeholder="ör. 3D deneme 12. soru, şıkları anlamadım"></label>
       ${`<div class="f"><span>Bu soru senin için</span><div class="seg kmzorseg">${["zor","orta","kolay"].map(z=>`<label><input type="radio" name="zorluk" value="${z}" ${z==="zor"?"checked":""}><span>${KM_ZOR_AD[z]}</span></label>`).join("")}</div><small class="faint">Zor: ${dfZorYazi("zor")} · Orta: ${dfZorYazi("orta")} · Kolay: ${dfZorYazi("kolay")} tekrar sorarım</small></div>`}
       <div class="err" id="serr"></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri" id="sq-kaydet">Kaydet</button></div>`,
-    async (fd, form)=>{ if(!S.sqDosya) return sheetErr("Önce sorunun fotoğrafını ekle."); const bt = $("#sq-kaydet"); bt.disabled = true; bt.textContent = "Yükleniyor…";
-      try{ const [buyuk, kucuk] = await Promise.all([resimKucult(S.sqDosya, 1280, 420000), resimKucult(S.sqDosya, 260, 40000)]); const id = uid(), me = S.me;
-        await setDoc(doc(fdb,"soruFoto",id), {sid:me, data:buyuk});
-        const q = {sid:me, ders:fd.get("ders"), konu:String(fd.get("konu")||"").trim(), not:String(fd.get("not")||"").trim(), at:nowISO(), durum:"bekliyor", thumb:kucuk, ...kmTekrarAlan(KM_TEKRAR[fd.get("zorluk")] ? fd.get("zorluk") : "zor", today())};
+    async (fd, form)=>{ const fotosuz = !S.sqDosya && KAMP() && fd.get("ders")==="Paragraf"; /* kampta paragraf: fotoğraf isteğe bağlı (koç, 22 Aralık 2026) */
+      if(!S.sqDosya && !fotosuz) return sheetErr("Önce sorunun fotoğrafını ekle."); if(fotosuz && !String(fd.get("not")||"").trim()) return sheetErr("Fotoğraf eklemiyorsan hangi soru olduğunu yaz: kitap, sayfa ve soru numarası."); const bt = $("#sq-kaydet"); bt.disabled = true; bt.textContent = "Yükleniyor…";
+      try{ const [buyuk, kucuk] = fotosuz ? ["", ""] : await Promise.all([resimKucult(S.sqDosya, 1280, 420000), resimKucult(S.sqDosya, 260, 40000)]); const id = uid(), me = S.me;
+        if(!fotosuz) await setDoc(doc(fdb,"soruFoto",id), {sid:me, data:buyuk});
+        const q = {sid:me, ders:fd.get("ders"), konu:String(fd.get("konu")||"").trim(), not:String(fd.get("not")||"").trim(), at:nowISO(), durum:"bekliyor", thumb:kucuk, ...(fotosuz ? {fotosuz:true} : {}), ...kmTekrarAlan(KM_TEKRAR[fd.get("zorluk")] ? fd.get("zorluk") : "zor", today())};
         await setDoc(doc(fdb,"sorular",id), q); S.sorular.set(id, q); closeSheet(); render(); toast(`Hata defterine eklendi · ${trDate(q.tekrarTarih)} tarihinde tekrar soracağım`); }
       catch(e){ bt.disabled = false; bt.textContent = "Kaydet"; sheetErr("Yüklenemedi: " + (e.message||e)); } }); }
   if(kind==="soru"){ const id = el.dataset.id, q = S.sorular.get(id); if(!q) return;
     if(!A()){ if(el.dataset.don==="blok" && KM_BLOK_HD.includes(id)) return dfAc(KM_BLOK_HD, KM_BLOK_HD.indexOf(id), "blok"); const B = dfBugun().map(x => x[0]), k = B.indexOf(id); return k >= 0 ? dfAc(B, k, "bugun") : dfAc([id], 0); } /* öğrenci: soru defterde açılır */
     setTimeout(async ()=>{ try{ const r = await getDoc(doc(fdb,"soruFoto",id)); const im = $("#sq-big"); if(im && r.exists()){ im.src = r.data().data; im.closest(".sqbig").classList.add("ok"); } }catch(e){ const im = $("#sq-big"); if(im) im.alt = "Resim yüklenemedi"; } }, 0);
     return sheet(`<h3>${esc(q.ders||"Soru")}${q.konu?` · ${esc(q.konu)}`:""}</h3>
-      <div class="sqbig"><img id="sq-big" src="${q.thumb||""}" alt="Soru" data-act="sqac"></div>
-      <p class="faint small" style="margin:-4px 0 0">${trDate((q.at||"").slice(0,10))} eklendi${q.durum==="cozuldu"&&q.cozAt?` · ${trDate(q.cozAt.slice(0,10))} çözüldü`:""} · büyütmek için resme dokun</p>
+      ${q.fotosuz ? "" : `<div class="sqbig"><img id="sq-big" src="${q.thumb||""}" alt="Soru" data-act="sqac"></div>`}
+      <p class="faint small" style="margin:-4px 0 0">${trDate((q.at||"").slice(0,10))} eklendi${q.durum==="cozuldu"&&q.cozAt?` · ${trDate(q.cozAt.slice(0,10))} çözüldü`:""}${q.fotosuz ? " · fotoğrafsız" : " · büyütmek için resme dokun"}</p>
       ${q.zekId || q.tekrarGunler ? `<div class="sqtekrar">${q.durum==="cozuldu" ? `<span>✓ Tekrarlar tamamlandı</span>` : q.tekrarTarih ? `<span>🔁 ${q.tekrarTarih<=today() ? "<b>Bugün tekrar günü</b>" : `Sonraki tekrar: <b>${trDate(q.tekrarTarih)}</b>`} · ${(q.tekrarAsama||0)+1}/${tGun(q).length}${q.zorluk ? ` · ${KM_ZOR_AD[q.zorluk]||""}` : ""}</span>` : ""}
         ${!A() && tekrarGunu(q) ? `<p class="small" style="margin:6px 0">Önce bu soruyu kendin çöz. Sonra çözüme bakıp sonucunu işaretle.</p><div class="pills"><button class="btn sm pri" data-act="sqtekrar" data-id="${id}" data-v="1">${icon("check","xs")} Çözebildim</button><button class="btn sm" data-act="sqtekrar" data-id="${id}" data-v="0">Yine yapamadım</button></div>` : ""}
         ${q.zekId ? `<button class="btn sm full" data-act="szgac" data-v="${esc(q.zekId)}" data-don="sorular" style="margin-top:8px">${zkGoster() ? "ZEK AI çözümünü gör" : "Çözümü gör"}</button>` : ""}</div>` : ""}
@@ -5834,7 +5835,9 @@ document.addEventListener("change", e=>{
   if(t.dataset && t.dataset.krel!=null && KR && KR.denemeler){ const x = KR.denemeler[+t.dataset.krel]; if(x){ x.elle[+t.dataset.j] = t.value; } return; }
   if(t.dataset && t.dataset.krsec!=null && KR && KR.denemeler){ const x = KR.denemeler[+t.dataset.krsec]; if(x){ x.sec = t.checked; t.closest(".krn")?.classList.toggle("on", t.checked); } return; }
   if((t.id==="sq-file" || t.id==="sq-cam") && t.files && t.files[0]){ S.sqDosya = t.files[0]; const pv = $("#sq-prev"); if(pv) pv.innerHTML = `<img src="${URL.createObjectURL(t.files[0])}" alt="">`; return; }
-  if(t.id==="sq-ders"){ const dl = $("#sq-kl"); if(dl) dl.innerHTML = [...new Set(dersSubs(st(), t.value).flatMap(x=>x.t))].map(n=>`<option value="${esc(n)}">`).join(""); return; }
+  if(t.id==="sq-ders"){ const pr = KAMP() && t.value==="Paragraf", f = $("#sq-fs"), nl = $("#sq-nl"), nt = $("#sq-not"); if(f) f.textContent = pr ? "Paragrafta isteğe bağlı" : "Sorunun tamamı görünsün";
+    if(nl) nl.innerHTML = pr ? `Hangi soru? <span class="faint" style="font-weight:500">· fotoğraf eklemezsen yaz</span>` : `Not <span class="faint" style="font-weight:500">· isteğe bağlı</span>`; if(nt) nt.placeholder = pr ? "ör. Paragrafın Ritmi, sayfa 42, 7. soru" : "ör. 3D deneme 12. soru, şıkları anlamadım"; sheetErr("");
+    const dl = $("#sq-kl"); if(dl) dl.innerHTML = [...new Set(dersSubs(st(), t.value).flatMap(x=>x.t))].map(n=>`<option value="${esc(n)}">`).join(""); return; }
   if(A() && t.closest && t.closest("#settingsPage")){ if(onSetting(t,true) && (t.dataset.curt!=null || t.dataset.cur!=null)) keepSettingsOpen(); return; }
   if(t.id==="go-kim"){ const yeni = !t.value; const aw=$("#go-adw"), tw=$("#go-tekw"); if(aw) aw.hidden = !yeni; if(tw) tw.hidden = yeni; $("#go-sure").value = String(yeni?SURE_ILK:SURE_SEANS); $("#go-tur").value = yeni?"ilk":"seans"; return; }
   if(t.id==="go-tur"){ $("#go-sure").value = String(t.value==="ilk"?SURE_ILK:SURE_SEANS); return; }
