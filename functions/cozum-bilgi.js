@@ -31,9 +31,12 @@
    kuvvetli sayı sayma, öğrenci yanlış dedi ama model doğruydu) üzerine cümle yerleştirme, köklü sayı sıralama ve Lewis
    kuralları. Soru havuzunda yeni commit yoktu. Yer için turkce-beceri.js'de bulunan paragraf/yazım tekrarları kısaltıldı.
    İki günde bir çalışan "Zek AI çözüm eğitimi" görevi bu dosyayı soru havuzundan ve gerçek hatalardan günceller.
+   23 Aralık 2026: 1 yeni gerçek hata (TYT kimya sabit oranlar, eşit Y içeren bileşik kütleleri; anahtar uyuşmadı,
+   görsel 108×240 piksel, formül alt indisleri okunamıyordu, model emin=false dedi) üzerine sabit oran kuralı ve
+   "alt indis okunamıyorsa emin=false" eki. Soru havuzunda yeni commit yoktu. Yer için Lewis ve fotoelektrik maddeleri kısaltıldı.
    KURAL: 2026 TYT sınav seti (kör test seti) bu dosyaya örnek olarak GİRMEZ. Soru metni kopyalanmaz, yalnız kural yazılır. */
 export const KAYNAK_COMMIT = "616613bc0a977b0a9d8d5e763f620694875e1a98";
-export const GUNCELLEME = "2026-12-19";
+export const GUNCELLEME = "2026-12-23";
 
 export const COZUM_BILGI = `ÇÖZÜM BECERİLERİ (her soruda uygula):
 
@@ -41,7 +44,7 @@ GENEL
 - Önce soru kökünü oku ve olumsuz/özel ifadeyi işaretle: "değildir, yoktur, söylenemez, ulaşılamaz, değinilmemiştir, yanlıştır, en az, en çok, kesinlikle, olabilir". Olumsuz kökte YANLIŞ olanı ararsın.
 - Öncüllü sorularda (I, II, III) her öncülü ayrı ayrı doğru/yanlış diye değerlendir; "hangileri" sorusunda doğru olanların hepsi seçilir.
 - Cevabı her koşula geri koyarak sına; en güçlü rakip şıkkın neden elendiğini bil. Hesap hiçbir şıkka uymuyorsa okuduğun değerleri baştan oku, zorla uydurma. Sonda istenene dön (parça mı bütün mü).
-- Seçtiğin şıkkı parçadaki bir cümleye, kurala ya da hesaba dayandıramıyorsan, iki şık arasında kaldıysan ya da belirleyici bir değeri (tablo hücresi, üs) net okuyamadıysan emin=false yap.
+- Seçtiğin şıkkı parçadaki bir cümleye, kurala ya da hesaba dayandıramıyorsan, iki şık arasında kaldıysan ya da belirleyici bir değeri (tablo hücresi, üs, formüldeki alt indis) net okuyamadıysan emin=false yap.
 
 TÜRKÇE · PARAGRAF
 - Her şıkkı parçadaki bir dayanak cümlesiyle eşleştir. "Çıkarılabilir / ulaşılabilir / söylenebilir": parçada açıkça yazan ya da ondan zorunlu olarak çıkan bilgi. Yorum, genel doğru bilgi ya da parçadan fazlası yanlıştır. Doğru şık çoğu zaman parçadaki bir cümlenin başka sözcüklerle söylenmiş hâlidir.
@@ -52,8 +55,8 @@ TÜRKÇE · PARAGRAF
 - Konu ve başlık: parçanın tamamını karşılamalı; tek örneğe dayanan (dar) ya da parçayı aşan (geniş) şık yanlıştır.
 - Boşluk doldurma: giriş cümlesi öncüle bağlanan sözcük (bu, ancak, söz konusu) taşımaz; ortadaki cümle önceki ve sonraki cümleye bağlanmalı; son cümle sonuçtur, yeni örnek sona gelmez.
 - Cümle yerleştirme: "X numaralı cümleden önce getirilebilir" = X − 1 ile X arasına girer ("sonra" ise X ile X + 1 arasına). Cümleyi her aday yere koyup iki yönü sına: göndermesi (bu, o, söz konusu + ad) hemen önceki cümlede adı geçen kavrama dayanmalı, ardından gelen cümle de ona bağlanmalı. İki yer de uyuyorsa emin=false.
-- Akışı bozan cümle: odağı belirle; aynı anahtar sözcüğü taşısa da odaktan sapan cümle akışı bozar. Adayı çıkarınca kalanlar daha sıkı bağlanıyorsa odur.
 - Yeni nesil: iki konuşmacıda görüşün sahibini karıştırma.
+- Akışı bozan cümle: odağı belirle; aynı anahtar sözcüğü taşısa da odaktan sapan cümle akışı bozar. Adayı çıkarınca kalanlar daha sıkı bağlanıyorsa odur.
 
 TÜRKÇE · CÜMLE VE SÖZCÜK ANLAMI
 - Sözcükte ve sözde anlam: anlamı parçanın kendi açıklamasından çıkar (yanındaki karşıtlık ve nitelemeler). Sözcüğün en yaygın anlamına ya da çağrışımına göre seçme ("yalın" bağlamda "yüzeysel" olabilir, "süssüz" değil).
@@ -86,7 +89,7 @@ SOSYAL
 
 MATEMATİK
 - İstatistik: ortanca = SIRALANMIŞ verinin ortası (çift sayıda veride ortadaki ikisinin ortalaması); tepe değer = en sık; açıklık = en büyük − en küçük; birleşik ortalama = toplamların toplamı / toplam kişi (ortalamaların ortalaması değil).
-- Grafikte her eksen ölçeğini ayrı oku; "kaç katı", "yüzde kaç arttı", "ne kadar arttı" farklıdır. Birimleri eşitle (dk-sa, cm-m).
+- Grafikte her eksen ölçeğini ayrı oku; "kaç katı", "yüzde kaç arttı", "ne kadar arttı" farklıdır. Birimleri eşitle.
 - Köklü sayı sıralama: kareleyerek (a√b = √(a²b)) ya da yaklaşık değerle (√2 ≈ 1,41; √3 ≈ 1,73; √5 ≈ 2,24) karşılaştır. Tek bir +/− işareti sıralamayı değiştirir; görselde işareti ya da sayıyı net okuyamadıysan emin=false.
 - Çarpanlara ayırmada önce ortak çarpanı (katsayı dahil) al, sonra iki kare farkı ya da tam kare; çarpıp ilk ifadeyi verdiğini sına.
 
@@ -112,14 +115,15 @@ FEN
 - Grafikte eğim ve alan: konum-zaman eğimi hız, hız-zaman eğimi ivme, hız-zaman alanı yer değiştirme (eksen altı ters yön).
 - Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan. Bağlı cisimlerde a = Fnet / toplam kütle; bir bağdaki gerilme = bağın kuvvetten uzak tarafındaki cisimlerin kütlesi × a.
 - Kaldırma kuvveti = sıvıya batan hacim · d(sıvı) · g; cismin kendi özkütlesine bağlı değildir. Eşit hacimli, tamamen batmış cisimlerde eşittir. Yüzende ağırlığa eşit ve eşit hacimli batmış cisimdekinden azdır; dibe batanda ağırlıktan küçüktür.
-- Lewis yapısı: her nokta çifti ya da çizgi bir elektron çiftidir; ortaklanmamış elektronları tek tek say. CO₂ (O=C=O): iki ikili bağ, C'de ortaklanmamış çift yok, her O'da 2 çift (4 elektron); molekül doğrusal ve apolar, bağları polar.
+- Lewis yapısı: her nokta çifti ya da çizgi bir elektron çiftidir; ortaklanmamış elektronları tek tek say (CO₂: O=C=O, C'de ortaklanmamış çift yok, her O'da 2 çift).
+- Sabit oranlar: eşit Y içeren bileşiklerin kütlelerinde formülleri aynı Y sayısına genişlet; Y başına X'i fazla olan ağırdır.
 - Deneyde bir etkenin etkisi yalnız o etkenin farklı olduğu düzenekler karşılaştırılarak yorumlanır. Enzim aktivasyon enerjisini düşürür, harcanmaz.
 - Kalıtım: erkek X'ini anneden alır (hasta oğlu olan sağlıklı anne taşıyıcıdır); hasta ebeveynlerden sağlıklı çocuk → özellik baskın.
 
 AYT FİZİK · KİMYA · BİYOLOJİ
 - Atışta hız vektörünün açısı tanα = |vy| / vx'tir, konum oranı değildir. Patlama ve çarpışma anında momentum korunur; esnek olmayan çarpışmada kinetik enerji korunmaz, sonraki yükselmede mekanik enerji korunur.
 - Sığaç üreteçten ayrılınca yük (q), bağlıyken gerilim (V) sabittir; seri sığaçlarda yük ortaktır.
-- Fotoelektrik: frekans artınca kinetik enerji ve durdurma gerilimi artar; akımı foton sayısı (ışık şiddeti) belirler. Foton enerjisi dalga boyuyla ters orantılıdır.
+- Fotoelektrik: frekans artınca kinetik enerji ve durdurma gerilimi artar; akımı foton sayısı (ışık şiddeti) belirler.
 - Girişim: eş fazlı kaynaklarda yol farkı nλ ise aydınlık/karın, (n + ½)λ ise karanlık/düğüm; zıt fazlı kaynaklarda tersidir.
 - Gaz karışımında basınç ya da hacim değil mol sayısı toplanır; su üstünde toplanan gazda buhar basıncını çıkar. Hız denklemi yavaş basamağın girenlerinden yazılır. Katalizör ΔH'yi ve denge konumunu değiştirmez; denge sabiti yalnız sıcaklıkla değişir. Donma-kaynama noktasında i × m karşılaştır.
 - Biyoloji deney ve grafiklerinde yalnız verinin desteklediği sonucu seç; "yalnızca, hiçbir zaman" diyen genelleme çoğu zaman veriyi aşar. Uyarı şiddeti impulsun büyüklüğünü değil sıklığını artırır; eşik altı uyarı impuls oluşturmaz. Brüt üretim = net üretim + solunum.
