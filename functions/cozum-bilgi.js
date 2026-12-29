@@ -39,9 +39,12 @@
    güç, çembersel harekette tam tur, zayıf asit pH kuralları ve "kenarda kesik sayı → emin=false" eki. Kör çözümde Haiku'nun
    "emir kipi dilek kipidir" bilgisini bilmediği görüldü, kip maddesi eklendi. Soru havuzunda yeni commit yoktu.
    Yer için turkce-beceri.js ile çakışan kesme, virgül, ses olayı, anlatım bozukluğu, neden-amaç maddeleri kısaltıldı.
+   29 Aralık 2026: 1 yeni gerçek hata (TYT kimya iyonik bağ, X 2-8-2 / Y 2-7 öncüllü; anahtar uyuşmadı, görsel 240×180 piksel ve
+   yan dönmüş, güçlü model emin=false ile D dedi, anahtar C) üzerine bağ türü / yük denkliği / iyonik bileşiğin katıyken iletmemesi
+   kuralı. Soru havuzunda yeni commit yoktu. Yer için ısı, benzerlik, karmaşık sayı, türev, çarpışma, üretim maddeleri kısaltıldı.
    KURAL: 2026 TYT sınav seti (kör test seti) bu dosyaya örnek olarak GİRMEZ. Soru metni kopyalanmaz, yalnız kural yazılır. */
 export const KAYNAK_COMMIT = "616613bc0a977b0a9d8d5e763f620694875e1a98";
-export const GUNCELLEME = "2026-12-27";
+export const GUNCELLEME = "2026-12-29";
 
 export const COZUM_BILGI = `ÇÖZÜM BECERİLERİ (her soruda uygula):
 
@@ -102,35 +105,36 @@ AYT MATEMATİK
 - Bulduğun kökü tanım koşuluna sok (log: taban > 0, ≠ 1, içi > 0; kareleme yabancı kök üretir; uzunluk pozitif).
 - Eşitsizlik: payda kökü çözüme girmez; çift katlı kökte işaret değişmez; negatifle çarpınca yön döner. "Her x için ax² + bx + c > 0" → a > 0, Δ < 0 ("≥ 0" ise Δ ≤ 0).
 - Limit sağ-sol limit eşitliğine bağlıdır, f(a)'ya değil; süreklilik = limit = f(a). Payda sıfırken limit sonluysa pay da sıfırdır.
-- Türev: kırılma, kopukluk, dikey teğette türev yok. f′ işaret değiştirmiyorsa ekstremum yok. Mutlak uç değerde aralığın uçlarını da hesapla. Normal eğimi = −1/(teğet eğimi). Parçalı fonksiyonda türevlilik: süreklilik + sağ-sol türev eşitliği.
+- Türev: kırılma, kopukluk, dikey teğette türev yok. f′ işaret değiştirmiyorsa ekstremum yok. Mutlak uç değerde aralığın uçlarını da hesapla. Parçalı fonksiyonda türevlilik: süreklilik + sağ-sol türev eşitliği.
 - İntegral: eksen altı integralde negatiftir; alan için kesişimlerde böl, üst − alt al; yol = ∫|v|. Değişken değiştirince sınırları da değiştir; [∫ₐ^g(x) f(t)dt]′ = f(g(x))·g′(x).
-- Sayma/olasılık: "en az bir" → 1 − hiç; iadesiz çekimde paydayı güncelle; dairesel dizilişte (n − 1)!; ortak durumu iki kez sayma.
-- Üstel eşitlik zinciri: aˣ = b ise x = logₐb; logₐb · log_b c = logₐc. f⁻¹(b) = a ⇔ f(a) = b. Bileşkede önce içteki değeri bul. iⁿ 4'lü döngü, (1 + i)² = 2i.
+- Sayma/olasılık: "en az bir" → 1 − hiç; iadesiz çekimde paydayı güncelle; ortak durumu iki kez sayma.
+- Üstel eşitlik zinciri: aˣ = b ise x = logₐb; logₐb · log_b c = logₐc. f⁻¹(b) = a ⇔ f(a) = b. Bileşkede önce içteki değeri bul.
 
 GEOMETRİ
 - Şekil ölçekli değildir; yalnız yazılı değer ve işaretleri kullan. Yamukta yükseklik tabanlara dik uzaklıktır, yan kenar değildir.
-- Üçgen eşitsizliği |b − c| < a < b + c, uçlar dahil değil. Benzerlikte eşit açıların köşelerini aynı sırayla yaz (ADE ∼ ACB olabilir), oranı eşit açıların karşısındaki kenarlarla kur; alan oranı = (benzerlik oranı)².
+- Üçgen eşitsizliği |b − c| < a < b + c, uçlar dahil değil. Benzerlikte eşit açıların köşelerini aynı sırayla yaz, oranı eşit açıların karşısındaki kenarlarla kur; alan oranı = (benzerlik oranı)².
 - İç açıortay karşı kenarı komşu kenarlar oranında böler. Çevre açı gördüğü yayın yarısıdır.
 - Düzgün n-gen iç açısı (n − 2)·180°/n (beşgen 108°). Ortak kenara kurulu kare ya da eşkenar üçgende ortak köşedeki açı, iç açıların farkı (içe kurulu) ya da toplamıdır; eş kenarlar ikizkenar üçgen kurar.
 
 FEN
-- "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir ama yavaşlıyor olabilir; kuvvetler dengeliyse ivme sıfırdır, cisim durur ya da sabit hızla gider. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez; ortalama kinetik enerji yalnızca sıcaklığa bağlıdır.
-- Isı sığası C = Q/ΔT = m·c (kütleye bağlı); öz ısı c = Q/(m·ΔT) maddeye özgü. Her cisim için Q/ΔT'yi ayrı yaz; aynı ısıyla az ısınanın sığası büyüktür.
+- "Kesinlikle doğrudur": her olası durumda doğru olmalı. "Doğru olabilir": en az bir durumda mümkün olması yeter. Net kuvvet sıfır değilse cisim kesinlikle ivmelidir ama yavaşlıyor olabilir; kuvvetler dengeliyse ivme sıfırdır, cisim durur ya da sabit hızla gider. Hal değişimi sırasında ısı alan maddenin sıcaklığı değişmez.
+- Isı sığası C = Q/ΔT = m·c (kütleye bağlı); öz ısı c = Q/(m·ΔT) maddeye özgü. Aynı ısıyla az ısınanın sığası büyüktür.
 - Dokunmayla elektriklenmede toplam yük korunur, sığalarla orantılı paylaşılır; etkiyle elektriklenmede yaklaştırılan cismin yükü değişmez.
 - Grafikte eğim ve alan: konum-zaman eğimi hız, hız-zaman eğimi ivme, hız-zaman alanı yer değiştirme (eksen altı ters yön); kuvvet-yol alanı iş = ΔEk. Net kuvvet azalsa da yönü değişmedikçe cisim hızlanır; net kuvvet sıfırsa sabit hızla gider, durmaz. Güç = F·v; sabit kuvvetle hızlanan cismin gücü artar.
 - Düzgün çembersel harekette yol = v·t'yi çevreye (2πr) böl, tam turları at; kalan yayı nokta aralığıyla eşleştir, yönü hız vektöründen al.
 - Basınç ve kuvvette kütleyi değil ağırlığı (mg) kullan. Bağlı cisimlerde a = Fnet / toplam kütle; bir bağdaki gerilme = bağın kuvvetten uzak tarafındaki cisimlerin kütlesi × a.
 - Kaldırma kuvveti = sıvıya batan hacim · d(sıvı) · g; cismin kendi özkütlesine bağlı değildir. Eşit hacimli, tamamen batmış cisimlerde eşittir. Yüzende ağırlığa eşit ve eşit hacimli batmış cisimdekinden azdır; dibe batanda ağırlıktan küçüktür.
 - Lewis yapısında her nokta çifti ya da çizgi bir elektron çiftidir; ortaklanmamış çiftleri tek tek say.
+- Bağ türü: son katmanda 1-3 elektron metal (H, He, B hariç), 5-7 elektron ametal. Metal + ametal → elektron alışverişi, iyonik bağ; formül yük denkliğiyle (X²⁺, Y⁻ → XY₂). İyonik bileşik oda koşulunda katıdır, katıyken elektrik iletmez; sıvısı ve sulu çözeltisi iletir.
 - Sabit oranlar: eşit Y içeren bileşiklerin kütlelerinde formülleri aynı Y sayısına genişlet; Y başına X'i fazla olan ağırdır.
 - Deneyde bir etkenin etkisi yalnız o etkenin farklı olduğu düzenekler karşılaştırılarak yorumlanır. Enzim aktivasyon enerjisini düşürür, harcanmaz.
 - Kalıtım: erkek X'ini anneden alır (hasta oğlu olan sağlıklı anne taşıyıcıdır); hasta ebeveynlerden sağlıklı çocuk → baskın.
 
 AYT FİZİK · KİMYA · BİYOLOJİ
-- Atışta hız vektörünün açısı tanα = |vy| / vx'tir, konum oranı değildir. Patlama ve çarpışma anında momentum korunur; esnek olmayan çarpışmada kinetik enerji korunmaz, sonraki yükselmede mekanik enerji korunur.
+- Atışta hız vektörünün açısı tanα = |vy| / vx'tir, konum oranı değildir. Patlama ve çarpışma anında momentum korunur; esnek olmayan çarpışmada kinetik enerji korunmaz.
 - Sığaç üreteçten ayrılınca yük (q), bağlıyken gerilim (V) sabittir; seri sığaçlarda yük ortaktır.
 - Fotoelektrik: frekans artınca kinetik enerji ve durdurma gerilimi artar; akımı foton sayısı (ışık şiddeti) belirler.
 - Girişim: eş fazlı kaynaklarda yol farkı nλ ise aydınlık/karın, (n + ½)λ ise karanlık/düğüm; zıt fazlı kaynaklarda tersidir.
 - Gaz karışımında basınç ya da hacim değil mol sayısı toplanır; su üstünde toplanan gazda buhar basıncını çıkar. Hız denklemi yavaş basamağın girenlerinden yazılır. Katalizör ΔH'yi ve denge konumunu değiştirmez; denge sabiti yalnız sıcaklıkla değişir. Donma-kaynama noktasında i × m karşılaştır. Zayıf asitte [H⁺] = √(Ka·C), pH = −log[H⁺].
-- Biyoloji deney ve grafiklerinde yalnız verinin desteklediği sonucu seç; "yalnızca, hiçbir zaman" diyen genelleme çoğu zaman veriyi aşar. Uyarı şiddeti impulsun büyüklüğünü değil sıklığını artırır; eşik altı uyarı impuls oluşturmaz. Brüt üretim = net üretim + solunum.
+- Biyoloji deney ve grafiklerinde yalnız verinin desteklediği sonucu seç; "yalnızca, hiçbir zaman" diyen genelleme çoğu zaman veriyi aşar. Uyarı şiddeti impulsun büyüklüğünü değil sıklığını artırır; eşik altı uyarı impuls oluşturmaz.
 `;
