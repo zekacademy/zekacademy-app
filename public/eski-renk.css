@@ -6,6 +6,8 @@
 .dfdh b{color:var(--c)}
 .dfno button{border:1.5px solid var(--line)}
 .dfs header em{background:var(--surface);color:var(--c)}
+.dfrc::before{background:var(--line)}
+.dfrs .yan{background:var(--surface)}
 .htbtn{box-shadow:0 0 0 3px #FFD23F,0 12px 28px transparent}
 .ktno{background:transparent}
 .kmdesk{background:linear-gradient(135deg,var(--surface),var(--surface))}
