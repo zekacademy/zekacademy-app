@@ -110,7 +110,8 @@ jobs:
     name: Eski iPhone (iOS 15) açılış testi
     needs: kontrol
     if: needs.kontrol.outputs.atla != 'true'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.22.2-focal # Safari 15.4 hazır kurulu; yeni Ubuntu'ya kurulamıyor
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -119,11 +120,12 @@ jobs:
           node-version: 20
       - name: Safari 15.4 motoru
         env:
-          PLAYWRIGHT_DOWNLOAD_HOST: https://cdn.playwright.dev/dbazure/download/playwright
-        run: |
-          npm install --no-save --no-audit --no-fund playwright@1.22.2 pdf-lib@1.17.1
-          npx playwright install --with-deps webkit
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm install --no-save --no-audit --no-fund playwright@1.22.2 pdf-lib@1.17.1
       - name: Uygulama eski iPhone'da açılıyor mu
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          HOME: /root
         run: node tests/e2e/eski.mjs webkit
 
   yayin:
