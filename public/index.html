@@ -19,10 +19,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Zekacademy">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preload" href="/yazi/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/yazi/jakarta-ext.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* Açılış hızı: uygulamanın dosyaları sırayla değil, hep birlikte insin (demo modunda kapalı). Eski telefonda yedek renkler yüklenir. */
+(function(){ function ekle(o){ var l=document.createElement("link"); for(var k in o) l.setAttribute(k,o[k]); document.head.appendChild(l); }
+  if(!(window.CSS&&CSS.supports&&CSS.supports("color","color-mix(in srgb,red 50%,blue)"))) document.addEventListener("DOMContentLoaded",function(){ ekle({rel:"stylesheet",href:"/eski-renk.css"}); });
+  var demo=/[?&]demo=1/.test(location.search); try{ demo=demo||(localStorage.getItem("zk-demo")==="1"&&!/[?&]demo=0/.test(location.search)); }catch(e){} if(demo) return;
+  var t=document.createElement("link").relList, mp=t&&t.supports&&t.supports("modulepreload"), V="https://www.gstatic.com/firebasejs/10.14.1/firebase-";
+  ["/app.js","/birlestir.js","/sayac-isle.js","/krono.js","/zek.js","/firebase-config.js",V+"app.js",V+"auth.js",V+"firestore.js",V+"messaging.js",V+"functions.js"].forEach(function(u){ ekle(mp?{rel:"modulepreload",href:u}:{rel:"preload",as:"script",crossorigin:"anonymous",href:u}); }); })();</script>
 <style>
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-display:swap;font-weight:200 800;src:url(/yazi/jakarta-latin.woff2) format("woff2");unicode-range:U+D,U+20-7E,U+A0-AC,U+AE-FF,U+131,U+152-153,U+1FA-1FB,U+22A-22D,U+2C6,U+2DA,U+2DC,U+300-304,U+308-30A,U+323,U+327,U+1E08-1E09,U+1E2E-1E2F,U+1E4C-1E4F,U+1EA0-1EA1,U+1EA4-1EAD,U+1EB8-1EB9,U+1EBE-1EC7,U+1ECC-1ECD,U+1ED0-1ED9,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-display:swap;font-weight:200 800;src:url(/yazi/jakarta-ext.woff2) format("woff2");unicode-range:U+D,U+20,U+A0,U+100-130,U+132-148,U+14A-151,U+154-17E,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1C4-1CC,U+1E6-1E7,U+1EA-1EB,U+1FA-21B,U+22A-22D,U+230-233,U+237,U+259,U+2C7,U+2DD,U+300-301,U+303-304,U+308-309,U+323,U+1E08-1E09,U+1E0C-1E0F,U+1E14-1E17,U+1E1C-1E1D,U+1E20-1E21,U+1E24-1E25,U+1E2A-1E2B,U+1E2E-1E2F,U+1E36-1E37,U+1E3A-1E3B,U+1E42-1E49,U+1E4C-1E53,U+1E5A-1E5B,U+1E5E-1E69,U+1E6C-1E6F,U+1E78-1E7B,U+1E80-1E85,U+1E8E-1E8F,U+1E92-1E93,U+1E97,U+1E9E,U+1EF2-1EF9,U+2020,U+20A1,U+20A3-20A4,U+20A6-20AB,U+20AD-20AE,U+20B1-20B5,U+20B8-20BA,U+20BC-20BF,U+2113}
 html{-webkit-text-size-adjust:100%}
 :root{--sab:env(safe-area-inset-bottom,0px)}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:var(--sab)}
@@ -77,7 +85,15 @@ img{max-width:100%}
 .dfno{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dfno button{width:44px;height:44px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));background:var(--surface);color:var(--fg);font:inherit;font-weight:700;cursor:pointer}.dfno .bug{background:#EA580C;border-color:#EA580C;color:#fff}.dfno .ok{background:var(--goods);border-color:transparent;color:var(--good)}.dfbn{display:block;margin:0 0 10px;color:var(--muted)}.dfc{scroll-margin-top:76px}
 .dfsy{font-weight:800;font-size:14px;color:var(--muted);white-space:nowrap}.dfyay{display:grid;gap:14px}.dfs{min-width:0;background:var(--surface);border-radius:6px 20px 20px 6px;border-left:6px solid var(--c);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:14px}
 .dfs header{display:flex;align-items:center;gap:12px}.dfs header div{flex:1;min-width:0;display:flex;flex-direction:column}.dfs header div span{font-size:13px;color:var(--muted)}.dfs header em{font-style:normal;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 13%,var(--surface));color:color-mix(in srgb,var(--c) 78%,var(--fg))}.dfsno{width:40px;height:40px;flex:none;border-radius:10px;background:var(--c);color:#fff;font-weight:800;font-size:18px;display:grid;place-items:center}
-.dfs footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.dfimg{border-radius:12px;overflow:hidden;background:var(--sunk);display:grid;place-items:center;min-height:140px}.dfimg img{display:block;width:100%;max-height:70vh;object-fit:contain;cursor:zoom-in}.dfimg.yuk img{filter:blur(4px)}.dfmetin{margin:0;color:var(--fg)}
+.dfs footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.dfimg{border-radius:12px;overflow:hidden;background:var(--sunk);display:grid;place-items:center;min-height:140px}.dfimg img{display:block;width:100%;max-height:70vh;object-fit:contain;cursor:zoom-in}.dfimg.yuk img{filter:blur(4px)}.dftk1{display:flex;align-items:center;gap:12px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:14px}.dftk1>span{font-size:26px;line-height:1}.dftk1 div{flex:1;min-width:0;display:flex;flex-direction:column}.dftk1 small{color:var(--muted);font-size:13px}
+.dftust{display:flex;align-items:center;gap:12px;justify-content:space-between}.dftl{display:grid;gap:14px}@media(min-width:900px){.dftl{grid-template-columns:1fr 1fr;align-items:start}}
+.dfts{min-width:0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;gap:12px;border:2px solid transparent}.dfts header{display:flex;align-items:center;gap:10px}.dfts header>span{width:34px;height:34px;border-radius:9px;background:#E11D48;color:#fff;font-weight:800;display:grid;place-items:center;flex:none}.dfts header b{flex:1;min-width:0}.dfts header em{font-style:normal;font-weight:800;font-size:13px}.dfts>img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#fff;cursor:pointer}
+.dfts.d{border-color:var(--good)}.dfts.d em{color:var(--good)}.dfts.y{border-color:#DC2626}.dfts.y em{color:#DC2626}.dfts.b em{color:var(--muted)}.dfts .link{align-self:flex-start}.dftk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dftk small{flex:1 1 100%;color:var(--muted)}.dftc{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.dftoz{display:flex;flex-direction:column;gap:12px;text-align:center}.dftoz p{margin:0}.dftoz div{display:flex;justify-content:space-around}.dftoz span{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}.dftoz span b{font-size:30px;line-height:1.1;color:var(--fg)}.dftoz .d b{color:var(--good)}.dftoz .y b{color:#DC2626}
+.dfnas{align-self:center;min-height:36px}.dfr{display:flex;flex-direction:column;gap:12px}.dfr h3,.dfr p,.dfr ul{margin:0}.dfr ul{padding-left:20px;display:grid;gap:6px}
+.dfryol{display:grid;gap:14px;padding:14px;border-radius:14px;background:var(--sunk)}.dfry{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px}.dfrc{position:relative;height:34px}.dfrc::before{content:"";position:absolute;left:0;right:0;top:16px;height:2px;background:color-mix(in srgb,#E11D48 35%,var(--line))}.dfrc i{position:absolute;top:0;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#E11D48;color:#fff;font-style:normal;font-weight:800;font-size:14px}
+.dfrt{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#EA580C;color:#fff;font-weight:800;font-size:13px}.dfrs{display:grid;gap:10px}.dfrs div{padding:12px 14px;border-radius:14px;display:grid;gap:2px}.dfrs .ok{background:var(--goods)}.dfrs .yan{background:color-mix(in srgb,#DC2626 12%,var(--surface))}.dfrs span{font-size:14px}
+.dfyer{padding:22px 16px;border-radius:12px;background:var(--sunk);display:flex;flex-direction:column;gap:4px;text-align:center}.dfyer small{color:var(--muted)}.dfyer b{font-size:18px;overflow-wrap:anywhere}.dfmetin{margin:0;color:var(--fg)}
 .dfnot{margin:0;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--sunk);overflow-wrap:anywhere}.dfnot.koc{background:var(--acs)}
 .dfopt{display:flex;justify-content:space-between;max-width:320px;width:100%;align-self:center}.dfopt button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:800;cursor:pointer}.dfopt [aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}.dfopt .ok{background:var(--good);border-color:var(--good);color:#fff}.dfopt .yan{background:#DC2626;border-color:#DC2626;color:#fff}
 .dfsn{display:block;font-size:13px;font-weight:700;margin-top:2px}.dfsn.ok{color:var(--good)}.dfsn.yan{color:#DC2626}.dfc .link{align-self:flex-start}.dfbos p{margin:4px 0 10px}
@@ -1566,6 +1582,7 @@ body.dersacik{overflow:hidden}
 </div>
 <style>
 #acilis{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 30%,#1FB257 0%,#14874A 45%,#0B5A30 100%);transition:opacity .45s ease,visibility .45s ease}
+#acyardim{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:999;max-width:460px;margin:0 auto;padding:18px;border-radius:20px;background:#fff;color:#14181F;box-shadow:0 18px 50px rgba(0,0,0,.28);font:500 15px/1.45 system-ui,-apple-system,sans-serif}#acyardim b{font-size:18px}#acyardim p{margin:6px 0 14px;color:#4A5261}#acyardim div{display:flex;gap:8px}#acyardim button{flex:1;min-height:46px;border:0;border-radius:14px;font:inherit;font-weight:700;background:#1E9E4A;color:#fff}#acyardim button+button{background:#EEF1F4;color:#14181F}#acyardim small{display:block;margin-top:12px;color:#7A8291;font-size:12px;overflow-wrap:anywhere}
 #acilis.bitti{opacity:0;visibility:hidden}
 .ac-in{display:flex;flex-direction:column;align-items:center;gap:14px;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .ac-logo{width:132px;height:132px;overflow:visible;filter:drop-shadow(0 18px 30px rgba(0,0,0,.25))}
@@ -2002,6 +2019,20 @@ body.animaz .ksah.on.gor .kbasA,body.animaz .ksah.on.gor .kgozS,body.animaz .ksa
 </script>
 <div id="root"><div style="min-height:80vh;display:grid;place-items:center;font-family:system-ui;color:#5E6573">Yükleniyor…</div></div>
 <div id="layer"></div>
+<script>/* Açılış yardımı: uygulama açılamazsa öğrenci boş ekranda kalmasın; nedenini ve ne yapacağını görsün (eski telefonda da çalışan sade kod) */
+(function(){ var hata="", hazir=false, kutu=null, t0=Date.now();
+  function yaz(m){ if(!hazir && !hata && m) hata=String(m).slice(0,160); }
+  window.addEventListener("error",function(e){ if(e.message){ yaz(e.message); if(/SyntaxError|unexpected|invalid regular/i.test(e.message)) setTimeout(goster,300); } else if(e.target&&e.target.tagName==="SCRIPT") yaz("Dosya inmedi: "+(e.target.src||"")); },true);
+  window.addEventListener("unhandledrejection",function(e){ yaz(e.reason&&(e.reason.message||e.reason)); });
+  window.zkHazir=function(){ hazir=true; if(kutu){ kutu.parentNode&&kutu.parentNode.removeChild(kutu); kutu=null; } };
+  function surum(){ var u=navigator.userAgent, m=u.match(/(?:iPhone|CPU) OS (\d+)[_.](\d+)/); if(m) return {ad:"iOS "+m[1]+"."+m[2],eski:+m[1]<15}; m=u.match(/Chrome\/(\d+)/); return m?{ad:"Chrome "+m[1],eski:+m[1]<90}:{ad:"",eski:false}; }
+  function goster(){ if(hazir||kutu) return; if(window.acilisBitir) window.acilisBitir(); var v=surum(), net=navigator.onLine===false; kutu=document.createElement("div"); kutu.id="acyardim";
+    kutu.innerHTML='<b>'+(net?"İnternet bağlantın yok":"Uygulama açılırken takıldı")+'</b><p>'+(net?"Bağlantını kontrol edip yeniden dene.":v.eski?"Telefonunun yazılımı eski ("+v.ad+"). Ayarlar \u2192 Genel \u2192 Yazılım Güncelleme bölümünden güncelle, sonra yeniden aç.":"İnternetin yavaş olabilir. Önce yeniden dene; yine açılmazsa hafızasız aç. Programın ve çalışmaların silinmez.")+'</p><div><button type="button" data-z="1">Yeniden dene</button><button type="button" data-z="2">Hafızasız aç</button></div><small></small>';
+    kutu.lastChild.textContent="Açılmazsa bu ekranın görüntüsünü gönder: "+(v.ad||"?")+" \u00b7 "+Math.round((Date.now()-t0)/1000)+" sn \u00b7 "+(hata||"yanıt yok");
+    kutu.onclick=function(e){ var z=e.target.getAttribute&&e.target.getAttribute("data-z"); if(z==="1") location.reload(); if(z==="2"){ try{ sessionStorage.setItem("zk-bellek","1"); }catch(x){} var bitti=function(){ location.reload(); }; setTimeout(bitti,2500); if(window.caches) caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }).then(bitti,bitti); else bitti(); } };
+    document.body.appendChild(kutu); }
+  setTimeout(goster,15000); })();
+</script>
 <noscript>Bu uygulama için JavaScript gerekli.</noscript>
 <script>/* Demo modu (?demo=1): gerçek Firebase yerine tarayıcı içi sahte veri; ?demo=0 ile çıkılır */
 (function(){ try{ var q = new URLSearchParams(location.search);

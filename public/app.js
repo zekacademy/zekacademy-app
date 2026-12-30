@@ -270,7 +270,8 @@ function blank(f){
 
 /* ---------- Depolama ve giriş (Firebase) ---------- */
 /* Uygulama hafızası: veriler telefonda saklanır, sonraki açılışta önce oradan gelir, sunucudan yalnız değişenler iner */
-function fsAc(){ try{ return initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }catch(e){ console.warn("yerel hafıza açılamadı", e); return getFirestore(fbApp); } }
+function fsAc(){ try{ if(sessionStorage.getItem("zk-bellek")==="1") return getFirestore(fbApp); }catch(e){} /* açılış yardımındaki "Hafızasız aç": telefonun hafızası takılıysa doğrudan sunucudan */
+  try{ return initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }catch(e){ console.warn("yerel hafıza açılamadı", e); return getFirestore(fbApp); } }
 const auth = getAuth(fbApp), fdb = fsAc();
 const COACH_EMAIL = "zekacademy@app.zekacademy.com";
 const EMAIL_DOMAIN = "app.zekacademy.com";
@@ -457,6 +458,8 @@ function surumYenile(){ if(!SURUM_YENI) return;
   const mesgul = ($("#layer") && $("#layer").innerHTML.trim()) || $("#svb") || KTGOR_KAPAT || dirty.size || Object.keys(bekleyen).length || SUNUCU_ISI > 0 || (document.activeElement && (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable)) || document.visibilityState !== "visible";
   if(mesgul){ setTimeout(surumYenile, 5000); return; } /* açık pencere, yazılmamış değişiklik ya da yazı yazılırken yenileme */
   location.reload(); }
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if(!e.data || e.data.zk!=="yeni-surum") return; /* zayıf internette son kopyayla açıldı, yenisi arkadan geldi */
+  try{ if(sessionStorage.getItem("zk-yenilendi")) return; sessionStorage.setItem("zk-yenilendi","1"); }catch(x){ return; } SURUM_YENI = true; surumYenile(); });
 surumBak(); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
 /* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
 async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = KOL()+"/"+S.me; if(dirty.has(key)) return;
@@ -630,16 +633,16 @@ function render(fromSnap){
   if(!S.role){
     if(!authResolved){ root.innerHTML = `<div class="auth"><div class="apanel" style="align-items:center;padding-top:30vh"><div class="lm" style="width:56px;height:56px;border-radius:16px">${LOGO}</div><p class="muted">Panelin açılıyor…</p></div></div>`; return; }
     if(fromSnap && $("#root .auth form") && root.contains(document.activeElement)){ const b = $("#root .auth form .btn.pri"); if(b && b.disabled){ b.disabled=false; b.textContent=b.dataset.label; } return; }
-    renderAuth(); if(window.acilisBitir) window.acilisBitir(); return;
+    renderAuth(); if(window.acilisBitir) window.acilisBitir(); if(window.zkHazir) window.zkHazir(); return;
   }
   if(!S.ready){ root.innerHTML = `<div class="auth"><div class="apanel" style="align-items:center;padding-top:30vh"><div class="lm" style="width:56px;height:56px;border-radius:16px">${LOGO}</div><p class="muted">Panelin açılıyor…</p></div></div>`; return; }
   if(S.role==="student" && !S.students.has(S.me)){ root.innerHTML = `<div class="auth"><div class="apanel" style="padding-top:20vh"><h2>Kaydın bulunamadı</h2><p class="muted">Hesabına ait öğrenci kaydı silinmiş olabilir. Koçunla iletişime geç.</p><button class="btn" data-act="logout">Çıkış yap</button></div></div>`; return; }
-  if(S.role==="student" && st().ilkSifre){ renderFirstPassword(); return; }
+  if(S.role==="student" && st().ilkSifre){ renderFirstPassword(); if(window.zkHazir) window.zkHazir(); return; }
   if(fromSnap && document.activeElement && root.contains(document.activeElement) && document.activeElement.matches("input[type=text],input[type=number],textarea,select")) return;
   if(fromSnap && [...root.querySelectorAll("audio")].some(a => !a.paused && !a.ended)) return; /* çalan sesli mesaj kesilmesin */
   const y = window.scrollY, acik = new Set([...root.querySelectorAll("details[data-key][open]")].map(d=>d.dataset.key));
   root.innerHTML = A() ? coachShell() : studentShell();
-  if(window.acilisBitir) window.acilisBitir();
+  if(window.acilisBitir) window.acilisBitir(); if(window.zkHazir) window.zkHazir();
   tlBoyut(root);
   if(acik.size) root.querySelectorAll("details[data-key]").forEach(d=>{ if(acik.has(d.dataset.key)) d.open = true; }); /* açık bölümler dokununca kapanmasın */
   const sayfa = [S.role, S.view, S.dtab, S.cur, S.gday, S.pmode, S.ex, S.mx, S.btab].join("|"); /* sayfa değişince hafif geçiş */
@@ -762,7 +765,7 @@ function studentShell(){
   if(S.tur==null && !s.tanitim && !S.turKapandi){ S.turListe = "tur"; S.tur = 0; }
   else if(S.tur==null && s.tanitim && s.yenilik!==YENILIK_SURUM && !S.turKapandi){ S.turListe = "yeni"; S.tur = 0; }
   if(S.tur!=null){ const ad = turListe()[S.tur]; if(ad && ad.view) S.view = ad.view; }
-  const pages = {home:sHome, mesaj:sMesaj, socoz:pSoruCoz, program:()=>pProgram(s,false), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), daha:sMore, cetele:()=>dersSayfa(s,"cetele"), kronometre:()=>pCalisma(s), grup:()=>pGrup(s), bildirim:sBell, sorular:()=>DF.acik ? pDefter(s) : dersSayfa(s,"sorular"), videolar:()=>dersSayfa(s,"videolar"), ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), havuz:cHavuz, kitap:pKitap, hizli:pHizli};
+  const pages = {home:sHome, mesaj:sMesaj, socoz:pSoruCoz, program:()=>pProgram(s,false), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), daha:sMore, cetele:()=>dersSayfa(s,"cetele"), kronometre:()=>pCalisma(s), grup:()=>pGrup(s), bildirim:sBell, sorular:()=>DFT.acik ? pDfTest(s) : DF.acik ? pDefter(s) : dersSayfa(s,"sorular"), videolar:()=>dersSayfa(s,"videolar"), ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), havuz:cHavuz, kitap:pKitap, hizli:pHizli};
   const nots = studentNotices(s).length;
   if(S.view==="mesaj") return `<div class="shell msgshell">${sMesaj()}</div>`;
   return (window.ZK_ONZ ? `<div class="onzbar"><span>${icon("eye","xs")} Öğrenci gözünden · kaydedilmez</span><button class="btn sm" data-act="onzkapat">Koç paneline dön</button></div>` : "") + `<div class="shell">${(pages[S.view]||sHome)(s)}</div>` + kronSoruHTML(s) + navHTML([["home","home","Ana Sayfa"],["ders","book","Ders"],["program",(s.timer&&s.timer.start)?"timer":"cal",(s.timer&&s.timer.start)?"Çalışıyorsun":"Haftalık Program",true,0,!!(s.timer&&s.timer.start)],["grup","user","Sınıf", false, 0],["daha","more","Daha Fazla", false, 0]]).replace(/(data-v="([a-z]+)")/g, (m, a, v)=> S.tur!=null && turListe()[S.tur]?.nav===v ? a+' data-tur="1"' : a) + (S.tur!=null ? turHTML(s) : "");
@@ -790,7 +793,7 @@ function pDersAna(s){ const tur = S.ex, L = exams(s, tur), last = L[L.length-1],
   const ikili = `<div class="dsikili">
     ${son && son.v ? `<button class="card dsk" data-vk="son"><span class="dski koyu">${icon("play","sm")}</span><span><b>${esc(son.baslik||son.v[1])}</b><small>Kaldığın yer${son.v && vIz()[son.v[0]] && vIz()[son.v[0]][1] ? ` · ${Math.max(1, Math.round((vIz()[son.v[0]][1]-vIz()[son.v[0]][0])/60))} dk kaldı` : ""}</small></span></button>`
       : `<button class="card dsk" data-act="go" data-v="videolar"><span class="dski koyu">${icon("play","sm")}</span><span><b>Videoya başla</b><small>Konu anlatımları</small></span></button>`}
-    <button class="card dsk" data-act="sheet" data-v="soruekle"><span class="dski sari">${icon("camera","sm")}</span><span><b>Soru ekle</b><small>Hata Defteri'ne fotoğrafla</small></span></button></div>`;
+    <button class="card dsk" data-act="sheet" data-v="soruekle"><span class="dski sari">${icon("camera","sm")}</span><span><b>Soru ekle</b><small>Hata Defteri'ne kaydet</small></span></button></div>`;
   const om = `<button class="dsom" data-act="go" data-v="videolar"><span class="dsomi">${icon("grad","sm")}</span><span><b>${KAMP() ? "Kampın videoları" : "Öğrenme Merkezi"}</b><small>${KAMP() ? "Programındaki videolar · ders ders, hoca hoca" : "Konu anlatımları · TYT, AYT, Maarif"}</small></span>${icon("chev","xs")}</button>`;
   const dersler = subs.length ? `<div class="card dsl"><div class="dslh"><b>Derslerim</b><span class="faint small">%${Math.round(examPct(s, tur)*100)} tamam</span></div>${subs.map(sub=>{ const p = subjPct(s, sub);
       return `<button class="dsr" data-act="dersac" data-v="${esc(sub.k)}"><span class="dsra">${esc(sub.n)}</span><span class="dsrb"><i style="width:${p*100}%"></i></span><span class="num faint small">%${Math.round(p*100)}</span>${icon("chev","xs")}</button>`; }).join("")}</div>`
@@ -907,14 +910,14 @@ const dfRenk = ders => DF_RENK[dersKodu(ders||"")] || "#475569";
 const dfZorYazi = z => (KAMP() ? { zor:"1 gün, 7 gün ve 14 gün sonra", orta:"3 gün ve 14 gün sonra", kolay:"14 gün sonra" } : { zor:"1 gün, 14 gün, 30 gün ve 60 gün sonra", orta:"4 gün, 24 gün ve 60 gün sonra", kolay:"30 gün ve 60 gün sonra" })[z];
 const dfListe = () => soruList(S.me);
 const dfBugun = () => dfListe().filter(([,q]) => tekrarGunu(q)).sort((a,b) => String(a[1].tekrarTarih).localeCompare(String(b[1].tekrarTarih)));
-function dfAc(ids, i, tur){ ids = (ids||[]).filter(x => S.sorular.has(x)); if(!ids.length) return; Object.assign(DF, {acik:true, ids, i:Math.max(0, Math.min(i||0, ids.length-1)), coz:false, sec:"", tur:tur||""}); S.view = "sorular"; closeSheet(); dfYukle(); render(); window.scrollTo(0,0); }
+function dfAc(ids, i, tur){ DFT.acik = false; ids = (ids||[]).filter(x => S.sorular.has(x)); if(!ids.length) return; Object.assign(DF, {acik:true, ids, i:Math.max(0, Math.min(i||0, ids.length-1)), coz:false, sec:"", tur:tur||""}); S.view = "sorular"; closeSheet(); dfYukle(); render(); window.scrollTo(0,0); }
 function dfGit(i){ if(i < 0 || i >= DF.ids.length) return; DF.i = i; DF.coz = false; DF.sec = ""; dfYukle(); render(); window.scrollTo(0,0); }
 function dfKapat(){ DF.acik = false; DF.coz = false; DF.sec = ""; render(); window.scrollTo(0,0); }
 /* Büyük fotoğraf ve kayıtlı çözüm sayfa açılınca yüklenir */
 function dfYukle(){ const id = DF.ids[DF.i], q = S.sorular.get(id); if(!q) return; const ciz = () => { if(DF.acik && DF.ids[DF.i]===id && S.view==="sorular") render(true); };
-  if(!DF.foto[id]){ DF.foto[id] = {}; getDoc(doc(fdb,"soruFoto",id)).then(r => { DF.foto[id] = r.exists() ? {src:r.data().data} : {yok:true}; ciz(); }).catch(() => { delete DF.foto[id]; }); }
+  if(q.fotosuz) DF.foto[id] = {yok:true}; else if(!DF.foto[id]){ DF.foto[id] = {}; getDoc(doc(fdb,"soruFoto",id)).then(r => { DF.foto[id] = r.exists() ? {src:r.data().data} : {yok:true}; ciz(); }).catch(() => { delete DF.foto[id]; }); }
   if(q.zekId && !DF.cz[q.zekId]){ DF.cz[q.zekId] = {yuk:true}; getDoc(doc(fdb,"aiCozumler",q.zekId)).then(r => { DF.cz[q.zekId] = r.exists() ? {d:r.data().cozum || {}} : {yok:true}; ciz(); }).catch(() => { delete DF.cz[q.zekId]; ciz(); }); } }
-function dfKapak(s){ const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q]) => q.durum==="cozuldu").length, f = S.sqf==="cozuldu" ? "cozuldu" : "bekliyor";
+function dfKapak(s){ setTimeout(dfRehberIlk, 350); const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q]) => q.durum==="cozuldu").length, f = S.sqf==="cozuldu" ? "cozuldu" : "bekliyor";
   const G = L.filter(([,q]) => f==="cozuldu" ? q.durum==="cozuldu" : q.durum!=="cozuldu"), D = {}; [...G].reverse().forEach(x => { const d = x[1].ders || "Diğer"; (D[d] = D[d] || []).push(x); });
   const dersler = Object.keys(D).sort((a,b) => D[b].length - D[a].length || a.localeCompare(b,"tr"));
   const head = topbar(`<h1 class="ttl">Hata Defteri</h1>`, `<button class="iconbtn" data-act="sheet" data-v="soruekle" aria-label="Soru ekle">${icon("plus")}</button>`);
@@ -922,15 +925,32 @@ function dfKapak(s){ const L = dfListe(), bug = dfBugun(), ogr = L.filter(([,q])
     <div class="dfkapak"><span class="dfspiral" aria-hidden="true">${"<i></i>".repeat(7)}</span><div class="dfkic"><small>${esc(ilkAd(s.name))}</small><b>Hata Defterim</b>
       <div class="dfsay"><span><b class="num">${L.length-ogr}</b>bekleyen</span><span><b class="num">${bug.length}</b>bugün</span><span><b class="num">${ogr}</b>öğrenildi</span></div>
       ${bug.length ? `<button class="dfbas" data-act="dfbugun">Bugünün ${bug.length} sorusunu çöz ${icon("chev","xs")}</button>` : `<p>${L.length ? "Bugün tekrar günü gelen soru yok." : "Takıldığın ilk soruyu ekle, defterin dolmaya başlasın."}</p>`}</div></div>
-    <div class="dfekle"><button class="card" data-act="sheet" data-v="soruekle"><span>${icon("camera","sm")}</span><b>Fotoğrafla ekle</b><small>Kitabından, denemenden</small></button>
+    <div class="dfekle"><button class="card" data-act="sheet" data-v="soruekle"><span>${icon("camera","sm")}</span><b>Soru ekle</b><small>Fotoğrafla ya da yazarak</small></button>
       ${aiAcik(S.me) ? `<button class="card" data-act="go" data-v="socoz"><span class="zk"><img src="/zekai.webp" alt="" width="34" height="34"></span><b>${zkAd()}'dan ekle</b><small>Çözdürdüğün sorulardan seç</small></button>` : ""}</div>
+    <button class="link small dfnas" data-act="dfrehber" data-v="0">Hata Defteri nasıl çalışır?</button>
+    ${(T => T ? `<button class="card dftk1" data-act="dftac"><span>📝</span><div><b>${T.son ? "Test sonucun duruyor" : "Yarım kalan testin var"}</b><small>${T.ids.length} soru · kaldığın yerden devam et</small></div>${icon("chev")}</button>` : L.length > 1 ? `<button class="card dftk1" data-act="dftkur"><span>📝</span><div><b>Test yap</b><small>Hata defterindeki sorulardan sana özel test</small></div>${icon("chev")}</button>` : "")(dftOku())}
     ${L.length ? `<div class="seg dfseg"><button data-act="sqf" data-v="bekliyor" aria-pressed="${f==="bekliyor"}">Bekleyen ${L.length-ogr}</button><button data-act="sqf" data-v="cozuldu" aria-pressed="${f==="cozuldu"}">Öğrenilen ${ogr}</button></div>
     <div class="card dfic"><h3>İçindekiler</h3>${f==="bekliyor" && bug.length ? `<small class="dfbn">Turuncu numaraların tekrar günü geldi.</small>` : ""}${dersler.length ? dersler.map(d => { return `<section style="--c:${dfRenk(d)}"><div class="dfdh"><b>${esc(d)}</b><i></i><span class="num">${D[d].length} soru</span></div><div class="dfno">${D[d].map(([id,q],n) => `<button class="num ${tekrarGunu(q)?"bug":q.durum==="cozuldu"?"ok":""}" data-act="dfac" data-ders="${esc(d)}" data-id="${id}" aria-label="${esc(d)} ${n+1}. soru${q.konu?`, ${esc(q.konu)}`:""}${tekrarGunu(q)?", bugün tekrar":""}">${n+1}</button>`).join("")}</div></section>`; }).join("") : `<div class="empty">${f==="cozuldu" ? "Henüz öğrenilen soru yok." : "Bekleyen soru kalmadı 🎉"}</div>`}</div>` : ""}
   </div>`; }
+/* "Nasıl çalışır?" rehberi (koç, 22 Aralık 2026): defter ilk açıldığında bir kez kendiliğinden, sonra kapaktaki düğmeden */
+let dfRehberGoruldu = false;
+function dfRehberIlk(){ if(dfRehberGoruldu || A() || window.ZK_ONZ || S.tur!=null) return; try{ if(localStorage.getItem("zk-df-rehber")===S.me){ dfRehberGoruldu = true; return; } }catch(e){}
+  if(($("#layer")||{}).innerHTML || S.view!=="sorular" || DF.acik || DFT.acik) return; dfRehber(0); }
+function dfRehber(i){ dfRehberGoruldu = true; try{ localStorage.setItem("zk-df-rehber", S.me); }catch(e){}
+  const T = KAMP() ? KM_TEKRAR : KO_TEKRAR, son = Math.max(...Object.values(T).flat());
+  const yol = z => `<div class="dfry"><b>${KM_ZOR_AD[z]}</b><span class="dfrc">${T[z].map(g => `<i style="left:${6 + g/son*88}%">${g}</i>`).join("")}</span></div>`;
+  const P = [
+    ["Soruyu deftere ekle", `<p>Yanlış yaptığın ya da çözemediğin soruyu iki yoldan ekleyebilirsin:</p><ul><li><b>Kendin ekle:</b> dersini seç; sorunun fotoğrafını çek ya da kitabını, sayfasını ve soru numarasını yaz.</li><li><b>${zkAd()}'dan:</b> soruyu çözdür, çözümün altında zorluğunu seç. Soru, çözümüyle birlikte deftere gelir.</li></ul>`],
+    ["Zorluğu sen seçersin, günler ona göre gelir", `<p>Eklediğin günden kaç gün sonra tekrar soracağım:</p><div class="dfryol">${["zor","orta","kolay"].map(yol).join("")}</div><p class="faint small">Kendi başına hiç çözemediysen Zor, yarım kaldıysan Orta, dikkat hatasıysa Kolay seç.</p>`],
+    ["Günü gelince önce kendin çöz", `<p>Tekrar günü gelen soru içindekilerde <span class="dfrt num">3</span> turuncu görünür. Soruyu aç, kâğıtta çöz, sonra “Çözümü gör”e dokun.</p>${KAMP() ? `<p>Durak günlerinde bloğun bütün soruları bir kez daha gelir.</p>` : ""}`],
+    ["Kalemle çöz, test yap", `<p><b>Kalemle çöz</b> düğmesi soruyu beyaz bir kâğıda açar. Parmağınla ya da tablet kalemiyle altına yazarak çözersin; tekrar günü geldiğinde kâğıt yine boş gelir.</p><p><b>Test yap</b> düğmesi defterindeki sorulardan sana özel test hazırlar. Şıkları işaretler, bitince sonucunu görürsün.</p>`],
+    ["Dürüst işaretle", `<div class="dfrs"><div class="ok"><b>Çözebildim</b><span>Soru bir sonraki tekrar gününe geçer. Son tekrarı da çözersen “Öğrenilen” olur.</span></div><div class="yan"><b>Yine yapamadım</b><span>Soru başa döner, tekrar günleri bugünden yeniden başlar.</span></div></div><p class="faint small">Çözüme bakıp “anladım” demek çözmek değildir. Kendin çözdüysen “Çözebildim” de.</p>`] ];
+  const n = P.length, [b, h] = P[i = Math.max(0, Math.min(n-1, i))];
+  sheet(`<div class="dfr"><small class="faint">Hata Defteri nasıl çalışır? · ${i+1}/${n}</small><h3>${b}</h3>${h}<div class="acts">${i ? `<button type="button" class="btn" data-act="dfrehber" data-v="${i-1}">Geri</button>` : `<button type="button" class="btn" data-close>Kapat</button>`}${i < n-1 ? `<button type="button" class="btn pri" data-act="dfrehber" data-v="${i+1}">İleri</button>` : `<button type="button" class="btn pri" data-close>Anladım</button>`}</div></div>`); }
 function dfZorSec(id, q){ return `<div class="dfzor"><b class="small">${q.zorluk ? "Zorluğunu değiştir" : "Bu soru senin için ne kadar zor?"}</b><div class="kmzor">${["zor","orta","kolay"].map(z => `<button class="btn sm ${q.zorluk===z?"pri":""}" data-act="dfzor" data-id="${id}" data-v="${z}">${KM_ZOR_AD[z]}</button>`).join("")}</div><small class="faint">${["zor","orta","kolay"].map(z => `<span><b>${KM_ZOR_AD[z]}:</b> ${dfZorYazi(z)}</span>`).join("")}</small></div>`; }
 function dfCozum(id, q){ const c = q.zekId ? DF.cz[q.zekId] : null, d = c && c.d;
   if(q.zekId && (!c || c.yuk)) return `<p class="muted small">Çözüm yükleniyor…</p>`;
-  if(!d) return `<div class="dfbos"><b>Bu sorunun kayıtlı çözümü yok</b><p class="muted small">Kitabının çözümüne bak ya da ${zkAd()}'a çözdür; çözüm bu sayfaya kaydedilir.</p>${aiAcik(S.me) && DF.foto[id] && DF.foto[id].src ? `<button class="btn" data-act="dfzek" data-id="${id}">${zkAd()}'a çözdür</button>` : ""}</div>`;
+  if(!d) return `<div class="dfbos"><b>Bu sorunun kayıtlı çözümü yok</b><p class="muted small">${q.fotosuz ? "Kitabının cevap anahtarından kontrol et." : `Kitabının çözümüne bak ya da ${zkAd()}'a çözdür; çözüm bu sayfaya kaydedilir.`}</p>${aiAcik(S.me) && DF.foto[id] && DF.foto[id].src ? `<button class="btn" data-act="dfzek" data-id="${id}">${zkAd()}'a çözdür</button>` : ""}</div>`;
   const cv = d.cevap || {}, dg = String(cv.sik||"").trim().toUpperCase().charAt(0);
   return `${dg ? `<div class="szans"><span class="szbig">${esc(dg)}</span><div><small>Cevap</small><b>${esc(cv.deger || dg+" şıkkı")}</b>${DF.sec ? `<span class="dfsn ${DF.sec===dg?"ok":"yan"}">${DF.sec===dg ? "Doğru işaretledin" : `Sen ${esc(DF.sec)} işaretledin`}</span>` : ""}</div></div>` : ""}
     ${(d.bilgi||[]).filter(x => x && x.ifade).map(x => `<div class="szfact"><small>📌 ${esc(x.ad||"Kullanacağımız bilgi")}</small><div class="szf">${szSatir(x.ifade)}</div></div>`).join("")}
@@ -945,11 +965,12 @@ function pDefter(s){ DF.ids = DF.ids.filter(x => S.sorular.has(x)); if(!DF.ids.l
   const head = topbar(`<button class="iconbtn" data-act="dfkapat" aria-label="Deftere dön">${icon("back")}</button><h1 class="ttl">${DF.tur==="bugun" ? "Bugünün soruları" : DF.tur==="blok" ? "Bloğun soruları" : esc(q.ders||"Soru")}</h1>`, `<span class="dfsy num">${DF.i+1} / ${n}</span>`);
   return `${head}<div class="page wide dfk" style="--c:${dfRenk(q.ders)}"><div class="dfyay ${DF.coz?"iki":""}">
     <article class="dfs"><header><span class="dfsno num">${DF.i+1}</span><div><b>${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}</div>${q.zorluk?`<em>${KM_ZOR_AD[q.zorluk]||""}</em>`:""}</header>
-      ${metin ? `<p class="szqt dfmetin">${szInline(d.soru)}</p>${d.siklar && typeof d.siklar==="object" ? `<div class="szqo">${Object.keys(d.siklar).map(k => `<span><b>${esc(k)})</b> ${esc(d.siklar[k])}</span>`).join("")}</div>` : ""}` : resim ? `<div class="dfimg ${F.src?"":"yuk"}"><img src="${resim}" alt="Soru" ${F.src?`data-act="sqac"`:""}></div>` : `<div class="dfimg bos">${icon("note")}</div>`}
-      ${q.not && !/^ZEK AI ile çözdüm/.test(q.not) ? `<p class="dfnot">${esc(q.not)}</p>` : ""}${q.kocNot ? `<p class="dfnot koc"><b>Zekeriya Hoca'nın notu:</b> ${esc(q.kocNot)}</p>` : ""}
+      ${metin ? `<p class="szqt dfmetin">${szInline(d.soru)}</p>${d.siklar && typeof d.siklar==="object" ? `<div class="szqo">${Object.keys(d.siklar).map(k => `<span><b>${esc(k)})</b> ${esc(d.siklar[k])}</span>`).join("")}</div>` : ""}` : resim ? `<div class="dfimg ${F.src?"":"yuk"}"><img src="${resim}" alt="Soru" ${F.src?`data-act="sqac"`:""}></div>` : q.fotosuz ? `<div class="dfyer"><small>Soruyu kitabından aç</small><b>${esc(q.not)}</b></div>` : `<div class="dfimg bos">${icon("note")}</div>`}
+      ${q.not && !q.fotosuz && !/^ZEK AI ile çözdüm/.test(q.not) ? `<p class="dfnot">${esc(q.not)}</p>` : ""}${q.kocNot ? `<p class="dfnot koc"><b>Zekeriya Hoca'nın notu:</b> ${esc(q.kocNot)}</p>` : ""}
       ${sik ? `<div class="dfopt" role="group" aria-label="Cevabını işaretle">${["A","B","C","D","E"].map(k => { const dg = String(d.cevap.sik).trim().toUpperCase().charAt(0); return `<button data-act="dfsec" data-v="${k}" aria-pressed="${DF.sec===k}" class="${DF.coz ? (k===dg?"ok":DF.sec===k?"yan":"") : ""}" ${DF.coz?"disabled":""}>${k}</button>`; }).join("")}</div>` : ""}
       <footer><span>${durum}</span></footer></article>
     ${DF.coz ? `<article class="dfs dfc"><header><b>Çözüm</b></header>${dfCozum(id, q)}</article>` : ""}</div>
+    <button class="btn full dfgor dfkal" data-act="dfkalem">✏️ Kalemle çöz</button>
     ${DF.coz ? (gun ? `<div class="dfson"><b>Bu sefer çözebildin mi?</b><div><button class="btn pri" data-act="sqtekrar" data-id="${id}" data-v="1">${icon("check","xs")} Çözebildim</button><button class="btn" data-act="sqtekrar" data-id="${id}" data-v="0">Yine yapamadım</button></div></div>` : "") : `<button class="btn pri full dfgor" data-act="dfcoz">Çözümü gör</button>`}
     ${!q.zorluk && q.durum!=="cozuldu" ? `<div class="card">${dfZorSec(id, q)}</div>` : ""}
     <nav class="dfnav"><button class="btn" data-act="dfgit" data-v="${DF.i-1}" ${DF.i?"":"disabled"}>← Önceki</button><button class="btn" data-act="dfgit" data-v="${DF.i+1}" ${DF.i<n-1?"":"disabled"}>Sonraki →</button></nav>
@@ -961,6 +982,60 @@ function dfZorluk(id, z){ const q = S.sorular.get(id); if(!q || !KM_TEKRAR[z]) r
 function dfZek(id){ const src = (DF.foto[id]||{}).src; if(!src || SZ.busy) return; try{ const [b, v] = src.split(","), ham = atob(v), u = new Uint8Array(ham.length); for(let i=0;i<ham.length;i++) u[i] = ham.charCodeAt(i);
     const k = SZ.kalan, tp = SZ.toplam; SZ = SZ_BOS(); SZ.kalan = k; SZ.toplam = tp; SZ.bagla = id; SZ.don = "sorular"; S.view = "socoz"; szKullanimYukle(); szFotoSec(new File([u], "soru.jpg", {type:(b.match(/data:([^;]+)/)||[])[1] || "image/jpeg"})); window.scrollTo(0,0); }catch(e){ toast("Fotoğraf açılamadı"); } }
 function dfBagla(){ const id = SZ.bagla, q = id && S.sorular.get(id); if(!q || !SZ.id || !SZ.data || SZ.data.okunabildi===false) return; S.sorular.set(id, {...q, zekId:SZ.id}); updateDoc(doc(fdb,"sorular",id), new FieldPath("zekId"), SZ.id).catch(() => toast("Çözüm deftere bağlanamadı")); }
+/* ---------- Hata Defteri: kâğıt üzerinde kalemle çözme ve test formu (öğrenci isteği, 30 Aralık 2026) ----------
+   Kâğıt, Kitaplığım'ın kalemli görüntüleyicisinde (kitapGoster) açılır; her soru bir sayfa: üstte soru, altta çözüm alanı.
+   Yazılanlar yalnız bu cihazda durur; tekrar günü gelince kâğıt temizdir (anahtar tekrar aşamasını içerir). */
+const DFT = { acik:false, t:null, kur:null, z:0 };
+const dftAnahtar = () => `zk-df-test-${S.me}`;
+function dftOku(){ if(DFT.t && DFT.t.kim===S.me) return DFT.t; DFT.t = null; try{ const t = JSON.parse(localStorage.getItem(dftAnahtar()) || "null"); if(t && Array.isArray(t.ids)) DFT.t = {...t, kim:S.me}; }catch(e){} return DFT.t; }
+function dftYaz(){ try{ DFT.t ? localStorage.setItem(dftAnahtar(), JSON.stringify(DFT.t)) : localStorage.removeItem(dftAnahtar()); }catch(e){} }
+const dfNotKey = id => { const q = S.sorular.get(id) || {}; return `df|${S.me}|${id}|${q.tekrarBas||""}|${q.tekrarAsama||0}`; };
+async function dfFotoAl(id){ const q = S.sorular.get(id); if(!q) return ""; if(q.fotosuz) return ""; if(DF.foto[id] && DF.foto[id].src) return DF.foto[id].src;
+  try{ const r = await getDoc(doc(fdb,"soruFoto",id)); if(r.exists()){ DF.foto[id] = {src:r.data().data}; return DF.foto[id].src; } }catch(e){} return q.thumb || ""; }
+async function dfCozAl(id){ const z = (S.sorular.get(id)||{}).zekId; if(!z || (DF.cz[z] && !DF.cz[z].yuk)) return; try{ const r = await getDoc(doc(fdb,"aiCozumler",z)); DF.cz[z] = r.exists() ? {d:r.data().cozum || {}} : {yok:true}; }catch(e){} }
+const dfDogru = id => { const z = (S.sorular.get(id)||{}).zekId, c = z && DF.cz[z], k = c && c.d ? String((c.d.cevap||{}).sik||"").trim().toUpperCase().charAt(0) : ""; return /^[A-E]$/.test(k) ? k : ""; };
+const DF_KW = 600, DF_KH = 852; /* kâğıt ölçüsü */
+function dfSatir(g, t, w){ const L = []; let s = ""; for(const k of String(t).split(/\s+/)){ const y = s ? s+" "+k : k; if(g.measureText(y).width > w && s){ L.push(s); s = k; } else s = y; } if(s) L.push(s); return L; }
+async function dfKagitCiz(g, o, k, no){ const q = S.sorular.get(k) || {}, src = await dfFotoAl(k), F = '"Plus Jakarta Sans",system-ui,sans-serif'; g.save(); g.scale(o, o); g.fillStyle = "#fff"; g.fillRect(0,0,DF_KW,DF_KH);
+  g.fillStyle = "#E11D48"; g.beginPath(); g.rect(20,18,38,32); g.fill(); g.fillStyle = "#fff"; g.font = `800 19px ${F}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(no), 39, 35);
+  g.textAlign = "left"; g.fillStyle = "#14181F"; g.font = `800 17px ${F}`; g.fillText(q.ders||"Soru", 70, q.konu ? 27 : 35); if(q.konu){ g.fillStyle = "#5E6573"; g.font = `500 13px ${F}`; g.fillText(dfSatir(g, q.konu, 440)[0]||"", 70, 45); }
+  let y = 66; if(src){ const im = new Image(); const ok = await new Promise(r => { im.onload = () => r(true); im.onerror = () => r(false); im.src = src; }); if(ok){ const b = Math.min(560/im.naturalWidth, 520/im.naturalHeight), w = im.naturalWidth*b, h = im.naturalHeight*b; g.drawImage(im, 20, y, w, h); y += h + 14; } }
+  else { const c = q.zekId && DF.cz[q.zekId], t = q.fotosuz ? `Soruyu kitabından aç: ${q.not||""}` : c && c.d && c.d.soru ? String(c.d.soru).replace(/[*_$`]/g,"") : (q.not || "Soru"); g.fillStyle = "#14181F"; g.font = `500 17px ${F}`; g.textBaseline = "top"; for(const s of dfSatir(g, t, 556).slice(0,18)){ g.fillText(s, 20, y); y += 25; }
+    const sk = c && c.d && c.d.siklar; if(sk && typeof sk==="object" && !q.fotosuz) for(const h of Object.keys(sk).slice(0,5)){ g.fillText(dfSatir(g, `${h}) ${sk[h]}`, 556)[0]||"", 20, y); y += 25; } y += 10; }
+  g.fillStyle = "#D5DBE3"; for(let a = Math.max(y+10, 90); a < DF_KH-16; a += 22) for(let x = 24; x < DF_KW-14; x += 22) g.fillRect(x, a, 1.6, 1.6); g.restore(); }
+async function dfKagit(ids, no, baslik){ if(document.getElementById("ktgor")) return; const L = ids.filter(x => S.sorular.has(x)); if(!L.length) return; await Promise.all(L.map(dfCozAl));
+  const K = L.map(dfNotKey), kagit = { numPages:L.length, getPage: async i => ({ getViewport: ({scale}) => ({width:DF_KW*scale, height:DF_KH*scale, scale}), render: ({canvasContext, viewport}) => ({promise: dfKagitCiz(canvasContext, viewport.scale, L[i-1], no + i - 1)}) }) };
+  await kitapGoster({ getDocument: () => ({promise: Promise.resolve(kagit)}) }, null, baslik, "Hata Defteri", { oku: async () => { const o = {}; await Promise.all(K.map(async (k,i) => { const v = await notOku(k); if(Array.isArray(v)) o[i] = v; })); return o; }, yaz: o => { Object.keys(o).forEach(i => { if(K[i]) notYaz(K[i], o[i]); }); }, arac:"kalem" }); }
+/* Test kur: hangi sorular, kaç tane */
+function dftHavuz(){ const k = DFT.kur, B = dfListe().filter(([,q]) => q.durum!=="cozuldu"); const L = k.ne==="bugun" ? dfBugun() : k.ne==="hepsi" ? B : k.ne==="ogrenilen" ? dfListe().filter(([,q]) => q.durum==="cozuldu") : B.filter(([,q]) => (q.ders||"Diğer")===k.ne); return L.map(x => x[0]); }
+function dftKur(ne){ const bug = dfBugun().length, L = dfListe(), B = L.filter(([,q]) => q.durum!=="cozuldu"), ogr = L.length - B.length, D = {}; B.forEach(([,q]) => { const d = q.ders||"Diğer"; D[d] = (D[d]||0) + 1; });
+  DFT.kur = {ne: ne || (DFT.kur && DFT.kur.ne) || (bug ? "bugun" : B.length ? "hepsi" : "ogrenilen"), n:(DFT.kur && DFT.kur.n) || 10}; const top = dftHavuz().length, sec = [...(bug ? [["bugun","Bugünün tekrarları",bug]] : []), ...(B.length ? [["hepsi","Bekleyenlerin hepsi",B.length]] : []), ...Object.keys(D).sort((a,b) => D[b]-D[a]).map(d => [d,d,D[d]]), ...(ogr ? [["ogrenilen","Öğrendiklerim",ogr]] : [])];
+  sheet(`<h3>Test yap</h3><p class="muted small" style="margin:0">Defterindeki sorular karışık sırayla test olur. Kalemle çöz, şıkkını işaretle, bitince sonucunu gör.</p>
+    <div class="f"><span>Hangi sorular?</span><div class="pills">${sec.map(([v,a,n]) => `<button type="button" class="btn sm ${DFT.kur.ne===v?"pri":""}" data-act="dftne" data-v="${esc(v)}">${esc(a)} · ${n}</button>`).join("")}</div></div>
+    <div class="f"><span>Kaç soru?</span><div class="pills">${[5,10,15,20].map(n => `<button type="button" class="btn sm ${DFT.kur.n===n?"pri":""}" data-act="dftn" data-v="${n}">${n}</button>`).join("")}</div>${top < DFT.kur.n ? `<small class="faint">Burada ${top} soru var, test ${top} soru olur.</small>` : ""}</div>
+    <div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="button" class="btn pri" data-act="dftbasla">Testi başlat</button></div>`); }
+function dftBasla(){ const L = dftHavuz(); if(!L.length) return; for(let i = L.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [L[i],L[j]] = [L[j],L[i]]; }
+  DFT.t = {kim:S.me, ids:L.slice(0, DFT.kur.n), cev:{}, bas:Date.now(), son:0, dyb:{}, coz:{}, isl:false}; dftYaz(); dftAc(); }
+function dftAc(){ if(!dftOku()) return; DFT.acik = true; DF.acik = false; S.view = "sorular"; closeSheet(); render(); window.scrollTo(0,0); const T = DFT.t; T.ids.forEach(id => Promise.all([dfFotoAl(id), dfCozAl(id)]).then(() => { if(DFT.acik && DFT.t===T && S.view==="sorular") render(true); })); }
+function dftKapat(){ DFT.acik = false; render(); window.scrollTo(0,0); }
+const dftSure = ms => { const s = Math.max(0, Math.floor(ms/1000)); return `${s >= 3600 ? Math.floor(s/3600)+":" : ""}${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+setInterval(() => { const e = document.getElementById("dft-sure"); if(e && DFT.t && !DFT.t.son) e.textContent = dftSure(Date.now() - DFT.t.bas); }, 1000);
+/* Bitir: cevabı kayıtlı sorular kendiliğinden, diğerleri öğrencinin kontrolüyle D/Y/B olur */
+function dftBitir(){ const T = DFT.t; if(!T || T.son) return; T.son = Date.now(); T.ids.forEach(id => { const k = dfDogru(id), c = T.cev[id]; if(!c) T.dyb[id] = "b"; else if(k) T.dyb[id] = k===c ? "d" : "y"; }); dftYaz(); closeSheet(); render(); window.scrollTo(0,0); }
+/* Tekrar günü gelmiş sorular deftere işlenir: doğru → sonraki tekrar, yanlış/boş → baştan */
+function dftIsle(){ const T = DFT.t; if(!T || T.isl) return; T.isl = true; dftYaz(); let n = 0; T.ids.forEach(id => { const q = S.sorular.get(id), r = T.dyb[id]; if(q && r && tekrarGunu(q)){ tekrarSonuc(id, r==="d", true); n++; } }); DFT.t = null; dftYaz(); DFT.acik = false; render(); window.scrollTo(0,0); toast(n ? `${n} sorunun tekrarı deftere işlendi` : "Test bitti, defterine döndün"); }
+function pDfTest(s){ const T = dftOku(); if(T) T.ids = T.ids.filter(x => S.sorular.has(x)); if(!T || !T.ids.length){ DFT.acik = false; DFT.t = null; dftYaz(); return dersSayfa(s, "sorular"); }
+  const bit = !!T.son, isa = T.ids.filter(x => T.cev[x]).length, say = r => T.ids.filter(x => T.dyb[x]===r).length, bek = T.ids.filter(x => !T.dyb[x]).length;
+  const head = topbar(`<button class="iconbtn" data-act="dftkapat" aria-label="Deftere dön">${icon("back")}</button><h1 class="ttl">${bit ? "Test sonucu" : "Hata testi"}</h1>`, `<span class="dfsy num" ${bit?"":`id="dft-sure"`}>${dftSure((T.son||Date.now()) - T.bas)}</span>`);
+  const soru = (id, n) => { const q = S.sorular.get(id), F = DF.foto[id]||{}, src = F.src || q.thumb, c = q.zekId ? DF.cz[q.zekId] : null, d = c && c.d, k = bit ? dfDogru(id) : "", r = T.dyb[id];
+    return `<article class="dfts ${bit ? ({d:"d",y:"y",b:"b"})[r]||"" : ""}"><header><span class="num">${n+1}</span><b>${esc(q.ders||"Soru")}</b>${bit && r ? `<em>${({d:"Doğru",y:"Yanlış",b:"Boş"})[r]}</em>` : `<button class="btn sm" data-act="dftkalem" data-v="${n}">✏️ ${bit?"Kâğıdım":"Kalemle çöz"}</button>`}</header>
+      ${src ? `<img src="${src}" alt="${n+1}. soru" data-act="dftkalem" data-v="${n}">` : q.fotosuz ? `<div class="dfyer"><small>Soruyu kitabından aç</small><b>${esc(q.not)}</b></div>` : d && d.soru ? `<p class="szqt dfmetin">${szInline(d.soru)}</p>${d.siklar && typeof d.siklar==="object" ? `<div class="szqo">${Object.keys(d.siklar).map(x => `<span><b>${esc(x)})</b> ${esc(d.siklar[x])}</span>`).join("")}</div>` : ""}` : `<p class="muted small">Soru yükleniyor…</p>`}
+      <div class="dfopt" role="group" aria-label="${n+1}. sorunun cevabı">${["A","B","C","D","E"].map(x => `<button data-act="dftsec" data-id="${id}" data-v="${x}" aria-pressed="${T.cev[id]===x}" class="${bit ? (x===k?"ok":T.cev[id]===x && r==="y"?"yan":"") : ""}" ${bit?"disabled":""}>${x}</button>`).join("")}</div>
+      ${bit ? `${!r ? `<div class="dftk"><small>Cevap anahtarından kontrol et:</small><button class="btn sm" data-act="dftdyb" data-id="${id}" data-v="d">Doğru</button><button class="btn sm" data-act="dftdyb" data-id="${id}" data-v="y">Yanlış</button></div>` : ""}<button class="link small" data-act="dftcoz" data-id="${id}">${T.coz[id] ? "Çözümü kapat" : "Çözümü gör"}</button>${T.coz[id] ? `<div class="dftc">${dfCozum(id, q)}</div>` : ""}` : ""}</article>`; };
+  return `${head}<div class="page wide dftp">${bit ? `<div class="card dftoz"><div><span class="d"><b class="num">${say("d")}</b>doğru</span><span class="y"><b class="num">${say("y")}</b>yanlış</span><span><b class="num">${say("b")}</b>boş</span></div>${bek ? `<p class="small muted">${bek} sorunun cevabı kayıtlı değil. Aşağıda kendin kontrol edip işaretle.</p>` : `<button class="btn pri full" data-act="dftisle">Bitir ve deftere işle</button><small class="faint">Tekrar günü gelen sorularda doğrular sonraki tekrara geçer, yanlış ve boşlar baştan başlar. Diğer soruların günü değişmez.</small>`}</div>`
+      : `<div class="dftust"><button class="btn pri" data-act="dftkalem" data-v="0">✏️ Bütün testi kalemle çöz</button><span class="small muted">${isa}/${T.ids.length} işaretlendi</span></div>`}
+    <div class="dftl">${T.ids.map(soru).join("")}</div>
+    ${bit ? "" : `<button class="btn pri full dfgor" data-act="dftbitir">Testi bitir</button><button class="link small dfnas" data-act="dftsil">Testi bırak</button>`}</div>`; }
 /* ---------- Hata Defteri listesi (koç görünümü) ---------- */
 function soruKart(id, q){ return `<button class="sqk ${q.durum==="cozuldu"?"ok":""}" data-act="sheet" data-v="soru" data-id="${id}">${q.thumb?`<img src="${q.thumb}" alt="">`:`<span class="sqph">${icon("note")}</span>`}
   <span class="sqm"><b data-c="${dersKodu(q.ders||"")}">${esc(q.ders||"Soru")}</b>${q.konu?`<span>${esc(q.konu)}</span>`:""}<small>${tekrarGunu(q)?`<b class="sqbugun">🔁 Bugün tekrar</b> · `:""}${shortDate((q.at||"").slice(0,10))}${q.durum==="cozuldu"?" · ✓ çözüldü":""}${q.kocNot?" · 💬":""}${q.zekId?" · ZEK AI":""}</small></span></button>`; }
@@ -1080,7 +1155,7 @@ function kampShell(){ const s = st(); if(!s) return ""; const K = kmK(s);
   const bos = { topics:{}, denemeler:[], gunluk:{}, weeks:{}, hedef:{tarih:"", tyt:null, ayt:null}, baslangic:{tarih:K.bas||today(), tyt:null, ayt:null} };
   for(const k in bos) if(s[k]==null) s[k] = bos[k];
   if(K.surum) kmProgramYukle(K.surum);
-  const pages = { home:kmBugun, kprogram:kmProgram, kronometre:()=>pCalisma(s), grup:()=>pGrup(s), daha:kmDaha, socoz:pSoruCoz, sorular:()=>DF.acik ? pDefter(s) : dersSayfa(s,"sorular"), kitap:pKitap, havuz:cHavuz, bildirim:sBell,
+  const pages = { home:kmBugun, kprogram:kmProgram, kronometre:()=>pCalisma(s), grup:()=>pGrup(s), daha:kmDaha, socoz:pSoruCoz, sorular:()=>DFT.acik ? pDfTest(s) : DF.acik ? pDefter(s) : dersSayfa(s,"sorular"), kitap:pKitap, havuz:cHavuz, bildirim:sBell,
     destek:kmDestek, ders:()=>pDersAna(s), dersd:()=>pDersDetay(s), analiz:()=>dersSayfa(s,"analiz"), konular:()=>dersSayfa(s,"konular"), cetele:()=>dersSayfa(s,"cetele"), videolar:()=>dersSayfa(s,"videolar"), hizli:pHizli };
   if(!K.surum || S.kmSecim) return kmTanisma(s);
   if(kmTemelAktif(K)){ pages.home = kmTemel; pages.kprogram = kmTemel; }
@@ -1386,7 +1461,7 @@ const kdBekle = ms => new Promise(ok => setTimeout(ok, ms));
 const kdSure = t => { const n = String(t).length, r = Math.random(); return n < 90 ? 3000 + r*2000 : n < 200 ? 6000 + r*4000 : Math.min(20000, 12000 + r*8000); };
 function kdBol(t){ const P = String(t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); const out = [];
   /* Cümle sonu: nokta/ünlem/soru + boşluk + büyük harf ya da tırnak ("9. gün", "1. blok" gibi sıra sayıları bölünmez) */
-  for(const p of P){ const C = p.split(/(?<=[.!?…]["”']?)\s+(?=["“'(]?[A-ZÇĞİÖŞÜ])/).filter(Boolean); if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join(" ").trim()); }
+  for(const p of P){ const C = p.replace(/([.!?…]["”']?)\s+(?=["“'(]?[A-ZÇĞİÖŞÜ])/g, "$1\u0001").split("\u0001").filter(Boolean); /* DİKKAT: (?<=…) yazma; iOS 16.4 öncesinde uygulamanın TAMAMI açılmaz (30 Aralık 2026) */ if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join(" ").trim()); }
   while(out.length > 4){ const a = out.pop(); out[out.length-1] += " " + a; } return out.length ? out : [String(t)]; }
 async function kdGonder(t){ t = String(t||"").trim(); if(!t || KD.yuk) return; kdYukle();
   if(!A() && KD.srv) KD.m = kdGenis(KD.srv).map(m => ({r:m.r, t:m.t, at:m.at}));
@@ -1458,7 +1533,7 @@ function kmAct(a, b, v){ const s = st(); if(!s || !KAMP()) return false;
       if(i){ kmIsle(gun, id, null); return true; }
       if(x.tur==="test"){ openSheet("kmtest", b); return true; }
       kmSayacKapat(gun, id); kmIsle(gun, id, 1); return true; }
-    case "kmhdgit": closeSheet(); DF.acik = false; S.view = "sorular"; render(); window.scrollTo(0,0); return true;
+    case "kmhdgit": closeSheet(); DF.acik = false; DFT.acik = false; S.view = "sorular"; render(); window.scrollTo(0,0); return true;
     case "kmisaretsil": closeSheet(); kmIsle(+b.dataset.g, b.dataset.id, null); return true;
     case "kmtestduzen": closeSheet(); setTimeout(()=>openSheet("kmtest", b), 0); return true;
     case "kmtestatla": closeSheet(); kmSayacKapat(+b.dataset.g, b.dataset.id); kmIsle(+b.dataset.g, b.dataset.id, 1); return true;
@@ -3188,7 +3263,9 @@ function pKitap(){ const kod = S.kitapKod, k = KITAPLAR.find(x=>x.kod===kod);
       return `<div class="ktsat"><span class="ktno num" style="--kr:${k.renk}">${t.sira}</span><div style="min-width:0;flex:1"><b>${esc(t.konu)}</b><small class="muted">${t.sayfa} sayfa · ${(t.boyutKB/1024).toFixed(1).replace(".",",")} MB${ind?" · açtın ✓":""}</small></div><button class="btn sm ${ind?"":"pri"}" data-act="kitapindir" data-kod="${kod}" data-v="${esc(t.dosya)}" ${KT.ilerle?"disabled":""}>${yuk?"Açılıyor…":"Aç"}</button></div>`; }).join("") : `<p class="muted small" style="padding:14px">Yükleniyor…</p>`}</div>
     <p class="faint small" style="text-align:center">Kitap senin adınla hazırlanır; ilk açılış birkaç saniye sürebilir.</p></div>`; }
 /* Kitap uygulama içinde açılır (indirme yok): sunucu öğrencinin adıyla damgalar, sayfalar pdf.js ile çizilir */
-let PDFJS = null; const pdfjsYukle = () => PDFJS || (PDFJS = import("/vendor/pdfjs/pdf.min.mjs").then(m=>{ m.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs"; return m; }).catch(e=>{ PDFJS = null; throw e; }));
+/* Yeni sürüm pdf.js çok yeni tarayıcı ister; eski telefon (iOS/Android) kendi paketini alır */
+const PDF_TUR = typeof Promise.try==="function" && typeof URL.parse==="function" && typeof Uint8Array.fromBase64==="function" && typeof Uint8Array.prototype.toHex==="function" && typeof Map.prototype.getOrInsertComputed==="function" ? "min" : "eski";
+let PDFJS = null; const pdfjsYukle = () => PDFJS || (PDFJS = import(`/vendor/pdfjs/pdf.${PDF_TUR}.mjs`).then(m=>{ m.GlobalWorkerOptions.workerSrc = `/vendor/pdfjs/pdf.worker.${PDF_TUR}.mjs`; return m; }).catch(e=>{ PDFJS = null; throw e; }));
 KT.pdf = {};
 async function kitapIndir(kod, dosya, baslik){ if(KT.ilerle) return; const key = kod+"/"+dosya; KT.ilerle = key; render();
   try{ const lib = pdfjsYukle(); let u = KT.pdf[key];
@@ -3216,14 +3293,15 @@ async function foyIndir(o){ const f = new File([o.veri], o.ad, {type:"applicatio
   catch(e){ if(e && e.name==="AbortError") return; const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = o.ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Föy indirildi"); } }
 async function kitapGoster(lib, veri, konu, kitap, notKey, indir){ document.getElementById("ktgor")?.remove();
   const doc = await lib.getDocument({data: veri}).promise, p1 = await doc.getPage(1), oran = p1.getViewport({scale:1}).height / p1.getViewport({scale:1}).width;
-  const N = { olcek:1, arac:"el", renk:{kalem:KT_RENK.kalem[0], fosfor:KT_RENK.fosfor[0]}, kal:{kalem:0, fosfor:1, silgi:1}, notlar: await notOku(notKey), geri:[], ileri:[], kalemVar:false, cizgi:null };
+  const N = { olcek:1, arac: (typeof notKey==="object" && notKey.arac) || "el", renk:{kalem:KT_RENK.kalem[0], fosfor:KT_RENK.fosfor[0]}, kal:{kalem:0, fosfor:1, silgi:1}, notlar: typeof notKey==="object" ? await notKey.oku() : await notOku(notKey), geri:[], ileri:[], kalemVar:false, cizgi:null };
   try{ const o = JSON.parse(localStorage.getItem("zk-kt-arac") || "{}"); if(o.renk) N.renk = {...N.renk, ...o.renk}; if(o.kal) N.kal = {...N.kal, ...o.kal}; }catch(e){}
   const kap = document.createElement("div"); kap.id = "ktgor"; kap.setAttribute("role", "dialog"); kap.setAttribute("aria-label", `${kitap} · ${konu}`);
   kap.innerHTML = `<div class="ktgh"><div style="min-width:0;flex:1"><small>${esc(kitap)}</small><b>${esc(konu)}</b></div>${indir ? `<button class="btn sm ktindir" data-indir aria-label="Föyü indir">${icon("download","xs")} İndir</button>` : ""}<button class="iconbtn sm" data-z="-1" aria-label="Küçült">−</button><button class="iconbtn sm" data-z="1" aria-label="Büyüt">+</button><button class="iconbtn" data-kapat aria-label="Kapat">${icon("x","sm")}</button></div>
     <div class="ktgs" data-arac="el"><div class="ktgi"></div></div><div class="ktga"></div>`;
   document.body.appendChild(kap); document.body.style.overflow = "hidden";
   const alan = kap.querySelector(".ktgs"), ic = kap.querySelector(".ktgi"), bar = kap.querySelector(".ktga"), sayfalar = [];
-  let kayitZ = 0; const kaydet = () => { clearTimeout(kayitZ); kayitZ = setTimeout(()=>notYaz(notKey, N.notlar), 500); };
+  const notKaydet = () => typeof notKey==="object" ? notKey.yaz(N.notlar) : notYaz(notKey, N.notlar);
+  let kayitZ = 0; const kaydet = () => { clearTimeout(kayitZ); kayitZ = setTimeout(notKaydet, 500); };
   const aracKaydet = () => { try{ localStorage.setItem("zk-kt-arac", JSON.stringify({renk:N.renk, kal:N.kal})); }catch(e){} };
   /* araç çubuğu */
   const cubuk = () => { const a = N.arac, renkler = a==="kalem"||a==="fosfor" ? KT_RENK[a] : [];
@@ -3279,7 +3357,7 @@ async function kitapGoster(lib, veri, konu, kitap, notKey, indir){ document.getE
     if(!e.touches.length) DOKUN.t = null; };
   alan.addEventListener("touchend", dokunBitti); alan.addEventListener("touchcancel", dokunBitti);
   /* düğmeler */
-  const kapat = () => { gozcu.disconnect(); clearTimeout(kayitZ); notYaz(notKey, N.notlar); try{ (doc.loadingTask || doc).destroy?.(); }catch(e){} kap.remove(); document.body.style.overflow = ""; KTGOR_KAPAT = null; };
+  const kapat = () => { gozcu.disconnect(); clearTimeout(kayitZ); notKaydet(); try{ (doc.loadingTask || doc).destroy?.(); }catch(e){} kap.remove(); document.body.style.overflow = ""; KTGOR_KAPAT = null; };
   KTGOR_KAPAT = kapat;
   kap.addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return;
     if(b.hasAttribute("data-kapat")){ kapat(); return; }
@@ -4512,12 +4590,13 @@ function bugunSorularKart(){ const L = [...S.sorular.entries()].filter(([,q])=>q
     <button class="btn pri full bskgo" data-act="sheet" data-v="soru" data-id="${L[0][0]}">Tekrara başla →</button></section>`; }
 const tekrarGunu = q => q && (q.zekId || q.tekrarGunler) && q.durum!=="cozuldu" && q.tekrarTarih && q.tekrarTarih <= today();
 /* Tekrar sonucu: çözebildiyse sonraki aşamaya (1 hafta → 1 ay), ikisini de geçince çözüldü; çözemediyse 1 hafta sonra yeniden */
-function tekrarSonuc(id, oldu){ const q = S.sorular.get(id); if(!q) return; const t = today(), y = {...q}, G = tGun(q), kamp = KAMP();
+function tekrarSonuc(id, oldu, sessiz){ const q = S.sorular.get(id); if(!q) return; const t = today(), y = {...q}, G = tGun(q), kamp = KAMP();
   if(oldu){ if((q.tekrarAsama||0) >= G.length-1){ y.durum = "cozuldu"; y.cozAt = nowISO(); y.tekrarTarih = null; y.tekrarAsama = G.length; }
     else { y.tekrarAsama = (q.tekrarAsama||0) + 1; const bas = q.tekrarBas || String(q.at||"").slice(0,10) || t, hedef = addDays(bas, G[y.tekrarAsama]), enAz = addDays(t, kamp ? 1 : 7); y.tekrarTarih = hedef > enAz ? hedef : enAz; } }
   else { y.tekrarAsama = 0; y.tekrarBas = t; y.tekrarTarih = addDays(t, G[0]); }
   S.sorular.set(id, y);
   updateDoc(doc(fdb,"sorular",id), new FieldPath("durum"), y.durum, new FieldPath("cozAt"), y.cozAt || null, new FieldPath("tekrarAsama"), y.tekrarAsama, new FieldPath("tekrarTarih"), y.tekrarTarih || null, new FieldPath("tekrarBas"), y.tekrarBas || null).catch(()=>toast("Kaydedilemedi"));
+  if(sessiz) return;
   if(DF.acik && DF.tur){ DF.coz = false; DF.sec = ""; if(DF.i < DF.ids.length-1){ DF.i++; dfYukle(); } else DF.acik = false; window.scrollTo(0,0); }
   closeSheet(); render(); toast(oldu ? (y.durum==="cozuldu" ? "Harika! Bu soruyu artık biliyorsun 🎉" : `Süper 💪 ${trDate(y.tekrarTarih)} tarihinde ${y.tekrarAsama >= G.length-1 ? "son kez " : "yeniden "}soracağım`) : `Sorun değil, ${trDate(y.tekrarTarih)} tarihinde tekrar soracağım`); }
 function pSoruCoz(){
@@ -5220,6 +5299,7 @@ window.addEventListener("popstate", ()=>{
   if($("#svb")){ $("#svb").remove(); document.body.style.overflow = ""; geriKoruma(); return; }
   if($("#vp")){ vpKapat(); geriKoruma(); return; }
   if($("#layer") && $("#layer").innerHTML.trim()){ closeSheet(); geriKoruma(); return; }
+  if(DFT.acik && S.view==="sorular"){ dftKapat(); geriKoruma(); return; }
   if(DF.acik && S.view==="sorular"){ dfKapat(); geriKoruma(); return; }
   if(S.view !== ana){ S.view = ana; S.q = ""; render(); window.scrollTo(0,0); geriKoruma(); return; }
   if(Date.now() - geriSon < 2000){ history.back(); return; }
@@ -5241,26 +5321,27 @@ function openSheet(kind, el){
     return sheet(`<h3>Deneme takvimi</h3><p class="muted small" style="margin:0">Türkiye geneli denemeler${s?" ve yazılıların":""}. Tarihler yayınevlerinin açıkladığı programlardan; değişebilir.</p><div class="tkl" style="max-height:60vh;overflow:auto">${L.map(takvimSatir).join("") || `<div class="empty">Yaklaşan deneme yok.</div>`}</div><div class="acts"><button type="button" class="btn pri" data-close>Kapat</button></div>`); }
   if(kind==="soruekle"){ S.sqDosya = null;
     return sheet(`<h3>Soru ekle</h3>
-      <div class="squp" id="sq-up"><span id="sq-prev">${icon("note")}<b>Sorunun fotoğrafını ekle</b><small>Sorunun tamamı görünsün</small></span></div>
+      <div class="squp" id="sq-up"><span id="sq-prev">${icon("note")}<b>Sorunun fotoğrafını ekle</b><small>İsteğe bağlı · eklersen sorunun tamamı görünsün</small></span></div>
       <div class="sqbtns"><label class="btn pri">📷 Kamerayı aç<input type="file" accept="image/*" capture="environment" id="sq-cam" hidden></label><label class="btn">🖼️ Galeriden seç<input type="file" accept="image/*" id="sq-file" hidden></label></div>
-      <div class="two"><label class="f">Ders<select name="ders" id="sq-ders">${cfg().hedefDers.map(d=>`<option>${esc(d)}</option>`).join("")}<option>Diğer</option></select></label>
+      <div class="two"><label class="f">Ders<select name="ders" id="sq-ders">${cfg().hedefDers.map(d=>`<option>${esc(d)}</option>`).join("")}${KAMP() && !cfg().hedefDers.includes("Paragraf") ? "<option>Paragraf</option>" : ""}<option>Diğer</option></select></label>
       <label class="f">Konu <span class="faint" style="font-weight:500">· isteğe bağlı</span><input type="text" name="konu" id="sq-konu" list="sq-kl" placeholder="ör. Türev"></label></div>
       <datalist id="sq-kl">${[...new Set(dersSubs(s, cfg().hedefDers[0]).flatMap(x=>x.t))].map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
-      <label class="f">Not <span class="faint" style="font-weight:500">· isteğe bağlı</span><input type="text" name="not" id="sq-not" placeholder="ör. 3D deneme 12. soru, şıkları anlamadım"></label>
+      <label class="f"><span>Hangi soru? <span class="faint" style="font-weight:500">· fotoğraf eklemezsen yaz</span></span><input type="text" name="not" id="sq-not" placeholder="ör. 345 Matematik, sayfa 42, 7. soru"></label>
       ${`<div class="f"><span>Bu soru senin için</span><div class="seg kmzorseg">${["zor","orta","kolay"].map(z=>`<label><input type="radio" name="zorluk" value="${z}" ${z==="zor"?"checked":""}><span>${KM_ZOR_AD[z]}</span></label>`).join("")}</div><small class="faint">Zor: ${dfZorYazi("zor")} · Orta: ${dfZorYazi("orta")} · Kolay: ${dfZorYazi("kolay")} tekrar sorarım</small></div>`}
       <div class="err" id="serr"></div><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button class="btn pri" id="sq-kaydet">Kaydet</button></div>`,
-    async (fd, form)=>{ if(!S.sqDosya) return sheetErr("Önce sorunun fotoğrafını ekle."); const bt = $("#sq-kaydet"); bt.disabled = true; bt.textContent = "Yükleniyor…";
-      try{ const [buyuk, kucuk] = await Promise.all([resimKucult(S.sqDosya, 1280, 420000), resimKucult(S.sqDosya, 260, 40000)]); const id = uid(), me = S.me;
-        await setDoc(doc(fdb,"soruFoto",id), {sid:me, data:buyuk});
-        const q = {sid:me, ders:fd.get("ders"), konu:String(fd.get("konu")||"").trim(), not:String(fd.get("not")||"").trim(), at:nowISO(), durum:"bekliyor", thumb:kucuk, ...kmTekrarAlan(KM_TEKRAR[fd.get("zorluk")] ? fd.get("zorluk") : "zor", today())};
+    async (fd, form)=>{ const fotosuz = !S.sqDosya; /* fotoğraf her derste isteğe bağlı (koç, 22 Aralık 2026) */
+      if(fotosuz && !String(fd.get("not")||"").trim()) return sheetErr("Fotoğraf ekle ya da hangi soru olduğunu yaz: kitap, sayfa ve soru numarası."); const bt = $("#sq-kaydet"); bt.disabled = true; bt.textContent = "Yükleniyor…";
+      try{ const [buyuk, kucuk] = fotosuz ? ["", ""] : await Promise.all([resimKucult(S.sqDosya, 1280, 420000), resimKucult(S.sqDosya, 260, 40000)]); const id = uid(), me = S.me;
+        if(!fotosuz) await setDoc(doc(fdb,"soruFoto",id), {sid:me, data:buyuk});
+        const q = {sid:me, ders:fd.get("ders"), konu:String(fd.get("konu")||"").trim(), not:String(fd.get("not")||"").trim(), at:nowISO(), durum:"bekliyor", thumb:kucuk, ...(fotosuz ? {fotosuz:true} : {}), ...kmTekrarAlan(KM_TEKRAR[fd.get("zorluk")] ? fd.get("zorluk") : "zor", today())};
         await setDoc(doc(fdb,"sorular",id), q); S.sorular.set(id, q); closeSheet(); render(); toast(`Hata defterine eklendi · ${trDate(q.tekrarTarih)} tarihinde tekrar soracağım`); }
       catch(e){ bt.disabled = false; bt.textContent = "Kaydet"; sheetErr("Yüklenemedi: " + (e.message||e)); } }); }
   if(kind==="soru"){ const id = el.dataset.id, q = S.sorular.get(id); if(!q) return;
     if(!A()){ if(el.dataset.don==="blok" && KM_BLOK_HD.includes(id)) return dfAc(KM_BLOK_HD, KM_BLOK_HD.indexOf(id), "blok"); const B = dfBugun().map(x => x[0]), k = B.indexOf(id); return k >= 0 ? dfAc(B, k, "bugun") : dfAc([id], 0); } /* öğrenci: soru defterde açılır */
     setTimeout(async ()=>{ try{ const r = await getDoc(doc(fdb,"soruFoto",id)); const im = $("#sq-big"); if(im && r.exists()){ im.src = r.data().data; im.closest(".sqbig").classList.add("ok"); } }catch(e){ const im = $("#sq-big"); if(im) im.alt = "Resim yüklenemedi"; } }, 0);
     return sheet(`<h3>${esc(q.ders||"Soru")}${q.konu?` · ${esc(q.konu)}`:""}</h3>
-      <div class="sqbig"><img id="sq-big" src="${q.thumb||""}" alt="Soru" data-act="sqac"></div>
-      <p class="faint small" style="margin:-4px 0 0">${trDate((q.at||"").slice(0,10))} eklendi${q.durum==="cozuldu"&&q.cozAt?` · ${trDate(q.cozAt.slice(0,10))} çözüldü`:""} · büyütmek için resme dokun</p>
+      ${q.fotosuz ? "" : `<div class="sqbig"><img id="sq-big" src="${q.thumb||""}" alt="Soru" data-act="sqac"></div>`}
+      <p class="faint small" style="margin:-4px 0 0">${trDate((q.at||"").slice(0,10))} eklendi${q.durum==="cozuldu"&&q.cozAt?` · ${trDate(q.cozAt.slice(0,10))} çözüldü`:""}${q.fotosuz ? " · fotoğrafsız" : " · büyütmek için resme dokun"}</p>
       ${q.zekId || q.tekrarGunler ? `<div class="sqtekrar">${q.durum==="cozuldu" ? `<span>✓ Tekrarlar tamamlandı</span>` : q.tekrarTarih ? `<span>🔁 ${q.tekrarTarih<=today() ? "<b>Bugün tekrar günü</b>" : `Sonraki tekrar: <b>${trDate(q.tekrarTarih)}</b>`} · ${(q.tekrarAsama||0)+1}/${tGun(q).length}${q.zorluk ? ` · ${KM_ZOR_AD[q.zorluk]||""}` : ""}</span>` : ""}
         ${!A() && tekrarGunu(q) ? `<p class="small" style="margin:6px 0">Önce bu soruyu kendin çöz. Sonra çözüme bakıp sonucunu işaretle.</p><div class="pills"><button class="btn sm pri" data-act="sqtekrar" data-id="${id}" data-v="1">${icon("check","xs")} Çözebildim</button><button class="btn sm" data-act="sqtekrar" data-id="${id}" data-v="0">Yine yapamadım</button></div>` : ""}
         ${q.zekId ? `<button class="btn sm full" data-act="szgac" data-v="${esc(q.zekId)}" data-don="sorular" style="margin-top:8px">${zkGoster() ? "ZEK AI çözümünü gör" : "Çözümü gör"}</button>` : ""}</div>` : ""}
@@ -5615,7 +5696,7 @@ document.addEventListener("click", e=>{
     case "onzac": onzAc(); break;
     case "onzkapat": onzKapat(); break;
     case "pushon": enablePush(); break;
-    case "go": DF.acik = false; if(HT.foy && v!=="hizli"){ HT.foy = null; HT.hedef = null; } S.view=v; if(v==="socoz"){ szKullanimYukle(); if(!SZ.data) szGecmisYukle(SZG.ay || undefined); } if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="hizli") htAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
+    case "go": DF.acik = false; DFT.acik = false; if(HT.foy && v!=="hizli"){ HT.foy = null; HT.hedef = null; } S.view=v; if(v==="socoz"){ szKullanimYukle(); if(!SZ.data) szGecmisYukle(SZG.ay || undefined); } if(v==="mesaj") setTimeout(()=>msgAsagi("auto"), 50); if(v==="aipanel") aipYukle(); if(v==="havuz") havuzAc(); if(v==="hizli") htAc(); if(v==="program"){ S.pmode="gun"; S.day=today(); S.week= st() ? curStart(st()) : monday(new Date()); if(!A() && st()){ const x=st(); if(x.programYeni && x.programYeni>(x.programSeen||"")){ x.programSeen=x.programYeni; save(); } } } closeSheet(); render(); window.scrollTo(0,0); break;
     case "bell": S.view="bildirim"; render(); window.scrollTo(0,0); break;
     case "open": if(!b.dataset.id) break; S.cur=b.dataset.id; S.week=curStart(st()); S.view="detay"; S.dtab="ozet"; render(); window.scrollTo(0,0); break;
     case "dtab": S.dtab=v; if(v==="program"){ S.pmode="gun"; S.day=today(); S.week=curStart(st()); } render(); break;
@@ -5711,6 +5792,23 @@ document.addEventListener("click", e=>{
     case "dfac": { const id = b.dataset.id, q = S.sorular.get(id); if(!q) break; const L = dfListe().filter(([,x]) => (x.ders||"Diğer")===(q.ders||"Diğer") && (x.durum==="cozuldu")===(q.durum==="cozuldu")).map(x => x[0]).reverse(); dfAc(L, L.indexOf(id)); break; }
     case "dfgit": dfGit(+v); break;
     case "dfkapat": dfKapat(); break;
+    case "dfkalem": dfKagit([DF.ids[DF.i]], DF.i+1, (S.sorular.get(DF.ids[DF.i])||{}).ders || "Soru"); break;
+    case "dftkur": DFT.kur = null; dftKur(); break;
+    case "dftne": dftKur(v); break;
+    case "dftn": DFT.kur.n = +v; dftKur(); break;
+    case "dftbasla": dftBasla(); break;
+    case "dftac": dftAc(); break;
+    case "dftkapat": dftKapat(); break;
+    case "dftkalem": dfKagit(DFT.t.ids, 1, "Hata testi").then(() => { const e = document.querySelector(`#ktgor .ktgp[data-i="${+v}"]`); if(e && +v) e.scrollIntoView({block:"start"}); }); break;
+    case "dftsec": { const T = DFT.t, id = b.dataset.id; if(T.cev[id]===v) delete T.cev[id]; else T.cev[id] = v; dftYaz(); render(); break; }
+    case "dftdyb": DFT.t.dyb[b.dataset.id] = v; dftYaz(); render(); break;
+    case "dftcoz": DFT.t.coz[b.dataset.id] = !DFT.t.coz[b.dataset.id]; render(); break;
+    case "dftbitir": { const n = DFT.t.ids.filter(x => !DFT.t.cev[x]).length; if(n) sheet(`<h3>${n} soru boş</h3><p class="muted">Boş bıraktıkların boş sayılacak. Testi bitireyim mi?</p><div class="acts"><button type="button" class="btn" data-close>Devam et</button><button type="button" class="btn pri" data-act="dftbitir2">Testi bitir</button></div>`); else dftBitir(); break; }
+    case "dftbitir2": dftBitir(); break;
+    case "dftisle": dftIsle(); break;
+    case "dftsil": sheet(`<h3>Testi bırak</h3><p class="muted">İşaretlediğin cevaplar silinir. Defterindeki sorulara bir şey olmaz.</p><div class="acts"><button type="button" class="btn" data-close>Vazgeç</button><button type="button" class="btn pri" data-act="dftsil2">Testi bırak</button></div>`); break;
+    case "dftsil2": DFT.t = null; dftYaz(); closeSheet(); dftKapat(); break;
+    case "dfrehber": dfRehber(+v); break;
     case "dfcoz": DF.coz = true; dfYukle(); render(); setTimeout(() => { const c = document.querySelector(".dfc"); if(c && innerWidth < 900) c.scrollIntoView({behavior:"smooth", block:"start"}); }, 30); break;
     case "dfsec": DF.sec = DF.sec===v ? "" : v; render(); break;
     case "dfzor": dfZorluk(b.dataset.id, v); break;

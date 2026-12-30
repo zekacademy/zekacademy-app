@@ -106,14 +106,36 @@ jobs:
           TARAMA_ROL: ${{ matrix.rol }}
         run: node tests/e2e/tarama.mjs
 
+  eski:
+    name: Eski iPhone (iOS 15) açılış testi
+    needs: kontrol
+    if: needs.kontrol.outputs.atla != 'true'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.22.2-focal # Safari 15.4 hazır kurulu; yeni Ubuntu'ya kurulamıyor
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Safari 15.4 motoru
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm install --no-save --no-audit --no-fund playwright@1.22.2 pdf-lib@1.17.1
+      - name: Uygulama eski iPhone'da açılıyor mu
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          HOME: /root
+        run: node tests/e2e/eski.mjs webkit
+
   yayin:
     name: Yayın
-    needs: [kontrol, kurallar, senaryo, tarama]
+    needs: [kontrol, kurallar, senaryo, tarama, eski]
     # Testler ya hepsi geçti, ya da bu kod zaten test edildiği için hepsi atlandı; başka her durumda yayın yok
     if: >-
       always() && needs.kontrol.result == 'success' && (
-        (needs.kurallar.result == 'success' && needs.senaryo.result == 'success' && needs.tarama.result == 'success') ||
-        (needs.kontrol.outputs.atla == 'true' && needs.kurallar.result == 'skipped' && needs.senaryo.result == 'skipped' && needs.tarama.result == 'skipped'))
+        (needs.kurallar.result == 'success' && needs.senaryo.result == 'success' && needs.tarama.result == 'success' && needs.eski.result == 'success') ||
+        (needs.kontrol.outputs.atla == 'true' && needs.kurallar.result == 'skipped' && needs.senaryo.result == 'skipped' && needs.tarama.result == 'skipped' && needs.eski.result == 'skipped'))
     runs-on: ubuntu-latest
     env:
       PROJE: zekacademy-59b2f
@@ -144,6 +166,8 @@ jobs:
       - name: Sürüm dosyası (eski sürümde kalan telefonlar kendini yenilesin)
         run: echo "{\"v\":\"${GITHUB_SHA}\"}" > public/surum.json
 
+      - name: Eski telefonlar için yedek renkler
+        run: node tools/eski-renk.mjs
       - name: Deneme adresi (pull request)
         if: github.event_name == 'pull_request'
         env:
