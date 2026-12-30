@@ -270,7 +270,8 @@ function blank(f){
 
 /* ---------- Depolama ve giriş (Firebase) ---------- */
 /* Uygulama hafızası: veriler telefonda saklanır, sonraki açılışta önce oradan gelir, sunucudan yalnız değişenler iner */
-function fsAc(){ try{ return initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }catch(e){ console.warn("yerel hafıza açılamadı", e); return getFirestore(fbApp); } }
+function fsAc(){ try{ if(sessionStorage.getItem("zk-bellek")==="1") return getFirestore(fbApp); }catch(e){} /* açılış yardımındaki "Hafızasız aç": telefonun hafızası takılıysa doğrudan sunucudan */
+  try{ return initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }catch(e){ console.warn("yerel hafıza açılamadı", e); return getFirestore(fbApp); } }
 const auth = getAuth(fbApp), fdb = fsAc();
 const COACH_EMAIL = "zekacademy@app.zekacademy.com";
 const EMAIL_DOMAIN = "app.zekacademy.com";
@@ -457,6 +458,8 @@ function surumYenile(){ if(!SURUM_YENI) return;
   const mesgul = ($("#layer") && $("#layer").innerHTML.trim()) || $("#svb") || KTGOR_KAPAT || dirty.size || Object.keys(bekleyen).length || SUNUCU_ISI > 0 || (document.activeElement && (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable)) || document.visibilityState !== "visible";
   if(mesgul){ setTimeout(surumYenile, 5000); return; } /* açık pencere, yazılmamış değişiklik ya da yazı yazılırken yenileme */
   location.reload(); }
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if(!e.data || e.data.zk!=="yeni-surum") return; /* zayıf internette son kopyayla açıldı, yenisi arkadan geldi */
+  try{ if(sessionStorage.getItem("zk-yenilendi")) return; sessionStorage.setItem("zk-yenilendi","1"); }catch(x){ return; } SURUM_YENI = true; surumYenile(); });
 surumBak(); /* önce tazele: giriş kaydı yazılırken tazeleme atlanmasın */
 /* Öğrenci: uygulama öne gelince kendi kaydını sunucudan tazele (telefon arka plandan eski kopyayla açılmasın; ör. laptopta kaydedilen süre hemen görünsün) — 30 Kasım 2026 */
 async function kendiniTazele(){ if(!S.role || A() || !S.me || window.ZK_ONZ) return; const key = KOL()+"/"+S.me; if(dirty.has(key)) return;
@@ -630,16 +633,16 @@ function render(fromSnap){
   if(!S.role){
     if(!authResolved){ root.innerHTML = `<div class="auth"><div class="apanel" style="align-items:center;padding-top:30vh"><div class="lm" style="width:56px;height:56px;border-radius:16px">${LOGO}</div><p class="muted">Panelin açılıyor…</p></div></div>`; return; }
     if(fromSnap && $("#root .auth form") && root.contains(document.activeElement)){ const b = $("#root .auth form .btn.pri"); if(b && b.disabled){ b.disabled=false; b.textContent=b.dataset.label; } return; }
-    renderAuth(); if(window.acilisBitir) window.acilisBitir(); return;
+    renderAuth(); if(window.acilisBitir) window.acilisBitir(); if(window.zkHazir) window.zkHazir(); return;
   }
   if(!S.ready){ root.innerHTML = `<div class="auth"><div class="apanel" style="align-items:center;padding-top:30vh"><div class="lm" style="width:56px;height:56px;border-radius:16px">${LOGO}</div><p class="muted">Panelin açılıyor…</p></div></div>`; return; }
   if(S.role==="student" && !S.students.has(S.me)){ root.innerHTML = `<div class="auth"><div class="apanel" style="padding-top:20vh"><h2>Kaydın bulunamadı</h2><p class="muted">Hesabına ait öğrenci kaydı silinmiş olabilir. Koçunla iletişime geç.</p><button class="btn" data-act="logout">Çıkış yap</button></div></div>`; return; }
-  if(S.role==="student" && st().ilkSifre){ renderFirstPassword(); return; }
+  if(S.role==="student" && st().ilkSifre){ renderFirstPassword(); if(window.zkHazir) window.zkHazir(); return; }
   if(fromSnap && document.activeElement && root.contains(document.activeElement) && document.activeElement.matches("input[type=text],input[type=number],textarea,select")) return;
   if(fromSnap && [...root.querySelectorAll("audio")].some(a => !a.paused && !a.ended)) return; /* çalan sesli mesaj kesilmesin */
   const y = window.scrollY, acik = new Set([...root.querySelectorAll("details[data-key][open]")].map(d=>d.dataset.key));
   root.innerHTML = A() ? coachShell() : studentShell();
-  if(window.acilisBitir) window.acilisBitir();
+  if(window.acilisBitir) window.acilisBitir(); if(window.zkHazir) window.zkHazir();
   tlBoyut(root);
   if(acik.size) root.querySelectorAll("details[data-key]").forEach(d=>{ if(acik.has(d.dataset.key)) d.open = true; }); /* açık bölümler dokununca kapanmasın */
   const sayfa = [S.role, S.view, S.dtab, S.cur, S.gday, S.pmode, S.ex, S.mx, S.btab].join("|"); /* sayfa değişince hafif geçiş */
@@ -1386,7 +1389,7 @@ const kdBekle = ms => new Promise(ok => setTimeout(ok, ms));
 const kdSure = t => { const n = String(t).length, r = Math.random(); return n < 90 ? 3000 + r*2000 : n < 200 ? 6000 + r*4000 : Math.min(20000, 12000 + r*8000); };
 function kdBol(t){ const P = String(t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); const out = [];
   /* Cümle sonu: nokta/ünlem/soru + boşluk + büyük harf ya da tırnak ("9. gün", "1. blok" gibi sıra sayıları bölünmez) */
-  for(const p of P){ const C = p.split(/(?<=[.!?…]["”']?)\s+(?=["“'(]?[A-ZÇĞİÖŞÜ])/).filter(Boolean); if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join(" ").trim()); }
+  for(const p of P){ const C = p.replace(/([.!?…]["”']?)\s+(?=["“'(]?[A-ZÇĞİÖŞÜ])/g, "$1\u0001").split("\u0001").filter(Boolean); /* DİKKAT: (?<=…) yazma; iOS 16.4 öncesinde uygulamanın TAMAMI açılmaz (30 Aralık 2026) */ if(C.length <= 3) out.push(p); else for(let k = 0; k < C.length; k += 2) out.push(C.slice(k, k+2).join(" ").trim()); }
   while(out.length > 4){ const a = out.pop(); out[out.length-1] += " " + a; } return out.length ? out : [String(t)]; }
 async function kdGonder(t){ t = String(t||"").trim(); if(!t || KD.yuk) return; kdYukle();
   if(!A() && KD.srv) KD.m = kdGenis(KD.srv).map(m => ({r:m.r, t:m.t, at:m.at}));
@@ -3188,7 +3191,9 @@ function pKitap(){ const kod = S.kitapKod, k = KITAPLAR.find(x=>x.kod===kod);
       return `<div class="ktsat"><span class="ktno num" style="--kr:${k.renk}">${t.sira}</span><div style="min-width:0;flex:1"><b>${esc(t.konu)}</b><small class="muted">${t.sayfa} sayfa · ${(t.boyutKB/1024).toFixed(1).replace(".",",")} MB${ind?" · açtın ✓":""}</small></div><button class="btn sm ${ind?"":"pri"}" data-act="kitapindir" data-kod="${kod}" data-v="${esc(t.dosya)}" ${KT.ilerle?"disabled":""}>${yuk?"Açılıyor…":"Aç"}</button></div>`; }).join("") : `<p class="muted small" style="padding:14px">Yükleniyor…</p>`}</div>
     <p class="faint small" style="text-align:center">Kitap senin adınla hazırlanır; ilk açılış birkaç saniye sürebilir.</p></div>`; }
 /* Kitap uygulama içinde açılır (indirme yok): sunucu öğrencinin adıyla damgalar, sayfalar pdf.js ile çizilir */
-let PDFJS = null; const pdfjsYukle = () => PDFJS || (PDFJS = import("/vendor/pdfjs/pdf.min.mjs").then(m=>{ m.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs"; return m; }).catch(e=>{ PDFJS = null; throw e; }));
+/* Yeni sürüm pdf.js çok yeni tarayıcı ister; eski telefon (iOS/Android) kendi paketini alır */
+const PDF_TUR = typeof Promise.try==="function" && typeof URL.parse==="function" && typeof Uint8Array.fromBase64==="function" && typeof Uint8Array.prototype.toHex==="function" && typeof Map.prototype.getOrInsertComputed==="function" ? "min" : "eski";
+let PDFJS = null; const pdfjsYukle = () => PDFJS || (PDFJS = import(`/vendor/pdfjs/pdf.${PDF_TUR}.mjs`).then(m=>{ m.GlobalWorkerOptions.workerSrc = `/vendor/pdfjs/pdf.worker.${PDF_TUR}.mjs`; return m; }).catch(e=>{ PDFJS = null; throw e; }));
 KT.pdf = {};
 async function kitapIndir(kod, dosya, baslik){ if(KT.ilerle) return; const key = kod+"/"+dosya; KT.ilerle = key; render();
   try{ const lib = pdfjsYukle(); let u = KT.pdf[key];
