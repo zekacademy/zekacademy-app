@@ -1,0 +1,100 @@
+/* tools/eski-renk.mjs üretir; elle değiştirme */
+.zkders{box-shadow:0 12px 28px transparent}
+.hvbtn{box-shadow:0 12px 28px transparent}
+.dfbtn{box-shadow:0 12px 28px transparent}
+.dfekle span{background:var(--surface)}
+.dfdh b{color:var(--c)}
+.dfno button{border:1.5px solid var(--line)}
+.dfs header em{background:var(--surface);color:var(--c)}
+.htbtn{box-shadow:0 0 0 3px #FFD23F,0 12px 28px transparent}
+.ktno{background:transparent}
+.kmdesk{background:linear-gradient(135deg,var(--surface),var(--surface))}
+.kmdesb{background:var(--surface)}
+.kmket{background:var(--surface)}
+.apii{background:var(--surface)}
+.kdkoc>div{background:var(--surface);border:1px solid transparent}
+.kmyer.ok{background:var(--surface)}
+.kmyer.ev{background:var(--surface)}
+.kmhdi{background:var(--surface)}
+.kyav{background:var(--surface)}
+.kmbol.tam{border-color:var(--line)}
+.kmgb{background:linear-gradient(to top,transparent calc(var(--p)*1%),var(--sunk) 0)}
+.kmgb.d{background:linear-gradient(to top,transparent calc(var(--p)*1%),var(--sunk) 0)}
+.kmvust{background:linear-gradient(135deg,var(--surface),var(--surface))}
+.kmvhoca button.on{background:var(--surface)}
+.kmvg{background:var(--surface)}
+.kmkdur{background:var(--surface)}
+.kmkyol li.su .kmkyi{box-shadow:0 0 0 4px transparent}
+.kmtemelbilgi{background:var(--surface);border:1px solid transparent}
+.kmtg.on{box-shadow:0 0 0 3px transparent}
+.kmbekle{background:var(--surface)}
+.kmksi{background:var(--surface)}
+.kmks.on{background:var(--surface)}
+.kmkav{background:var(--surface)}
+.kmkav.kirmizi{background:var(--surface)}
+.kmkav.baslamadi{background:var(--surface)}
+.kmkdi{background:var(--surface)}
+.kmkfd.uyari{background:var(--surface)}
+.kmkfd.hata{background:var(--surface)}
+.nb.fab .bub{box-shadow:0 8px 20px transparent}
+.hero .go{background:transparent}
+.hero .bar{background:transparent}
+.goal .ic2{background:transparent}
+.kgrp.ex-TYT .kt[aria-pressed="true"],.kgrp.ex-AYT .kt[aria-pressed="true"],.kgrp.ex-ORT .kt[aria-pressed="true"]{background:var(--surface)}
+.kgrp.ex-AYT .kt{border-left:3px solid transparent}
+.kgrp.ex-TYT .kt{border-left:3px solid transparent}
+.subj.cl{background:var(--surface)}
+.subj.cl .sg{color:var(--sc)}
+.subj.cl[open]>summary{border-bottom:1px solid var(--line)}
+.kt.bitti{border-color:transparent}
+.mbar i{background:var(--surface)}
+.yzk{background:var(--surface)}
+.bdur{background:var(--surface)}
+.nbas{background:var(--surface)}
+.gk-hoca .kc{background:transparent;color:var(--dc,var(--ac))}
+.top{background:var(--hg2)}
+.btn.pri{box-shadow:0 6px 16px transparent}
+@media (max-width:899px){.nb.fab .bub{box-shadow:0 10px 24px transparent}
+.nb.fab[aria-current="page"] .bub{outline:4px solid transparent}
+}
+.hav{box-shadow:0 0 0 3px var(--surface),0 6px 16px transparent}
+.dbtn.today{background:var(--surface)}
+.dbtn.today b{background:radial-gradient(circle,var(--surface) 0 15px,transparent 16px),conic-gradient(var(--ac) calc(var(--p,0)*1%),var(--line) 0)}
+.mbars i{background:var(--ac)}
+.arac button span{background:linear-gradient(150deg,var(--acs),var(--surface))}
+.hero{box-shadow:0 12px 28px transparent}
+.szhak i{background:transparent}
+.szhome{box-shadow:0 10px 24px transparent}
+.szhi{background:transparent}
+.szhi.zkav{border:2px solid var(--acfg)}
+.szdrop{border:2px dashed var(--line)}
+.szgoal{background:var(--surface)}
+.kdk{--kdzemin:transparent;--kdcizgi:transparent;--mu2:var(--fg)}
+.temabtn:focus-visible{outline:3px solid transparent}
+.vkdi{background:transparent}
+.msgbar{background:var(--bg)}
+.msggon{box-shadow:0 6px 14px transparent}
+.row:active,.srow:active,.msgrow:active,.gtad:active,.kpick:active,.szdrop:active{background-color:transparent}
+.salon{--sbg1:var(--surface);--sbg2:var(--surface);border:1px solid transparent}
+.kol.on{background:linear-gradient(180deg,var(--surface),var(--surface))}
+.kol.ben{box-shadow:0 0 0 2px transparent}
+.kisik{background:radial-gradient(circle,transparent 0%,transparent 66%)}
+.avb.on{box-shadow:0 0 0 3px transparent}
+.avsec.sekil .avb{background:var(--surface)}
+.avme.on{box-shadow:0 0 0 3px transparent}
+.avme .avmeres{background:var(--surface)}
+.avcres{background:var(--surface)}
+.ghk{background:linear-gradient(180deg,var(--surface),var(--surface))}
+.ghomek{background:var(--surface)}
+.ktop{background:var(--surface)}
+.kol.l-gumus{background:linear-gradient(180deg,var(--surface),var(--surface))}
+.kol.l-altin{background:linear-gradient(180deg,var(--surface),var(--surface));box-shadow:0 0 0 3px transparent}
+.kol.l-elmas{background:linear-gradient(180deg,var(--surface),var(--surface))}
+.avlk.su{box-shadow:0 0 0 3px transparent}
+.avlk .avmeres{background:var(--surface)}
+.ckbtn.go{box-shadow:0 6px 16px transparent}
+.task.sira{box-shadow:inset 0 0 0 2px transparent}
+.msgsesic{background:transparent}
+.ckg.on{background:var(--surface)}
+.szscan i{box-shadow:0 0 14px 4px var(--ac)}
+.szanahtar.vurgu{border:2px solid transparent}
