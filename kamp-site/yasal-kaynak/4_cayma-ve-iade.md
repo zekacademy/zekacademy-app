@@ -102,7 +102,7 @@ Programı beğenmedim, iade alabilir miyim? Hayır. Programın içeriği satın 
 | Konu | Kanal | Yazarken eklenecek bilgi |
 |---|---|---|
 | Giriş bilgileri gelmedi, giriş yapamıyorum | E-posta | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi |
-| Cihaz sınırı, kayıp ya da değişen cihaz | E-posta | Öğrencinin adı, kullanıcı adı, değişen cihaz |
+| Kayıp ya da çalınan cihaz | E-posta | Öğrencinin adı, kullanıcı adı |
 | Mükerrer ödeme | E-posta | İki ödemenin tarihi ve tutarı |
 | İade talebi | E-posta ya da yazılı başvuru | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi, talebin nedeni |
 | İçerik hatası, kırık video bağlantısı | E-posta | Gün numarası, görevin adı |

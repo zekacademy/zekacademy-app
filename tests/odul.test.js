@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { yarisanlar, siralama, uyeDk, ODUL, tebrikMetni, duyuruMetni, gunEkle, haftaGunu } from "../functions/odul.js";
+import { yarisanlar, siralama, uyeDk, ODUL, odulHak, tebrikMetni, duyuruMetni, gunEkle, haftaGunu } from "../functions/odul.js";
 
 test("zek.js uygulama ve sunucuda aynı", () => {
   assert.equal(readFileSync(new URL("../public/zek.js", import.meta.url), "utf8"), readFileSync(new URL("../functions/zek.js", import.meta.url), "utf8"));
@@ -25,6 +25,11 @@ test("ödüller ve metinler", () => {
   assert.match(tebrikMetni("hafta", 2, 600, 10), /2\. oldun! 🥈 10 sa/);
   assert.equal(duyuruMetni("hafta", [{ takma: "A", dk: 1 }, { takma: "B", dk: 1 }]), "📊 Haftanın ilk 5'i: 1. A · 2. B");
   assert.equal(gunEkle("2026-11-16", -7), "2026-11-09"); assert.equal(haftaGunu("2026-11-16"), 1);
+});
+
+test("kampta haftanın ilk 5'ine 10 hak; günlükte ve koçlukta hak yok", () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(i => odulHak("kamp", "hafta", i)), [10, 10, 10, 10, 10, 0]);
+  assert.equal(odulHak("kamp", "gun", 0), 0); assert.equal(odulHak("students", "hafta", 0), 0);
 });
 
 test("yarış başlangıcı", async () => { const m = await import("../functions/odul.js"); assert.equal(m.ODUL_BASLA, "2026-11-16"); });

@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { veliOzet, veliEposta, epostaGecerli } from "./veli.js";
 import { PAYTR_IADE_URL, iadeIstegi, KAMP_TUTAR, PAYTR_TOKEN_URL, IZINLI_KOKEN, tokenIstegi, bildirimGecerli, yeniSiparisNo, gizliAnahtar, ilkSifre, kullaniciAdayi, formDenetle, girisEpostasi , sifreEpostasi} from "./odeme.js";
 import { KARNE_SISTEM, karneIstegi, karneDuzelt, karneZoraGec, jsonOnar } from "./karne.js";
-import { ODUL_BASLA, ODUL, UNVAN, gunEkle, haftaGunu, yarisanlar, siralama, tebrikMetni, duyuruMetni } from "./odul.js";
+import { ODUL_BASLA, ODUL, KAMP_HAFTA_HAK, odulHak, UNVAN, gunEkle, haftaGunu, yarisanlar, siralama, tebrikMetni, duyuruMetni } from "./odul.js";
 import { aiCfg, aiAcikMi, ayOf, kullanimId, maliyet, kalanHak, toplamHak, adilKalan, zoraGec, jsonCikar, anahtarDurumu, haftalikPerformans, bonusDagit, bonusMesaj, SISTEM, cozIstegi, takipIstegi, COZ_SABIT, cozDegisken, sozelMi, turkceMi, TURKCE_BECERI, hakemIstegi, hakemSonucu, anahtarlaSec, sikOf } from "./soru.js";
 
 initializeApp();
@@ -722,7 +722,11 @@ async function odulDagit(kolGrup, kolOgr){
     const ver = false; /* koçun kararı (16 Kasım): sınıf ödülünde soru hakkı yok; ödül taç, madalya, yıldız ve tebrik */
     if (ver){ await db.doc(`aiKullanim/${kullanimId(ay, sid)}`).set({ sid, ay, bonus: FieldValue.increment(hak) }, { merge: true });
       await db.doc(`students/${sid}`).update({ aiBonus: { hak, mesaj: metin, at: new Date().toISOString() } }).catch(() => {}); }
-    const r = await pushTo(studentTokens(s), "Zekeriya Hoca'dan tebrik 🎉", ver ? metin : metin.replace(/ \+\d+ soru hakkı kazandın\./, ""), "/?ac=grup"); if (kolOgr === "students") await dropBadStudentTokens(sid, r.bad); }
+    /* Kamp (1 Ocak 2027): haftanın ilk 5'ine hak, kamp hakkının (aiHak) üstüne eklenir */
+    let kHak = false;
+    if (kolOgr === "kamp" && hak > 0 && s.aktif !== false && !s.silindi){ const kr = db.doc(`kamp/${sid}`);
+      try { await db.runTransaction(async t => { const k = await t.get(kr); if (k.exists) t.update(kr, { aiHak: (k.data().aiHak ?? 300) + hak }); }); kHak = true; } catch (e) { logger.error("kamp sınıf ödülü hakkı", sid, e); } }
+    const r = await pushTo(studentTokens(s), "Zekeriya Hoca'dan tebrik 🎉", ver || kHak ? metin : metin.replace(/ \+\d+ soru hakkı kazandın\./, ""), "/?ac=grup"); if (kolOgr === "students") await dropBadStudentTokens(sid, r.bad); }
   async function duyur(uyeler, haric, metin){ for (const sid of uyeler){ if (haric.has(sid)) continue; const s = await ogr(sid); if (!s) continue;
     const r = await pushTo(studentTokens(s), "Sınıf", metin, "/?ac=grup"); if (kolOgr === "students") await dropBadStudentTokens(sid, r.bad); } }
   const gruplar = await db.collection(kolGrup).get();
@@ -734,10 +738,10 @@ async function odulDagit(kolGrup, kolOgr){
       for (const [tur, id, gunler, n] of isler){
         const ref = gd.ref.collection("odul").doc(id); if ((await ref.get()).exists) continue;
         const liste = siralama(L, gunler, n); if (!liste.length) continue;
-        await ref.set({ tur, tarih: gunler[0], bitis: gunler[gunler.length - 1], liste, at: Date.now() });
+        await ref.set({ tur, tarih: gunler[0], bitis: gunler[gunler.length - 1], liste, at: Date.now(), ...(kolOgr === "kamp" && tur === "hafta" ? { hak: KAMP_HAFTA_HAK } : {}) });
         const kazanan = new Set();
         for (let i = 0; i < liste.length; i++){ const x = liste[i]; if (x.zek) continue; if (tur === "gun" && i > 0) break;
-          const hak = (ODUL[tur][i] || 0); kazanan.add(x.uid); await odul(x.uid, hak, tebrikMetni(tur, i + 1, x.dk, hak)); }
+          const hak = odulHak(kolOgr, tur, i); kazanan.add(x.uid); await odul(x.uid, hak, tebrikMetni(tur, i + 1, x.dk, hak)); }
         await duyur(g.uyeler || [], kazanan, duyuruMetni(tur, liste));
         logger.info("sınıf ödülü", { gid: gd.id, tur, id, ilk: liste[0].takma }); }
     } catch (e) { logger.error("sınıf ödülü", gd.id, e); } }

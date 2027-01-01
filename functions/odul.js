@@ -3,6 +3,8 @@
 import { ZEK, zekGunDk } from "./zek.js";
 export const ODUL_BASLA = "2026-11-16"; /* yarış bu pazartesi başlar: önceki günler sayılmaz */
 export const ODUL = { gun: [0], hafta: [0, 0, 0, 0, 0] };              /* 16 Kasım: soru hakkı ödülü kaldırıldı (Soru Çözüm sınırsız); ödül masa süsleri ve tebrik */
+export const KAMP_HAFTA_HAK = 10; /* 1 Ocak 2027 (koçun kararı): kampta haftanın ilk 5'inin her birine 10 ZEK AI hakkı; koçlukta hak ödülü yok */
+export const odulHak = (kol, tur, i) => kol === "kamp" ? (tur === "hafta" && i < 5 ? KAMP_HAFTA_HAK : 0) : ((ODUL[tur] || [])[i] || 0);
 export const UNVAN = ["Haftanın Şampiyonu", "Haftanın 2.'si", "Haftanın 3.'sü", "İlk 5", "İlk 5"];
 export const gunEkle = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 export const haftaGunu = d => new Date(d + "T12:00:00Z").getUTCDay();   /* 0 pazar, 1 pazartesi */
