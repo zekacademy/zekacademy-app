@@ -2,7 +2,7 @@
 
 > **Kısaca**
 
-- Hesabın sana özeldir; paylaşma, en çok 3 cihazda kullan.
+- Hesabın sana özeldir; paylaşma.
 - Föyleri, videoları, e-kitapları ve programı kopyalama, paylaşma, yayma.
 - Kamp sınıfında takma ad kullan, kimsenin kişisel bilgisini paylaşma.
 - ZEK AI’ı yalnızca kendi soruların için kullan; cevaplarını kontrol et.
@@ -108,7 +108,6 @@ Bu Kullanım Koşulları, app.zekacademy.com uygulamasının 45 Günde TYT Kamp�
 Uygulamada ve içerikte şunlar yasaktır:
 
 - hesabı başkasına kullandırmak, satmak, kiralamak ya da devretmek,
-- aynı hesabı 3’ten fazla cihazda kullanmaya çalışmak,
 - içeriği kopyalamak, çoğaltmak, ekran görüntüsü ya da ekran kaydıyla paylaşmak,
 - içeriği internette, sosyal medyada, mesajlaşma ya da dosya paylaşım gruplarında yayımlamak,
 - içeriği başka bir yapay zekâ aracına ya da platforma yüklemek,
@@ -150,7 +149,7 @@ Giriş bilgilerim gelmedi. Gereksiz e-posta klasörüne bak. 24 saat içinde gel
 
 Şifremi unuttum. Giriş ekranındaki “şifremi unuttum” bağlantısını kullan.
 
-Dördüncü cihazdan giremiyorum. Hesap en çok 3 cihazda kullanılır. Kullanmadığın cihazın kaldırılması için bize yaz.
+Yeni cihazdan nasıl girerim? Kullanıcı adın ve şifrenle giriş yapman yeterli. Giremiyorsan bize yaz.
 
 Bir günü kaçırdım, ne olur? Takvim seni bekler; program sen “Sonraki güne geç” demeden ilerlemez. İşaretlemediğin görevler durak gününde uyumuna yansır. Uyumun %50’nin altında kalırsa bloğun bitmeyen görevlerini bitirmeden yeni blok açılmaz.
 
@@ -187,7 +186,7 @@ Kamp bitti, hesabım ne olacak? Hesabın açık kalır. Kamp paketine ve e-kitap
 | Konu | Kanal | Yazarken eklenecek bilgi |
 |---|---|---|
 | Giriş bilgileri gelmedi, giriş yapamıyorum | E-posta | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi |
-| Cihaz sınırı, kayıp ya da değişen cihaz | E-posta | Öğrencinin adı, kullanıcı adı, değişen cihaz |
+| Kayıp ya da çalınan cihaz | E-posta | Öğrencinin adı, kullanıcı adı |
 | Mükerrer ödeme | E-posta | İki ödemenin tarihi ve tutarı |
 | İade talebi | E-posta ya da yazılı başvuru | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi, talebin nedeni |
 | İçerik hatası, kırık video bağlantısı | E-posta | Gün numarası, görevin adı |

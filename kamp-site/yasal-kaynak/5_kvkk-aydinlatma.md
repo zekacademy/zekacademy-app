@@ -59,7 +59,7 @@ Veri sorumlusu ZEKACADEMY’dir (vergi mükellefi: İnci Akdağ Ürünlü). Kamp
 - Kampla ilgili sorularını kamp asistanıyla cevaplamak, koça iletilmesini istediğin mesajları koça iletmek ve koçun sana yazılı ya da sesli dönmesini sağlamak
 - İzin verdiysen programında eksik kaldığında ya da uygulamaya girmediğinde sana hatırlatma bildirimi göndermek; birkaç gün uygulamaya girmediğinde koçu bilgilendirmek
 - Kamp sınıfını (sanal çalışma salonu) çalıştırmak
-- Hesabının güvenliğini sağlamak, 3 cihaz sınırını uygulamak, hesap paylaşımını önlemek
+- Hesabının güvenliğini sağlamak, hesap paylaşımını önlemek
 - Aynı öğrenci için yanlışlıkla yapılan ikinci ödemeyi fark edip iade etmek
 - Teknik sorunlarında ve sorularında sana destek vermek
 - Fatura kesmek ve muhasebe kayıtlarını tutmak
@@ -77,7 +77,7 @@ Bilgilerini bunların dışında bir amaçla kullanmayız. Reklam ya da kampanya
 | Destek vermek, mükerrer ödemeyi iade etmek | (c) Sözleşmenin ifası |
 | Fatura kesmek, muhasebe ve mesafeli satış kayıtları | (ç) Hukuki yükümlülük |
 | Onay, ödeme, giriş ve yazışma kayıtlarını saklamak | (e) Bir hakkın tesisi, kullanılması ve korunması |
-| Hesap güvenliği, cihaz sınırı, paylaşımın önlenmesi | (f) Meşru menfaat |
+| Hesap güvenliği, paylaşımın önlenmesi | (f) Meşru menfaat |
 | Programı anonim istatistiklerle geliştirmek | (f) Meşru menfaat |
 | Sonuç ve görüş paylaşımı (yalnızca izin verirsen) | Açık rıza (md. 5/1) |
 
@@ -251,7 +251,7 @@ KVKK md. 12, veri sorumlusunun kişisel verilerin hukuka aykırı işlenmesini v
 
 - Kimlik doğrulama: Hesaplara kullanıcı adı ve şifreyle girilir. Öğrencinin kendi belirlediği şifre açık metin olarak saklanmaz. Ödeme sonrası üretilen ilk şifre tek kullanımlıktır, ilk girişte değiştirilir ve sipariş kaydından en geç 7 gün sonra silinir.
 - Erişim kuralları: Veri tabanı erişim kurallarıyla her öğrenci yalnızca kendi verisini görebilir. Diğer öğrenciler programını, test sonuçlarını, hata defterini ve ZEK AI geçmişini göremez.
-- Cihaz sınırı: Bir hesap en çok 3 cihazda kullanılabilir. Olağan dışı kullanım tespit edilirse hesap geçici olarak dondurulabilir.
+- Hesap güvenliği: Olağan dışı kullanım tespit edilirse hesap geçici olarak dondurulabilir.
 - Şifreli iletişim: Site ve uygulama yalnızca şifreli bağlantı (HTTPS) üzerinden çalışır.
 - Ödeme güvenliği: Kart bilgileri Zekacademy’nin sistemlerine hiç girmez; ödeme sayfası PayTR tarafından sunulur.
 - Gizli anahtarlar: Ödeme ve yapay zekâ hizmetlerinin gizli anahtarları kodun içine ya da dosyalara yazılmaz; yalnızca sunucu tarafındaki gizli ayarlarda tutulur ve istemciler tarafından okunamaz.
@@ -350,7 +350,6 @@ Bu bölümdeki tanımlar KVKK Aydınlatma Metni ve Kişisel Veri Politikaları v
 - Hesap: Öğrenciye özel kullanıcı adı ve şifreyle açılan uygulama hesabı.
 - Giriş bilgileri: Ödeme onayından sonra öğrenciye ödeme sonrası sayfada gösterilen ve e-posta adresine gönderilen kullanıcı adı ve ilk şifre. İlk şifre tek kullanımlıktır; ilk girişte değiştirilir.
 - Cihaz: Hesaba giriş yapılan telefon, tablet ya da bilgisayar.
-- Cihaz sınırı: Bir hesabın kullanılabileceği en çok 3 cihaz.
 - Erişim süresi: Ödeme onayından YKS 2027’nin son oturumunun yapıldığı güne kadar geçen süre.
 - Ödeme onayı: Ödeme kuruluşunun ödemenin başarıyla alındığını Zekacademy’ye bildirdiği an.
 - Sipariş: Bir ödemeyle oluşan kamp satın alma kaydı.
@@ -451,7 +450,7 @@ Kişisel verilerin işlenmesinde temel hak ve özgürlükleri korumayı amaçlar
 | Konu | Kanal | Yazarken eklenecek bilgi |
 |---|---|---|
 | Giriş bilgileri gelmedi, giriş yapamıyorum | E-posta | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi |
-| Cihaz sınırı, kayıp ya da değişen cihaz | E-posta | Öğrencinin adı, kullanıcı adı, değişen cihaz |
+| Kayıp ya da çalınan cihaz | E-posta | Öğrencinin adı, kullanıcı adı |
 | Mükerrer ödeme | E-posta | İki ödemenin tarihi ve tutarı |
 | İade talebi | E-posta ya da yazılı başvuru | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi, talebin nedeni |
 | İçerik hatası, kırık video bağlantısı | E-posta | Gün numarası, görevin adı |

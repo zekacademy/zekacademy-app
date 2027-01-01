@@ -16,7 +16,7 @@ Bu izin isteğe bağlıdır. Kampın satın alınması ya da kullanılması bu i
 ## Bilmen gerekenler
 
 - Okul adı ve şehir hiçbir paylaşımda yazılmaz.
-- Paylaşım en çok [2] yıl yayında kalır.
+- Paylaşım en çok 2 yıl yayında kalır.
 - Bu izni istediğin zaman zekeriyaurunlu98@gmail.com adresine yazarak geri alabilirsin; paylaşım 3 iş günü içinde kaldırılır. Geri almadan önce yapılmış işlemler geçerliliğini korur.
 - İzin vermemek ya da geri almak kamptan yararlanmanı hiçbir şekilde etkilemez.
 - Karşılığında indirim ya da hediye verilirse paylaşım “reklam / işbirliği” olarak etiketlenir.

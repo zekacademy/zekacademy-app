@@ -2737,7 +2737,7 @@ function odulKart(L){ const O = ODR; if(!O || (!O.gun && !O.hafta)) return ""; c
   return `<div class="card odkart">
     ${G[0] ? `<div class="odgun"><span class="odyil" aria-hidden="true">★</span>${av(G[0])}<div><small>DÜNÜN BİRİNCİSİ</small><b>${esc(ad(G[0]))}</b></div><b class="num">${fmtMin(G[0].dk)}</b></div>` : ""}
     ${H.length ? `<div class="odh"><small>GEÇEN HAFTANIN İLK 5'İ</small><div class="kursu">${kurs(1)}${kurs(0)}${kurs(2)}</div>${H.length>3?`<div class="kalt">${H.slice(3).map((x,i)=>`<span><b>${i+4}.</b> ${esc(ad(x))} <small class="num">${fmtMin(x.dk)}</small></span>`).join("")}</div>`:""}</div>` : ""}
-    ${(()=>{ const r = H.findIndex(x=>x.uid===S.me)+1; return r ? `<p class="odben">${r===1?"👑":"🏅"} ${UNVAN[r-1]} sensin! Koçun sana tebrik gönderdi.</p>` : G[0] && G[0].uid===S.me ? `<p class="odben">★ Dün sınıfın birincisi sendin!</p>` : ""; })()}
+    ${(()=>{ const r = H.findIndex(x=>x.uid===S.me)+1; return r ? `<p class="odben">${r===1?"👑":"🏅"} ${UNVAN[r-1]} sensin! ${KAMP() ? (O.hafta.hak ? `${O.hafta.hak} ZEK AI soru hakkı kazandın.` : "Tebrikler!") : "Koçun sana tebrik gönderdi."}</p>` : G[0] && G[0].uid===S.me ? `<p class="odben">★ Dün sınıfın birincisi sendin!</p>` : ""; })()}
   </div>`; }
 /* Ana sayfa: dünün birincisi duyurusu (günde bir kez, kapatılınca çıkmaz) */
 /* Ana sayfa: Pazartesi–Çarşamba "haftalık veli özetin hazır" kartı (bildirimi kapalı olan da görsün); paylaşınca ya da kapatınca kaybolur */

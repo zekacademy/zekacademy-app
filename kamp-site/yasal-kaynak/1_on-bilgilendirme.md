@@ -52,7 +52,7 @@ Mesafeli Sözleşmeler Yönetmeliği md. 5 gereği, satın almadan önce bilmen 
 
 - İnternet bağlantısı ve güncel bir web tarayıcısı olan telefon, tablet ya da bilgisayar yeterlidir; ayrıca program kurman gerekmez.
 - Videolar YouTube üzerinden açılır; YouTube’a erişimin olmalıdır.
-- Hesap kişiye özeldir, kullanıcı adı ve şifreyle açılır, en çok 3 cihazda kullanılabilir.
+- Hesap kişiye özeldir, kullanıcı adı ve şifreyle açılır.
 - İçeriğin kopyalanmasını ve paylaşılmasını sınırlayan teknik önlemler uygulanabilir; bazı içerikler yalnızca uygulama içinde açılır.
 
 ## 5. Sonuç beyanı
@@ -122,7 +122,7 @@ Alıcı, satın alma formundaki “Ön Bilgilendirme Formu’nu ve Mesafeli Hizm
 | Konu | Kanal | Yazarken eklenecek bilgi |
 |---|---|---|
 | Giriş bilgileri gelmedi, giriş yapamıyorum | E-posta | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi |
-| Cihaz sınırı, kayıp ya da değişen cihaz | E-posta | Öğrencinin adı, kullanıcı adı, değişen cihaz |
+| Kayıp ya da çalınan cihaz | E-posta | Öğrencinin adı, kullanıcı adı |
 | Mükerrer ödeme | E-posta | İki ödemenin tarihi ve tutarı |
 | İade talebi | E-posta ya da yazılı başvuru | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi, talebin nedeni |
 | İçerik hatası, kırık video bağlantısı | E-posta | Gün numarası, görevin adı |

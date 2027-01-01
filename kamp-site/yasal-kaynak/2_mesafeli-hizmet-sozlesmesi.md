@@ -6,7 +6,7 @@
 - Kamp {{FIYAT}} TL’dir, tek seferde ödenir; erişim YKS 2027’nin son oturumuna kadar sürer.
 - Hizmet ödeme onayıyla hemen başladığı için cayma hakkı kullanılamaz.
 - 90 net bir çalışma hedefidir, sonuç garantisi değildir.
-- Hesap kişiye özeldir, en çok 3 cihazda kullanılır; içerik paylaşılamaz, kopyalanamaz.
+- Hesap kişiye özeldir; içerik paylaşılamaz, kopyalanamaz.
 - Zekacademy’nin sorumluluğu ödenen ücretle sınırlıdır.
 
 Bu sözleşme, aşağıda bilgileri yazılı taraflar arasında, Zekacademy’nin internet sitesi üzerinden elektronik ortamda kurulmuştur. Sözleşmede kullanılan kavramların anlamı Ek A’daki tanımlardadır.
@@ -155,7 +155,7 @@ Bu sözleşme, aşağıda bilgileri yazılı taraflar arasında, Zekacademy’ni
 
 11.1 Hesap yalnızca öğrenciye aittir; başkasına kullandırılamaz, devredilemez, satılamaz, kiralanamaz.
 
-11.2 Hesap en çok 3 cihazda kullanılabilir. Cihaz değişikliği ve kayıp cihaz gibi durumlar destek e-postasıyla çözülür. Zekacademy, cihaz değişikliklerini kötüye kullanımı önlemek için sınırlayabilir.
+11.2 Öğrenci hesabını kendi telefonunda, tabletinde ve bilgisayarında kullanabilir. Cihazı kaybolan ya da çalınan öğrenci şifresini değiştirir, değiştiremezse destek e-postasına yazar.
 
 11.3 Şifrenin gizli tutulmasından öğrenci sorumludur. Hesaptan yapılan işlemler öğrenci tarafından yapılmış sayılır. Şifrenin başkasının eline geçtiğinden şüphelenen öğrenci şifresini hemen değiştirir ve destek e-postasına bildirir.
 
@@ -375,7 +375,7 @@ Gün numarasını ve görevin adını destek e-postasına yaz. Video makul süre
 
 ## Telefonum kayboldu, yeni telefondan giremiyorum.
 
-Destek e-postasına yaz. Kimliğin doğrulandıktan sonra eski cihaz kaldırılır.
+Yeni telefonda kullanıcı adın ve şifrenle giriş yapman yeterli. Giremiyorsan destek e-postasına yaz.
 
 ## Kampı aldıktan bir hafta sonra fiyat düştü. Farkı alabilir miyim?
 
@@ -448,7 +448,6 @@ Bu bölümdeki tanımlar Mesafeli Hizmet Sözleşmesi ve 45 Günde TYT Kampı’
 - Hesap: Öğrenciye özel kullanıcı adı ve şifreyle açılan uygulama hesabı.
 - Giriş bilgileri: Ödeme onayından sonra öğrenciye ödeme sonrası sayfada gösterilen ve e-posta adresine gönderilen kullanıcı adı ve ilk şifre. İlk şifre tek kullanımlıktır; ilk girişte değiştirilir.
 - Cihaz: Hesaba giriş yapılan telefon, tablet ya da bilgisayar.
-- Cihaz sınırı: Bir hesabın kullanılabileceği en çok 3 cihaz.
 - Erişim süresi: Ödeme onayından YKS 2027’nin son oturumunun yapıldığı güne kadar geçen süre.
 - Ödeme onayı: Ödeme kuruluşunun ödemenin başarıyla alındığını Zekacademy’ye bildirdiği an.
 - Sipariş: Bir ödemeyle oluşan kamp satın alma kaydı.
@@ -551,7 +550,7 @@ Kişisel verilerin işlenmesinde temel hak ve özgürlükleri korumayı amaçlar
 | Konu | Kanal | Yazarken eklenecek bilgi |
 |---|---|---|
 | Giriş bilgileri gelmedi, giriş yapamıyorum | E-posta | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi |
-| Cihaz sınırı, kayıp ya da değişen cihaz | E-posta | Öğrencinin adı, kullanıcı adı, değişen cihaz |
+| Kayıp ya da çalınan cihaz | E-posta | Öğrencinin adı, kullanıcı adı |
 | Mükerrer ödeme | E-posta | İki ödemenin tarihi ve tutarı |
 | İade talebi | E-posta ya da yazılı başvuru | Öğrencinin adı, siparişte kullanılan e-posta, ödeme tarihi, talebin nedeni |
 | İçerik hatası, kırık video bağlantısı | E-posta | Gün numarası, görevin adı |
@@ -625,6 +624,6 @@ Zekacademy metinleri mevzuat değişikliği, hizmetteki değişiklik ya da ihtiy
 |---|---|---|
 | 0.1 | 14 Aralık 2026 | İlk taslak: kampa özel ön bilgilendirme, sözleşme, cayma ve iade, KVKK ve açık rıza metinleri |
 | 0.2 | 14 Aralık 2026 | Metinler ayrıntılandırıldı; tanımlar, mevzuat, iletişim ve yorum ekleri eklendi |
-| 1.0 | [yayın tarihi] | Avukat kontrolünden sonra yayımlanacak sürüm |
+| 1.0 | 1 Ocak 2027 | Yayımlanan sürüm; cihaz sınırı kaldırıldı |
 
 zekeriyaurunlu98@gmail.com
