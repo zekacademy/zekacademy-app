@@ -1274,7 +1274,9 @@ function kmSayacBtn(s, x, gun, ok){ const K = kmK(s); if(ok || window.ZK_ONZ) re
   const T = s.timer && s.timer.start ? s.timer : null;
   if(T && T.km && T.km.gun===gun && T.km.id===x.id) return `<button type="button" class="kmtp on" data-act="go" data-v="kronometre" aria-label="Kronometreye dön"><span class="kmtpd"></span>Çalışıyorsun</button>`;
   return `<button type="button" class="kmtp" data-act="kmtbasla" data-g="${gun}" data-id="${x.id}" aria-label="Bu adım için kronometreyi başlat" title="Kronometreyi başlat">${icon("play","xs")}</button>`; }
-function kmBolumHTML(s, g, duzenle){ return (Array.isArray(g.b) ? g.b : []).map((b, bi) => { const L = (Array.isArray(b && b.a) ? b.a : []).filter(a => Array.isArray(a)).map((a, ai) => ({ id:bi+"-"+ai, metin:a[0], dk:+a[1]||0, url:a[2]||null }));
+/* sec: yalnız istenen bölümler (durakta kamp videosu, kalanlar listesinin üstünde ayrı çizilir) */
+const kmVidBolum = b => /^Kamp videosu$/i.test(kmBlokAdi(b && b.d));
+function kmBolumHTML(s, g, duzenle, sec){ return (Array.isArray(g.b) ? g.b : []).map((b, bi) => { if(sec && !sec(b)) return ""; const L = (Array.isArray(b && b.a) ? b.a : []).filter(a => Array.isArray(a)).map((a, ai) => ({ id:bi+"-"+ai, metin:a[0], dk:+a[1]||0, url:a[2]||null }));
     const aktif = L.filter(x=>x.dk>0), bit = aktif.filter(x=>kmBitti(s, g.gun, x.id)).length;
     return `<section class="kmbol ${aktif.length && bit===aktif.length?"tam":""}"><div class="kmbh"><b>${/^(Okulda|Evde) · /.test(b.d||"") ? `<span class="kmyer ${/^Okulda/.test(b.d)?"ok":"ev"}">${/^Okulda/.test(b.d)?"Okulda":"Evde"}</span> ${esc(kmBlokAdi(b.d))}` : esc(b.d)}</b>${b.etiket?`<span class="kmet">⭐ ${esc(b.etiket)}</span>`:""}<span class="spacer"></span><small>${aktif.length?`${bit}/${aktif.length} · `:""}${fmtMin(aktif.reduce((t,x)=>t+x.dk,0))}</small></div>
       ${L.map(x => x.dk > 0 ? kmAdimHTML(s, {...x, tur:kmTur(x.metin)}, g.gun, duzenle) : `<div class="kmbilgi">${icon("clock","xs")} ${esc(x.metin)}</div>`).join("")}
@@ -1298,9 +1300,9 @@ function kmBugun(s){ const K = kmK(s);
     ${pushCard()}
     ${kmYahyaKart()}
     ${g.giris ? `<p class="kmgiris">${esc(g.giris)}</p>` : ""}
-    ${g.tip==="D" ? kmDurakKart(s, g.blok) + kmBlokHataKart(s, g.blok) : ""}
+    ${g.tip==="D" ? kmBolumHTML(s, g, true, kmVidBolum) + kmDurakKart(s, g.blok) + kmBlokHataKart(s, g.blok) : ""}
     ${bugunSorularKart()}
-    ${kmBolumHTML(s, g, true)}
+    ${kmBolumHTML(s, g, true, g.tip==="D" ? b => !kmVidBolum(b) : null)}
     ${kmGecisKart(s, g, u)}
   </div>`; }
 /* Bugün ekranı: bloğun gün gün durumu ve şu anki rengi */
