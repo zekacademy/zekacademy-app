@@ -1219,7 +1219,7 @@ function kmTemel(s){ const K = kmK(s); kmTemelYukle(K); const T = K.temel || {},
   const adim = (a, bi, ai) => { const id = `${bi}-${ai}`, ok = !!A[id], yt = kmYtId(a[2]), href = a[2] && /^https:\/\//.test(a[2]) ? esc(a[2]) : "", bilgi = !(+a[1] > 0);
     if(bilgi) return `<div class="kmadim kmbilgi"><div class="kmat"><span>${esc(a[0])}</span></div></div>`;
     return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${sec===gun?"":"disabled"} data-act="kmtisle" data-id="${id}" role="checkbox" aria-checked="${ok}" aria-label="${esc(a[0])}"></button>
-      <div class="kmat">${href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener">${esc(a[0])}</a>` : `<span>${esc(a[0])}</span>`}${yt && href ? `<a class="kmkapak" href="${href}" target="_blank" rel="noopener" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></a>` : ""}${/hata defter/i.test(a[0]) ? `<button type="button" class="kmvid kmhd" data-act="go" data-v="sorular">${icon("checkc","xs")} Hata defterini aç</button>` : /zek ai/i.test(a[0]) ? `<button type="button" class="kmvid" data-act="go" data-v="socoz">${icon("sparkle","xs")} ZEK AI'a sor</button>` : ""}</div><div class="kmsag"><em>${fmtMin(+a[1])}</em></div></div>`; };
+      <div class="kmat">${href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener"${yt ? ` data-kmv="${yt}" data-t="${esc(a[0])}" data-dk="${+a[1]||0}"` : ""}>${esc(a[0])}</a>` : `<span>${esc(a[0])}</span>`}${yt && href ? `<a class="kmkapak" href="${href}" target="_blank" rel="noopener" data-kmv="${yt}" data-t="${esc(a[0])}" data-dk="${+a[1]||0}" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></a>` : ""}${/hata defter/i.test(a[0]) ? `<button type="button" class="kmvid kmhd" data-act="go" data-v="sorular">${icon("checkc","xs")} Hata defterini aç</button>` : /zek ai/i.test(a[0]) ? `<button type="button" class="kmvid" data-act="go" data-v="socoz">${icon("sparkle","xs")} ZEK AI'a sor</button>` : ""}</div><div class="kmsag"><em>${fmtMin(+a[1])}</em></div></div>`; };
   return `${kmUstBar(s, "Temel Atma Kampı", `${gun}. gün / 10 · matematik + paragraf`)}<div class="page kmpage">
     <div class="card kmtemelust"><div class="kmtgs">${nokta}</div><p class="small muted" style="margin:10px 0 0">10 gün boyunca matematiğin temelini sıfırdan kuruyoruz; her gün 20 paragraf sorusuyla başlıyoruz. 5. ve 10. gün eksik kapatma günü. 10. günü bitirince <b>45 Günde TYT</b> kampının 1. gününe geçersin.</p><button type="button" class="btn sm kmtatla" data-act="kmtatla">Matematikte bu aşamayı geç</button></div>
     ${pushCard()}
@@ -1241,12 +1241,12 @@ function kmUstBar(s, baslik, alt){ return `<header class="kmhead"><div class="km
 function kmAdimHTML(s, x, gun, duzenle){ const i = kmIsaret(s, gun, x.id), ok = !!i, dyb = i && typeof i === "object" ? i : null;
   const yt = kmYtId(x.url), href = x.url && /^https:\/\//.test(x.url) ? esc(x.url) : "";
   const kapak = yt && !href ? `<button type="button" class="kmkapak" data-act="kmdemovid" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></button>`
-    : yt ? `<a class="kmkapak" href="${href}" target="_blank" rel="noopener" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></a>` : "";
+    : yt ? `<a class="kmkapak" href="${href}" target="_blank" rel="noopener" data-kmv="${yt}" data-t="${esc(x.metin)}" data-dk="${x.dk}" aria-label="Videoyu aç"><img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()"><span>${icon("play","sm")}</span></a>` : "";
   const foy = kmFoyDosyalar(x.metin);
   const video = !x.url || yt ? "" : /^demo:/.test(x.url) ? `<button type="button" class="kmvid" data-act="kmdemovid">${icon("play","xs")} Aç</button>` /* demo programında gerçek video yok */
     : href ? `<a class="kmvid" href="${href}" target="_blank" rel="noopener">${icon("play","xs")} Aç</a>` : "";
   const foyBtn = foy.map((f, i) => `<button type="button" class="kmvid kmfoy" data-act="kmfoyac" data-v="${esc(f)}" data-t="${esc(x.metin)}">${icon("book","xs")} ${foy.length > 1 ? `${i+1}. kısım` : "Föyü aç"}</button><button type="button" class="kmvid kmfoy kmfoyin" data-act="kmfoyindir" data-v="${esc(f)}" aria-label="Föyü indir${foy.length > 1 ? ` (${i+1}. kısım)` : ""}">${icon("download","xs")} İndir</button>`).join("");
-  const metin = yt && !href ? `<button type="button" class="kmmt" data-act="kmdemovid">${esc(x.metin)}</button>` : href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener">${esc(x.metin)}</a>` : foy.length ? `<button type="button" class="kmmt" data-act="kmfoyac" data-v="${esc(foy[0])}" data-t="${esc(x.metin)}">${esc(x.metin)}</button>` : `<span>${esc(x.metin)}</span>`;
+  const metin = yt && !href ? `<button type="button" class="kmmt" data-act="kmdemovid">${esc(x.metin)}</button>` : href ? `<a class="kmmt" href="${href}" target="_blank" rel="noopener"${yt ? ` data-kmv="${yt}" data-t="${esc(x.metin)}" data-dk="${x.dk}"` : ""}>${esc(x.metin)}</a>` : foy.length ? `<button type="button" class="kmmt" data-act="kmfoyac" data-v="${esc(foy[0])}" data-t="${esc(x.metin)}">${esc(x.metin)}</button>` : `<span>${esc(x.metin)}</span>`;
   return `<div class="kmadim ${ok?"ok":""}"><button class="kmck" ${duzenle?"":"disabled"} data-act="kmisle" data-g="${gun}" data-id="${x.id}" role="checkbox" aria-checked="${ok}" aria-label="${esc(x.metin)}"></button>
     <div class="kmat">${metin}${dyb ? `<small class="kmdyb">${dyb.t?dyb.t+" test · ":""}${dyb.d||0} D · ${dyb.y||0} Y · ${dyb.b||0} B</small>` : ""}${kapak}${video}${foyBtn ? `<div class="kmfoyl">${foyBtn}</div>` : ""}${/hata defter/i.test(x.metin) ? `<button type="button" class="kmvid kmhd" data-act="go" data-v="sorular">${icon("checkc","xs")} Hata defterini aç</button>` : /soru havuz/i.test(x.metin) ? `<button type="button" class="kmvid" data-act="go" data-v="havuz">${icon("book","xs")} Soru havuzunu aç</button>` : ""}</div><div class="kmsag"><em>${fmtMin(x.dk)}</em>${kmSayacBtn(s, x, gun, ok)}</div></div>`; }
 /* Adımın yanında kronometre: yalnız bugünün bitmemiş adımlarında (koçluktaki görev sayacı gibi) */
@@ -6017,7 +6017,7 @@ setInterval(()=>{
 
 render();
 /* ---------- Kamp: Video Kütüphanesi yalnız kampın videolarını gösterir (koç, 21 Ara) ----------
-   Liste programdan çıkarılır (repoda video listesi yok): ders → hoca → gün sırasıyla videolar. Bağlantı YouTube'da açılır (kamp adımlarındaki gibi). */
+   Liste programdan çıkarılır (repoda video listesi yok): ders → hoca → gün sırasıyla videolar. Kamp adımlarındaki gibi uygulamanın oynatıcısında açılır (kmVidOynat). */
 function kmVidCoz(t){ const m = String(t||"").match(/^(Video|Soru çözümü|Kamp Videosu[^:]*):\s*(.+)$/i); if(!m) return null;
   let b = m[2].replace(/\)\.\s.*$/, ")").trim(); const P = [...b.matchAll(/\(([^()]+)\)/g)].pop();
   const tur = /^Soru/i.test(m[1]) ? "Soru çözümü" : /^Kamp/i.test(m[1]) ? "Kamp videosu" : "Konu anlatımı";
@@ -6029,7 +6029,7 @@ function kmVidListe(G){ const L = [], gor = new Set();
     if(!Array.isArray(a)) return; const yt = kmYtId(a[2]); if(!yt) return; const url = /^https:\/\//.test(a[2]) ? a[2] : `https://www.youtube.com/watch?v=${yt}`; if(gor.has(url)) return;
     const c = kmVidCoz(a[0]); if(!c) return; gor.add(url);
     const ad = kmBlokAdi(b.d), ders = kmDers(b.d, a[0]);
-    L.push({ ...c, gun:+g.gun, id:`${bi}-${ai}`, yt, url, ders:ders || "Diğer", konu:ad.split(" · ").slice(1).join(" · ") || ad, hoca:c.hoca || "Diğer" }); })));
+    L.push({ ...c, metin:a[0], dk:+a[1]||0, gun:+g.gun, id:`${bi}-${ai}`, yt, url, ders:ders || "Diğer", konu:ad.split(" · ").slice(1).join(" · ") || ad, hoca:c.hoca || "Diğer" }); })));
   return L; }
 const KM_VD_SIRA = ["Matematik","Geometri","Türkçe","Fizik","Kimya","Biyoloji","Coğrafya","Sosyal","Diğer"];
 function kmVideolar(s){ const K = kmK(s), temel = kmTemelAktif(K); if(temel) kmTemelYukle(K); else if(K.surum) kmProgramYukle(K.surum);
@@ -6042,7 +6042,7 @@ function kmVideolar(s){ const K = kmK(s), temel = kmTemelAktif(K); if(temel) kmT
   const h = hocalar.includes(S.kmvh) ? S.kmvh : "", LH = (h ? LD.filter(x => x.hoca === h) : LD).sort((a, b) => a.gun - b.gun);
   const izl = L.filter(x => !temel && kmBitti(s, x.gun, x.id)).length;
   const satir = x => { const ok = !temel && kmBitti(s, x.gun, x.id), ileri = x.gun > bugun;
-    return `<a class="kmvr ${ok ? "ok" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="vkr"><img src="https://i.ytimg.com/vi/${x.yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()">${ok ? `<span class="vkok">✓</span>` : `<span class="vkp">▶</span>`}</span>
+    return `<a class="kmvr ${ok ? "ok" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" data-kmv="${x.yt}" data-t="${esc(x.metin)}" data-dk="${x.dk}"><span class="vkr"><img src="https://i.ytimg.com/vi/${x.yt}/mqdefault.jpg" alt="" loading="lazy" width="160" height="90" onerror="this.remove()">${ok ? `<span class="vkok">✓</span>` : `<span class="vkp">▶</span>`}</span>
       <span class="kmvt"><b>${esc(x.baslik)}</b><span class="kmvm"><i class="kmvg ${ileri ? "ileri" : ""}">${temel ? "Temel " : ""}${x.gun}. gün</i>${esc(x.konu)}</span><span class="kmvm2">${esc(x.hoca)}${x.sure ? ` · ${esc(x.sure)}` : ""}${x.tur !== "Konu anlatımı" ? ` · <em>${x.tur}</em>` : ""}</span></span></a>`; };
   return `${head}<div class="page">
     <div class="card kmvust"><div><b>${temel ? "Temel Atma programındaki" : "Programındaki"} ${L.length} video${izl ? ` · ${izl} tanesini bitirdin` : ""}</b><small>Gün, videonun programdaki yeri; sırası gelince Bugün ekranında da açılır.</small></div></div>
@@ -6203,7 +6203,7 @@ function vpAc(o){ closeSheet(); vpKapat(true); VP.o = o; const v = o.liste[o.i],
   const sade = () => { const y = $("#ytp"); if(y) y.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v[0]}?rel=0&playsinline=1&start=${Math.floor(o.sn||0)}" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; };
   if(v[4]===0){ sade(); } else ytHazir().then(()=>{ if(VP.o!==o) return; VP.p = new YT.Player("ytp", { host:"https://www.youtube-nocookie.com", videoId:v[0], playerVars:{ start:Math.floor(o.sn||0), rel:0, playsinline:1, modestbranding:1, controls:0, fs:0, iv_load_policy:3, disablekb:1, cc_load_policy:0, cc_lang_pref:"tr" },
     events:{ onReady: ev=>{ const b = $("#oyb"); if(b) b.hidden = false; oyBasla(); try{ ev.target.setPlaybackRate(vpHiz()); }catch(_){} },
-      onError: ()=>{ if(VP.o===o){ const b = $("#oyb"); if(b) b.hidden = true; sade(); } },
+      onError: ev=>{ if(VP.o===o){ const b = $("#oyb"); if(b) b.hidden = true; if(ev && (ev.data===101 || ev.data===150)){ gmYaz(v[0], 0); const y = $("#ytp"); if(y) y.outerHTML = `<div class="vpyok"><b>Bu video yalnız YouTube'da açılıyor</b><a class="btn pri" href="https://www.youtube.com/watch?v=${esc(v[0])}${o.sn?"&t="+Math.floor(o.sn)+"s":""}" target="_blank" rel="noopener">YouTube'da aç</a></div>`; } else sade(); } },
       onStateChange: ev=>{ VP.oyn = ev.data===1; oyCiz(); if(ev.data===2 || ev.data===0) vpKaydet(); if(ev.data===0 && o.i < P.length-1){ toast("Sıradaki video açılıyor"); setTimeout(()=>{ if(VP.o===o) vpAc({...o, i:o.i+1, sn:(o.basSn||[])[o.i+1]||0}); }, 1200); } } } }); }).catch(sade);
   clearInterval(VP.tim); VP.tim = setInterval(()=>{ if(!VP.oyn) return; vpKaydet(); bolumIsaretle(); }, 3000);
   geriKoruma(); }
@@ -6239,7 +6239,7 @@ document.addEventListener("click", e=>{ const b = e.target.closest && e.target.c
   else if(a==="cc"){ const acik = b.getAttribute("aria-pressed")!=="true"; oyAltYazi(acik); toast(acik ? "Alt yazı açık" : "Alt yazı kapalı"); }
   else if(a==="geri") oyAtla(-10); else if(a==="ileri") oyAtla(10);
   else if(a==="hiz"){ const L = [1,1.25,1.5,2], r = L[(L.indexOf(vpHiz())+1)%L.length]; try{ localStorage.setItem("zk-vhiz", r); }catch(_){} try{ VP.p.setPlaybackRate(r); }catch(_){} b.textContent = String(r).replace(".",",")+"x"; }
-  else if(a==="tam"){ const w = $("#oyn"); try{ if(document.fullscreenElement) document.exitFullscreen(); else if(w.requestFullscreen) w.requestFullscreen().then(()=>{ try{ screen.orientation.lock("landscape").catch(()=>{}); }catch(_){} }).catch(()=>{}); else if(w.webkitRequestFullscreen) w.webkitRequestFullscreen(); }catch(_){} }
+  else if(a==="tam"){ const w = $("#oyn"); try{ if(document.fullscreenElement) document.exitFullscreen(); else if(w.requestFullscreen) w.requestFullscreen().then(()=>{ try{ screen.orientation.lock("landscape").catch(()=>{}); }catch(_){} }).catch(()=>{}); else if(w.webkitRequestFullscreen) w.webkitRequestFullscreen(); else toast("Tam ekran için telefonunu yan çevir"); }catch(_){} }
 });
 document.addEventListener("keydown", e=>{ if(!VP.p || !$("#vp") || /input|textarea|select/i.test((e.target||{}).tagName||"")) return; if(e.key===" "||e.key==="k"){ e.preventDefault(); try{ VP.oyn ? VP.p.pauseVideo() : VP.p.playVideo(); }catch(_){} } else if(e.key==="j") oyAtla(-10); else if(e.key==="l") oyAtla(10); else if(e.key==="Escape") vpKapat(); });
 document.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("[data-vp]"); if(!b || !VP.o) return; const a = b.dataset.vp, o = VP.o;
@@ -6248,6 +6248,21 @@ document.addEventListener("click", e=>{ const b = e.target.closest && e.target.c
   if(a==="parca"){ vpKaydet(); const i = +b.dataset.i; vpAc({...o, i, sn:o.basSn ? (o.basSn[i]||0) : null}); return; }
   if(a==="hoca"){ vpKaydet(); const v = vkVeri(o.ders.id); if(!v) return; const h = v.hocalar.find(x=>x.ad===b.dataset.h); if(!h || !h.konu[o.k]) return; const digerleri = vHocaSira(st(), o.ders, v).filter(x=>x.konu && x.konu[o.k]); vKonuOynat(o.ders, h, o.k, digerleri, ""); return; }
 });
+/* ---------- Kamp videoları uygulamanın içinde (koç, 2 Ocak 2027) ----------
+   Kanal sahibi gömmeyi kapattıysa (oEmbed 401/403) bağlantı eskisi gibi YouTube'da açılır. Durum, ekrandaki videolar için önceden sorulur ki dokununca beklenmesin;
+   cevap gelmediyse oynatıcı açılır, YouTube izin vermezse oynatıcıda "YouTube'da aç" düğmesi çıkar. Liste cihazda tutulur, repoda video listesi yok. */
+let GM = null; const GMSOR = new Set();
+function gmAl(){ if(!GM){ try{ GM = JSON.parse(localStorage.getItem("zk-gomme")||"{}") || {}; }catch(e){ GM = {}; } } return GM; }
+function gmYaz(id, ok){ const o = gmAl(); o[id] = [ok, Date.now()]; try{ localStorage.setItem("zk-gomme", JSON.stringify(Object.fromEntries(Object.entries(o).sort((a,b)=>b[1][1]-a[1][1]).slice(0, 300)))); }catch(e){} }
+const gmYok = id => { const x = gmAl()[id]; return !!x && x[0]===0 && Date.now()-x[1] < 30*864e5; };
+function gmSor(){ let n = 0; document.querySelectorAll("a[data-kmv]").forEach(a=>{ const id = a.dataset.kmv, x = gmAl()[id]; if(n>=8 || GMSOR.has(id) || (x && Date.now()-x[1] < 30*864e5)) return; GMSOR.add(id); n++;
+  fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v="+id)}`).then(r=>{ if(r.ok) gmYaz(id, 1); else if(r.status===401 || r.status===403) gmYaz(id, 0); }).catch(()=>{}); }); }
+setInterval(()=>{ if(!document.hidden && S.me && KAMP()) gmSor(); }, 1500);
+function kmVidOynat(id, metin, url, dk){ const c = kmVidCoz(metin) || {baslik:metin, hoca:""}, bas = +((String(url).match(/[?&]t=(\d+)/)||[])[1]||0), x = vIz()[id];
+  /* Uzun videonun içinden başlayan adım: kaldığı yer yalnız bu adımın aralığındaysa oradan, değilse adımın başından */
+  const sn = bas ? (x && x[0] > bas && x[0] < bas + Math.max(10, dk||0)*90 ? x[0] : bas) : null;
+  vpAc({baslik:c.baslik || "Video", alt:c.hoca || "", hoca:c.hoca || "YouTube", ders:{id:"kamp", ad:"Kamp"}, k:null, not:metin, liste:[[id, c.baslik || "Video", 0, []]], i:0, sn}); }
+document.addEventListener("click", e=>{ const a = e.target.closest && e.target.closest("a[data-kmv]"); if(!a || e.ctrlKey || e.metaKey || e.shiftKey || gmYok(a.dataset.kmv)) return; e.preventDefault(); kmVidOynat(a.dataset.kmv, a.dataset.t, a.href, +a.dataset.dk); });
 /* Kütüphane ve konu düğmeleri */
 document.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("[data-vk]"); if(!b) return; const a = b.dataset.vk; e.preventDefault();
   if(a==="konu") return vKonuAc(b.dataset.k);

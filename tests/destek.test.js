@@ -83,7 +83,7 @@ test("kaynak listesi ve gün süresi programdan çıkar", async () => {
   assert.ok(k.some(x => /Acil Matematiğin İlacı \(matematik soru kitabı/.test(x))); assert.ok(k.includes("345 TYT Matematik SB")); assert.ok(k.includes("Orbital TYT Kimya SB")); assert.ok(k.some(x => /^MEB YKS Çıkmış Sorular TYT/.test(x)));
   const d = destekGunDetay(P[0], {});
   assert.match(d, /Günün toplam süresi: 3 sa 15 dk \(Okulda kısmı 1 sa 30 dk, Evde kısmı 1 sa 45 dk\)/);
-  assert.match(d, /\[YouTube videosu, adımda açılır\]/); assert.match(d, /"Aç" düğmesi bağlantıyı açar: ogmmateryal\.eba\.gov\.tr/);
+  assert.match(d, /\[video, adıma dokununca açılır\]/); assert.match(d, /"Aç" düğmesi bağlantıyı açar: ogmmateryal\.eba\.gov\.tr/);
   assert.match(destekHarita([{ gun: 1, ozet: ["Mat A"] }], k), /PROGRAMDA KULLANILAN SORU BANKALARI VE KİTAPLAR[\s\S]*- 345 TYT Matematik SB/);
 });
 
